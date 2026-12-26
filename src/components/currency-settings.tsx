@@ -40,6 +40,7 @@ export function CurrencySettings({ currency }: { currency: CurrencyCode }) {
         className="w-full"
       />
       <p className="text-xs text-muted-foreground">{t.currency.mainHint}</p>
+      <p className="text-xs text-muted-foreground">{t.currency.budgetHint}</p>
     </div>
   );
 }

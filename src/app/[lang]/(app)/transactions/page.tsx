@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Repeat } from "lucide-react";
 import { z } from "zod";
@@ -83,6 +84,8 @@ async function TransactionsView({
     if (target > 1) query.set("page", String(target));
     return to(`/transactions?${query}`);
   }
+
+  if (page > 1 && !transactions.length) redirect(pageHref(1));
 
   const [{ spentCents: spent, incomeCents: income }, ...others] =
     totalsByCurrency(summary, list.currency);

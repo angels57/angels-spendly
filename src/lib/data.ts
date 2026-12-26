@@ -22,16 +22,18 @@ export type Category = Pick<
 };
 
 const CATEGORY_COLUMNS =
-  "id, name, emoji, color, kind, keywords, budgets!budgets_category_same_list_fkey(amount)";
+  "id, name, emoji, color, kind, keywords, lists(currency), budgets!budgets_category_same_list_fkey(amount, currency)";
 
-// unique (list_id, category_id): como mucho un presupuesto por categoría.
-function withBudget<T extends { budgets: { amount: number } | null }>({
-  budgets,
-  ...category
-}: T) {
+function withBudget<
+  T extends {
+    lists: { currency: string };
+    budgets: { amount: number; currency: string }[];
+  },
+>({ lists, budgets, ...category }: T) {
+  const active = budgets.find((budget) => budget.currency === lists.currency);
   return {
     ...category,
-    budgetCents: budgets ? toCents(budgets.amount) : null,
+    budgetCents: active ? toCents(active.amount) : null,
   };
 }
 
@@ -153,7 +155,8 @@ export async function getTransactions(
     .order("id", { ascending: false });
   if (from) query = query.gte("occurred_on", from);
   if (to) query = query.lt("occurred_on", to);
-  if (q) query = query.ilike("note", `%${escapeLike(q)}%`);
+  // ***= trata el resto como texto literal, incluso * y % en PostgREST.
+  if (q) query = query.filter("note", "imatch", `***=${q}`);
   if (categoryId === "none") query = query.is("category_id", null);
   else if (categoryId) query = query.eq("category_id", categoryId);
   if (limit) query = query.range(offset, offset + limit - 1);
@@ -281,9 +284,4 @@ export async function getRecurring(listId: string): Promise<RecurringRow[]> {
     secondDay: r.second_day,
     nextRun: r.end_date && r.next_run > r.end_date ? null : r.next_run,
   }));
-}
-
-// "50%" debe buscar el texto literal, no usar % como comodín.
-function escapeLike(text: string) {
-  return text.replace(/[\\%_]/g, (c) => `\\${c}`);
 }

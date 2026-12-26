@@ -33,8 +33,8 @@ export const es: Dictionary = {
     category_save_failed: "No se pudo guardar la categoría.",
     budget_save_failed: "No se pudo guardar el presupuesto.",
     category_delete_failed: "No se pudo borrar la categoría.",
-    category_restored_partially:
-      "Categoría restaurada, pero no todos sus movimientos.",
+    currency_changed:
+      "La moneda principal cambió. Recarga la página antes de guardar.",
     name_required: "Ponle un nombre.",
     recurring_name_required: "Ponle un nombre, como «Alquiler».",
     single_emoji: "Elige un solo emoji.",
@@ -278,6 +278,8 @@ export const es: Dictionary = {
     main: "Moneda principal",
     mainHint:
       "Los totales y presupuestos se calculan en esta moneda. Puedes anotar gastos en otras (por ejemplo «netflix 15 usd»): se muestran aparte.",
+    budgetHint:
+      "Cada moneda tiene sus propios presupuestos. Al volver a una moneda recuperas los importes que guardaste, sin conversiones.",
     mainSet: (name: string) => `Moneda principal: ${name}`,
   },
   categories: {

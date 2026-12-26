@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { getActiveList, getCurrentUser } from "@/lib/data";
-import { fromCents } from "@/lib/money";
+import { fromCents, type CurrencyCode } from "@/lib/money";
 import { categoryInputSchema, type CategoryInput } from "@/lib/schemas";
 import { toErrorCode, type ErrorCode } from "@/i18n/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -12,24 +12,32 @@ type Result = { ok: true } | { ok: false; error: ErrorCode };
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-// Un presupuesto por categoría: se crea/actualiza o se borra si es null.
+// Un presupuesto por categoría y moneda: se crea/actualiza o se borra si es null.
 // Los ingresos no llevan presupuesto.
 async function saveBudget(
   supabase: Supabase,
-  listId: string,
+  list: { id: string; currency: CurrencyCode },
   categoryId: string,
   { kind, budgetCents }: CategoryInput,
 ) {
-  if (kind === "income" || budgetCents === null) {
-    return supabase.from("budgets").delete().eq("category_id", categoryId);
+  // Los presupuestos se reactivan si vuelve a ser una categoría de gasto.
+  if (kind === "income") return { error: null };
+  if (budgetCents === null) {
+    return supabase
+      .from("budgets")
+      .delete()
+      .eq("list_id", list.id)
+      .eq("category_id", categoryId)
+      .eq("currency", list.currency);
   }
   return supabase.from("budgets").upsert(
     {
-      list_id: listId,
+      list_id: list.id,
+      currency: list.currency,
       category_id: categoryId,
       amount: fromCents(budgetCents),
     },
-    { onConflict: "list_id,category_id" },
+    { onConflict: "list_id,category_id,currency" },
   );
 }
 
@@ -51,12 +59,17 @@ function invalid(error: z.ZodError): Result {
   };
 }
 
-export async function createCategory(input: CategoryInput): Promise<Result> {
+export async function createCategory(
+  input: CategoryInput,
+  currency: CurrencyCode,
+): Promise<Result> {
   await getCurrentUser();
   const parsed = categoryInputSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
 
   const list = await getActiveList();
+  if (list.currency !== currency)
+    return { ok: false, error: "currency_changed" };
   const supabase = await createClient();
   // Al final del orden actual.
   const { count } = await supabase
@@ -75,7 +88,7 @@ export async function createCategory(input: CategoryInput): Promise<Result> {
     .single();
   if (error) return { ok: false, error: "category_create_failed" };
 
-  const budget = await saveBudget(supabase, list.id, data.id, parsed.data);
+  const budget = await saveBudget(supabase, list, data.id, parsed.data);
   if (budget.error) {
     return { ok: false, error: "category_created_without_budget" };
   }
@@ -87,6 +100,7 @@ export async function createCategory(input: CategoryInput): Promise<Result> {
 export async function updateCategory(
   id: string,
   input: CategoryInput,
+  currency: CurrencyCode,
 ): Promise<Result> {
   await getCurrentUser();
   const parsed = categoryInputSchema.safeParse(input);
@@ -95,17 +109,21 @@ export async function updateCategory(
     return { ok: false, error: "invalid_category" };
   }
 
+  const list = await getActiveList();
+  if (list.currency !== currency)
+    return { ok: false, error: "currency_changed" };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
     .update(categoryColumns(parsed.data))
     .eq("id", id)
-    .select("id, list_id");
+    .eq("list_id", list.id)
+    .select("id");
   if (error || data.length === 0) {
     return { ok: false, error: "category_save_failed" };
   }
 
-  const budget = await saveBudget(supabase, data[0].list_id, id, parsed.data);
+  const budget = await saveBudget(supabase, list, id, parsed.data);
   if (budget.error) {
     return { ok: false, error: "budget_save_failed" };
   }

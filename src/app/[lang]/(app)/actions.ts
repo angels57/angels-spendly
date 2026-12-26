@@ -145,9 +145,8 @@ export async function restoreTransaction(
 
   const list = await getActiveList();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("transactions")
-    .insert({
+  const { error } = await supabase.rpc("restore_transaction", {
+    p_row: {
       id: parsed.data.id,
       list_id: list.id,
       kind: parsed.data.kind,
@@ -158,21 +157,9 @@ export async function restoreTransaction(
       note: parsed.data.note,
       source: parsed.data.source,
       recurring_id: parsed.data.recurringId,
-    })
-    .select("kind")
-    .single();
+    },
+  });
   if (error) return { ok: false, error: SAVE_ERROR };
-  // La categoría puede haber cambiado de tipo desde el alta original.
-  if (data.kind !== parsed.data.kind) {
-    const { error: kindError } = await supabase
-      .from("transactions")
-      .update({ kind: parsed.data.kind })
-      .eq("id", parsed.data.id)
-      .select("id")
-      .single();
-    if (kindError) return { ok: false, error: SAVE_ERROR };
-  }
-
   refresh();
   return { ok: true };
 }

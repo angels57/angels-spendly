@@ -25,20 +25,20 @@ export type Database = {
           Tables: {
             "budgets": {
                   Row: {
-                    "amount": number,"category_id": string,"id": string,"list_id": string
+                    "amount": number,"category_id": string,"currency": string,"id": string,"list_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"category_id": string,"id"?: string,"list_id": string
+                    "amount": number,"category_id": string,"currency": string,"id"?: string,"list_id": string
                   }
                   Update: {
-                    "amount"?: number,"category_id"?: string,"id"?: string,"list_id"?: string
+                    "amount"?: number,"category_id"?: string,"currency"?: string,"id"?: string,"list_id"?: string
                   }
                   Relationships: [
                     {
       foreignKeyName: "budgets_category_same_list_fkey"
       columns: ["list_id","category_id"]
-isOneToOne: true
+isOneToOne: false
       referencedRelation: "categories"
       referencedColumns: ["list_id","id"]
     },{
@@ -224,6 +224,12 @@ isOneToOne: false
                            },
 "restore_category":
 { Args: { "p_token": string }; Returns: undefined
+                           },
+"restore_recurring":
+{ Args: { "p_ids": (string)[],"p_row": Json }; Returns: undefined
+                           },
+"restore_transaction":
+{ Args: { "p_row": Json }; Returns: undefined
                            },
 "semimonthly_date":
 { Args: { "p_first_day": number,"p_n": number,"p_second_day": number,"p_start": string }; Returns: string

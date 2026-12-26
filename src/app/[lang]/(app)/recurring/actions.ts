@@ -149,7 +149,21 @@ export async function deleteRecurring(
   // Se guarda lo necesario para deshacer. Los movimientos ya generados se
   // conservan (recurring_id → null).
   const supabase = await createClient();
-  const [rule, transactions] = await Promise.all([
+  async function linkedIds() {
+    const ids: string[] = [];
+    for (;;) {
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("id")
+        .eq("recurring_id", id)
+        .order("id")
+        .range(ids.length, ids.length + 499);
+      if (error) return null;
+      ids.push(...data.map((row) => row.id));
+      if (data.length < 500) return ids;
+    }
+  }
+  const [rule, transactionIds] = await Promise.all([
     supabase
       .from("recurring_transactions")
       .select(
@@ -157,9 +171,9 @@ export async function deleteRecurring(
       )
       .eq("id", id)
       .maybeSingle(),
-    supabase.from("transactions").select("id").eq("recurring_id", id),
+    linkedIds(),
   ]);
-  if (rule.error || !rule.data || transactions.error) {
+  if (rule.error || !rule.data || !transactionIds) {
     return { ok: false, error: "recurring_delete_failed" };
   }
 
@@ -192,7 +206,7 @@ export async function deleteRecurring(
       },
       generatedCount: r.generated_count,
       nextRun: r.next_run,
-      transactionIds: transactions.data.map((t) => t.id),
+      transactionIds,
     },
   };
 }
@@ -202,7 +216,7 @@ const deletedRecurringSchema = z.object({
   input: recurringInputSchema,
   generatedCount: z.int().min(0),
   nextRun: z.iso.date(),
-  transactionIds: z.array(z.uuid()).max(5_000),
+  transactionIds: z.array(z.uuid()),
 });
 
 /** Deshace deleteRecurring: misma regla, mismo calendario, mismos movimientos. */
@@ -216,9 +230,8 @@ export async function restoreRecurring(
 
   const list = await getActiveList();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("recurring_transactions")
-    .insert({
+  const { error } = await supabase.rpc("restore_recurring", {
+    p_row: {
       id,
       list_id: list.id,
       kind: input.kind,
@@ -233,38 +246,10 @@ export async function restoreRecurring(
       second_day: input.secondDay,
       generated_count: generatedCount,
       next_run: nextRun,
-    })
-    .select("kind")
-    .single();
+    },
+    p_ids: transactionIds,
+  });
   if (error) return { ok: false, error: "undo_failed" };
-  // La categoría puede haber cambiado de tipo desde el alta original.
-  if (data.kind !== input.kind) {
-    const { error: kindError } = await supabase
-      .from("recurring_transactions")
-      .update({ kind: input.kind })
-      .eq("id", id)
-      .select("id")
-      .single();
-    if (kindError) return { ok: false, error: "undo_failed" };
-  }
-
-  // PostgREST pone los ids del filtro "in" en la URL: por tandas.
-  const results = await Promise.all(
-    Array.from({ length: Math.ceil(transactionIds.length / 200) }, (_, i) =>
-      supabase
-        .from("transactions")
-        .update({ recurring_id: id })
-        .in("id", transactionIds.slice(i * 200, (i + 1) * 200))
-        .is("recurring_id", null),
-    ),
-  );
-
   refresh();
-  if (results.some((r) => r.error)) {
-    return {
-      ok: false,
-      error: "recurring_restored_partially",
-    };
-  }
   return { ok: true };
 }

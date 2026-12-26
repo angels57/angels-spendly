@@ -33,8 +33,8 @@ export const en = {
     category_save_failed: "Couldn't save the category.",
     budget_save_failed: "Couldn't save the budget.",
     category_delete_failed: "Couldn't delete the category.",
-    category_restored_partially:
-      "Category restored, but not all of its transactions.",
+    currency_changed:
+      "The main currency changed. Reload the page before saving.",
     name_required: "Give it a name.",
     recurring_name_required: "Give it a name, like “Rent”.",
     single_emoji: "Pick a single emoji.",
@@ -277,6 +277,8 @@ export const en = {
     main: "Main currency",
     mainHint:
       "Totals and budgets are calculated in this currency. You can log expenses in others (for example “netflix 15 usd”): they're shown separately.",
+    budgetHint:
+      "Budgets are saved separately for each currency. Switch back to see your previous amounts. No conversion is applied.",
     mainSet: (name: string) => `Main currency: ${name}`,
   },
   categories: {

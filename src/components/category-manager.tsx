@@ -146,7 +146,8 @@ export function CategoryManager({
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="font-semibold">{c.name}</span>
                           <span className="truncate text-xs text-muted-foreground">
-                            {c.budgetCents !== null &&
+                            {c.kind === "expense" &&
+                              c.budgetCents !== null &&
                               t.categories.perMonth(
                                 formatMoney(c.budgetCents, currency, locale),
                               )}
@@ -275,8 +276,8 @@ function CategoryForm({
     setError(null);
     startTransition(async () => {
       const result = category
-        ? await updateCategory(category.id, parsed.data)
-        : await createCategory(parsed.data);
+        ? await updateCategory(category.id, parsed.data, currency)
+        : await createCategory(parsed.data, currency);
       if (!result.ok) {
         setError(t.errors[result.error]);
         return;
