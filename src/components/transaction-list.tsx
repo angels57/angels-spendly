@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   TransactionGroups,
   type TransactionGroup,
@@ -12,6 +13,8 @@ export function TransactionList({
   categories,
   currency,
   today,
+  previousPage,
+  nextPage,
   empty,
 }: {
   transactions: TransactionRow[];
@@ -19,10 +22,10 @@ export function TransactionList({
   currency: CurrencyCode;
   /** Hoy (YYYY-MM-DD) en la zona horaria del usuario, para «Hoy» y «Ayer». */
   today: string;
+  previousPage?: { href: string; label: string };
+  nextPage?: { href: string; label: string };
   empty?: React.ReactNode;
 }) {
-  if (transactions.length === 0) return empty ?? null;
-
   const groups = new Map<string, TransactionGroup>();
   for (const t of transactions) {
     const group = groups.get(t.occurredOn) ?? {
@@ -34,11 +37,31 @@ export function TransactionList({
   }
 
   return (
-    <TransactionGroups
-      today={today}
-      groups={[...groups.values()]}
-      categories={categories}
-      currency={currency}
-    />
+    <>
+      {transactions.length ? (
+        <TransactionGroups
+          today={today}
+          groups={[...groups.values()]}
+          categories={categories}
+          currency={currency}
+        />
+      ) : (
+        empty
+      )}
+      {(previousPage || nextPage) && (
+        <nav className="flex items-center text-sm font-semibold text-primary">
+          {previousPage && (
+            <Link className="py-3" href={previousPage.href} rel="prev">
+              {previousPage.label}
+            </Link>
+          )}
+          {nextPage && (
+            <Link className="ml-auto py-3" href={nextPage.href} rel="next">
+              {nextPage.label}
+            </Link>
+          )}
+        </nav>
+      )}
+    </>
   );
 }

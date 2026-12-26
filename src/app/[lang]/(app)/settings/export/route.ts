@@ -51,17 +51,18 @@ export async function GET(
     const { data, error } = await supabase
       .from("transactions")
       .select(
-        "occurred_on, note, amount, currency, source, category:categories!transactions_category_same_list_fkey(name, kind)",
+        "occurred_on, note, amount, kind, currency, source, category:categories!transactions_category_same_list_fkey(name)",
       )
       .eq("list_id", list.id)
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .range(from, from + PAGE - 1);
     if (error) {
       return NextResponse.json({ error: "export_failed" }, { status: 500 });
     }
     for (const tx of data) {
-      const income = tx.category?.kind === "income";
+      const income = tx.kind === "income";
       rows.push([
         tx.occurred_on,
         tx.note,

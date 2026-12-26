@@ -95,6 +95,7 @@ export function QuickAdd({
         id: `pending-${crypto.randomUUID()}`,
         amountCents,
         currency: entry,
+        kind: category?.kind ?? "expense",
         occurredOn: parsed.date,
         note: parsed.note,
         categoryId,
@@ -112,6 +113,7 @@ export function QuickAdd({
       const result = await createTransaction({
         amountCents,
         currency: entry,
+        kind: category?.kind ?? "expense",
         date: parsed.date,
         categoryId,
         note: parsed.note,

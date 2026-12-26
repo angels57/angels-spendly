@@ -10,7 +10,8 @@ import {
   getCategories,
   getCategoryHistory,
   getTransactions,
-  type TransactionRow,
+  getSummary,
+  type SummaryRow,
 } from "@/lib/data";
 import { budgetStatuses, spentByCategory } from "@/lib/budgets";
 import {
@@ -71,29 +72,26 @@ async function Dashboard({
     history,
   ] = await Promise.all([
     getCategories(list.id),
-    getTransactions(list.id, monthRange(month)),
-    isCurrent ? null : getTransactions(list.id, monthRange(currentMonth)),
+    getSummary(list.id, monthRange(month)),
+    isCurrent ? null : getSummary(list.id, monthRange(currentMonth)),
     // El mes pasado y el anterior, para compararlos.
     showClosing
-      ? getTransactions(list.id, {
-          from: monthRange(monthBefore).from,
-          to: monthRange(currentMonth).from,
-        })
+      ? Promise.all([
+          getSummary(list.id, monthRange(lastMonth)),
+          getSummary(list.id, monthRange(monthBefore)),
+        ])
       : null,
     getTransactions(list.id, { limit: RECENT_LIMIT }),
     getCategoryHistory(list.id),
   ]);
 
   // Los presupuestos están en la moneda principal.
-  const expenses = (transactions: TransactionRow[]) =>
+  const expenses = (transactions: SummaryRow[]) =>
     transactions.filter(
-      (tx) => tx.category?.kind !== "income" && tx.currency === list.currency,
+      (tx) => tx.kind !== "income" && tx.currency === list.currency,
     );
-  const spentIn = (transactions: TransactionRow[], m: Date) =>
-    totalsByCurrency(
-      transactions.filter((tx) => tx.occurredOn.startsWith(monthParam(m))),
-      list.currency,
-    )[0].spentCents;
+  const spentIn = (rows: SummaryRow[]) =>
+    totalsByCurrency(rows, list.currency)[0].spentCents;
 
   return (
     <>
@@ -101,14 +99,15 @@ async function Dashboard({
         <MonthClosing
           month={lastMonth}
           previousMonth={monthBefore}
-          spentCents={spentIn(closing, lastMonth)}
-          previousSpentCents={spentIn(closing, monthBefore)}
+          spentCents={spentIn(closing[0])}
+          previousSpentCents={spentIn(closing[1])}
           currency={list.currency}
           now={now}
         />
       )}
       <MonthSummary
         transactions={monthTransactions}
+        categories={categories}
         currency={list.currency}
         month={month}
         now={now}

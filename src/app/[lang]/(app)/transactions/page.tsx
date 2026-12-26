@@ -8,7 +8,12 @@ import { TransactionsSkeleton } from "@/components/skeletons";
 import { ManualAdd } from "@/components/manual-add";
 import { TransactionFilters } from "@/components/transaction-filters";
 import { TransactionList } from "@/components/transaction-list";
-import { getActiveList, getCategories, getTransactions } from "@/lib/data";
+import {
+  getActiveList,
+  getCategories,
+  getTransactionPage,
+  getSummary,
+} from "@/lib/data";
 import {
   addMonths,
   monthParam,
@@ -53,17 +58,34 @@ async function TransactionsView({
       : "";
 
   const list = await getActiveList();
-  const [categories, transactions] = await Promise.all([
+  const page = z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(42949672)
+    .catch(1)
+    .parse(typeof params.page === "string" ? params.page : undefined);
+  const filters = {
+    ...monthRange(month),
+    q: q || undefined,
+    categoryId: category || undefined,
+  };
+  const [categories, { transactions, hasNext }, summary] = await Promise.all([
     getCategories(list.id),
-    getTransactions(list.id, {
-      ...monthRange(month),
-      q: q || undefined,
-      categoryId: category || undefined,
-    }),
+    getTransactionPage(list.id, filters, page),
+    getSummary(list.id, filters),
   ]);
+  const count = summary.reduce((sum, group) => sum + group.count, 0);
+  function pageHref(target: number) {
+    const query = new URLSearchParams({ month: monthParam(month) });
+    if (q) query.set("q", q);
+    if (category) query.set("category", category);
+    if (target > 1) query.set("page", String(target));
+    return to(`/transactions?${query}`);
+  }
 
   const [{ spentCents: spent, incomeCents: income }, ...others] =
-    totalsByCurrency(transactions, list.currency);
+    totalsByCurrency(summary, list.currency);
 
   const current = parseMonthParam(undefined, now);
   const next = addMonths(month, 1);
@@ -83,7 +105,7 @@ async function TransactionsView({
 
       <div className="flex flex-col gap-0.5">
         <p className="text-sm text-muted-foreground">
-          {t.transactions.count(transactions.length)}
+          {t.transactions.count(count)}
           {spent > 0 && (
             <>
               {" · "}
@@ -122,6 +144,16 @@ async function TransactionsView({
         categories={categories}
         currency={list.currency}
         today={toISODate(now)}
+        previousPage={
+          page > 1
+            ? { href: pageHref(page - 1), label: t.filters.previousPage }
+            : undefined
+        }
+        nextPage={
+          hasNext
+            ? { href: pageHref(page + 1), label: t.filters.nextPage }
+            : undefined
+        }
         empty={
           <p className="py-10 text-center text-sm text-muted-foreground">
             {filtered ? t.transactions.noMatches : t.transactions.emptyMonth}

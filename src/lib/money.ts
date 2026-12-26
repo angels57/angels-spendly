@@ -150,7 +150,8 @@ export function totalsByCurrency(
   transactions: {
     amountCents: number;
     currency: string;
-    category: { kind: "expense" | "income" } | null;
+    kind: "expense" | "income";
+    category?: { kind: "expense" | "income" } | null;
   }[],
   mainCurrency: string,
 ): CurrencyTotals[] {
@@ -163,7 +164,7 @@ export function totalsByCurrency(
       spentCents: 0,
       incomeCents: 0,
     };
-    if (t.category?.kind === "income") entry.incomeCents += t.amountCents;
+    if (t.kind === "income") entry.incomeCents += t.amountCents;
     else entry.spentCents += t.amountCents;
     totals.set(t.currency, entry);
   }

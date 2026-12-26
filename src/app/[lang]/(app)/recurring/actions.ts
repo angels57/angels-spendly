@@ -46,6 +46,7 @@ export async function createRecurring(input: RecurringInput): Promise<Result> {
   }
   const { error } = await supabase.from("recurring_transactions").insert({
     list_id: list.id,
+    kind: parsed.data.kind,
     category_id: parsed.data.categoryId,
     amount: fromCents(parsed.data.amountCents),
     currency: parsed.data.currency,
@@ -81,6 +82,7 @@ export async function createRecurring(input: RecurringInput): Promise<Result> {
 const recurringUpdateSchema = z.object({
   amountCents: z.int().positive().max(9_999_999_999),
   currency: currencySchema,
+  kind: z.enum(["expense", "income"]),
   categoryId: z.uuid().nullable(),
   note: z.string().trim().min(1).max(200),
   endDate: z.iso.date().nullable(),
@@ -102,6 +104,7 @@ export async function updateRecurring(
   const { data, error } = await supabase
     .from("recurring_transactions")
     .update({
+      kind: parsed.data.kind,
       category_id: parsed.data.categoryId,
       amount: fromCents(parsed.data.amountCents),
       currency: parsed.data.currency,
@@ -150,7 +153,7 @@ export async function deleteRecurring(
     supabase
       .from("recurring_transactions")
       .select(
-        "amount, currency, category_id, note, frequency, start_date, end_date, first_day, second_day, generated_count, next_run",
+        "amount, kind, currency, category_id, note, frequency, start_date, end_date, first_day, second_day, generated_count, next_run",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -178,6 +181,7 @@ export async function deleteRecurring(
       input: {
         amountCents: toCents(r.amount),
         currency: asCurrencyCode(r.currency),
+        kind: r.kind,
         categoryId: r.category_id,
         note: r.note,
         frequency: r.frequency,
@@ -212,22 +216,37 @@ export async function restoreRecurring(
 
   const list = await getActiveList();
   const supabase = await createClient();
-  const { error } = await supabase.from("recurring_transactions").insert({
-    id,
-    list_id: list.id,
-    category_id: input.categoryId,
-    amount: fromCents(input.amountCents),
-    currency: input.currency,
-    note: input.note,
-    frequency: input.frequency,
-    start_date: input.startDate,
-    end_date: input.endDate,
-    first_day: input.firstDay,
-    second_day: input.secondDay,
-    generated_count: generatedCount,
-    next_run: nextRun,
-  });
+  const { data, error } = await supabase
+    .from("recurring_transactions")
+    .insert({
+      id,
+      list_id: list.id,
+      kind: input.kind,
+      category_id: input.categoryId,
+      amount: fromCents(input.amountCents),
+      currency: input.currency,
+      note: input.note,
+      frequency: input.frequency,
+      start_date: input.startDate,
+      end_date: input.endDate,
+      first_day: input.firstDay,
+      second_day: input.secondDay,
+      generated_count: generatedCount,
+      next_run: nextRun,
+    })
+    .select("kind")
+    .single();
   if (error) return { ok: false, error: "undo_failed" };
+  // La categoría puede haber cambiado de tipo desde el alta original.
+  if (data.kind !== input.kind) {
+    const { error: kindError } = await supabase
+      .from("recurring_transactions")
+      .update({ kind: input.kind })
+      .eq("id", id)
+      .select("id")
+      .single();
+    if (kindError) return { ok: false, error: "undo_failed" };
+  }
 
   // PostgREST pone los ids del filtro "in" en la URL: por tandas.
   const results = await Promise.all(

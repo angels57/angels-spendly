@@ -18,6 +18,31 @@ type Result = { ok: true } | { ok: false; error: ErrorCode };
 export const selectClassName =
   "h-11 w-full rounded-lg border border-input bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm";
 
+export function KindSelect({
+  value,
+  onChange,
+}: {
+  value: TransactionInput["kind"];
+  onChange: (kind: TransactionInput["kind"]) => void;
+}) {
+  const t = useT();
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-semibold">{t.categories.type}</span>
+      <select
+        value={value}
+        onChange={(event) =>
+          onChange(event.target.value as TransactionInput["kind"])
+        }
+        className={selectClassName}
+      >
+        <option value="expense">{t.categories.expense}</option>
+        <option value="income">{t.categories.income}</option>
+      </select>
+    </label>
+  );
+}
+
 export function TransactionForm({
   initial,
   categories,
@@ -46,6 +71,7 @@ export function TransactionForm({
     initial?.currency ?? currency,
   );
   const [date, setDate] = useState(initial?.date ?? toISODate(new Date()));
+  const [kind, setKind] = useState(initial?.kind ?? "expense");
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
   const [note, setNote] = useState(initial?.note ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +92,7 @@ export function TransactionForm({
         amountCents,
         currency: currencyCode,
         date,
+        kind,
         categoryId: categoryId || null,
         note: note.trim(),
       });
@@ -148,6 +175,9 @@ export function TransactionForm({
           )}
         </select>
       </label>
+      {!categoryId && !initial?.categoryId && (
+        <KindSelect value={kind} onChange={setKind} />
+      )}
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold">{t.transactionForm.note}</span>
         <Input

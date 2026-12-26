@@ -10,6 +10,7 @@ export const transactionInputSchema = z.object({
   amountCents: z.int().positive().max(9_999_999_999),
   currency: currencySchema,
   date: z.iso.date(),
+  kind: z.enum(["expense", "income"]),
   categoryId: z.uuid().nullable(),
   note: z.string().trim().max(200),
 });
@@ -60,6 +61,7 @@ export const recurringInputSchema = z
   .object({
     amountCents: z.int().positive().max(9_999_999_999),
     currency: currencySchema,
+    kind: z.enum(["expense", "income"]),
     categoryId: z.uuid().nullable(),
     note: z.string().trim().min(1, "recurring_name_required").max(200),
     frequency: z.enum(FREQUENCIES),

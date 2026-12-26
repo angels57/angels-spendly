@@ -39,6 +39,7 @@ export async function createTransaction(
   const supabase = await createClient();
   const { error } = await supabase.from("transactions").insert({
     list_id: list.id,
+    kind: parsed.data.kind,
     category_id: parsed.data.categoryId,
     amount: fromCents(parsed.data.amountCents),
     currency: parsed.data.currency,
@@ -66,6 +67,7 @@ export async function updateTransaction(
   const { data, error } = await supabase
     .from("transactions")
     .update({
+      kind: parsed.data.kind,
       category_id: parsed.data.categoryId,
       amount: fromCents(parsed.data.amountCents),
       currency: parsed.data.currency,
@@ -103,7 +105,7 @@ export async function deleteTransaction(
     .delete()
     .eq("id", id)
     .select(
-      "id, amount, currency, occurred_on, category_id, note, source, recurring_id",
+      "id, amount, kind, currency, occurred_on, category_id, note, source, recurring_id",
     )
     .maybeSingle();
   if (error || !data) {
@@ -119,6 +121,7 @@ export async function deleteTransaction(
       amountCents: toCents(data.amount),
       currency: asCurrencyCode(data.currency),
       date: data.occurred_on,
+      kind: data.kind,
       categoryId: data.category_id,
       note: data.note,
       source: data.source,
@@ -142,18 +145,33 @@ export async function restoreTransaction(
 
   const list = await getActiveList();
   const supabase = await createClient();
-  const { error } = await supabase.from("transactions").insert({
-    id: parsed.data.id,
-    list_id: list.id,
-    category_id: parsed.data.categoryId,
-    amount: fromCents(parsed.data.amountCents),
-    currency: parsed.data.currency,
-    occurred_on: parsed.data.date,
-    note: parsed.data.note,
-    source: parsed.data.source,
-    recurring_id: parsed.data.recurringId,
-  });
+  const { data, error } = await supabase
+    .from("transactions")
+    .insert({
+      id: parsed.data.id,
+      list_id: list.id,
+      kind: parsed.data.kind,
+      category_id: parsed.data.categoryId,
+      amount: fromCents(parsed.data.amountCents),
+      currency: parsed.data.currency,
+      occurred_on: parsed.data.date,
+      note: parsed.data.note,
+      source: parsed.data.source,
+      recurring_id: parsed.data.recurringId,
+    })
+    .select("kind")
+    .single();
   if (error) return { ok: false, error: SAVE_ERROR };
+  // La categoría puede haber cambiado de tipo desde el alta original.
+  if (data.kind !== parsed.data.kind) {
+    const { error: kindError } = await supabase
+      .from("transactions")
+      .update({ kind: parsed.data.kind })
+      .eq("id", parsed.data.id)
+      .select("id")
+      .single();
+    if (kindError) return { ok: false, error: SAVE_ERROR };
+  }
 
   refresh();
   return { ok: true };

@@ -151,6 +151,7 @@ export function TransactionGroups({
                 initial={{
                   amountCents: editing.amountCents,
                   currency: editing.currency,
+                  kind: editing.kind,
                   date: editing.occurredOn,
                   categoryId: editing.categoryId,
                   note: editing.note,
@@ -185,7 +186,7 @@ function TransactionItem({
 }) {
   const t = useT();
   const locale = useLocale();
-  const income = tx.category?.kind === "income";
+  const income = tx.kind === "income";
   const title = tx.note || tx.category?.name || t.common.uncategorized;
   const showCategory =
     tx.note &&

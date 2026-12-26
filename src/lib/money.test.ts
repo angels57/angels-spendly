@@ -82,6 +82,22 @@ describe("money", () => {
 });
 
 describe("totalsByCurrency", () => {
+  it("conserva el ingreso sin categoría", () => {
+    expect(
+      totalsByCurrency(
+        [
+          {
+            kind: "income",
+            category: null,
+            amountCents: 2500,
+            currency: "COP",
+          },
+        ],
+        "COP",
+      )[0],
+    ).toMatchObject({ incomeCents: 2500, spentCents: 0 });
+  });
+
   const expense = { kind: "expense" as const };
   const income = { kind: "income" as const };
 
@@ -89,9 +105,9 @@ describe("totalsByCurrency", () => {
     expect(
       totalsByCurrency(
         [
-          { amountCents: 500, currency: "EUR", category: expense },
-          { amountCents: 2000, currency: "USD", category: null },
-          { amountCents: 100, currency: "USD", category: income },
+          { amountCents: 500, currency: "EUR", ...expense, category: expense },
+          { amountCents: 2000, currency: "USD", ...expense, category: null },
+          { amountCents: 100, currency: "USD", ...income, category: income },
         ],
         "COP",
       ),

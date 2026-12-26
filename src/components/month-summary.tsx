@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { TransactionRow } from "@/lib/data";
+import type { Category, SummaryRow } from "@/lib/data";
 import {
   addMonths,
   monthLabel,
@@ -38,11 +38,13 @@ async function homeHref(month: Date, now: Date) {
 
 export async function MonthSummary({
   transactions,
+  categories,
   currency,
   month,
   now,
 }: {
-  transactions: TransactionRow[];
+  transactions: SummaryRow[];
+  categories: Category[];
   currency: CurrencyCode;
   /** Primer día del mes que se muestra. */
   month: Date;
@@ -72,19 +74,21 @@ export async function MonthSummary({
   // principal; el resto se muestra aparte.
   const others = totalsByCurrency(transactions, currency).slice(1);
 
+  const categoryById = new Map(categories.map((c) => [c.id, c]));
   for (const tx of transactions) {
     if (tx.currency !== currency) continue;
-    if (tx.category?.kind === "income") {
+    if (tx.kind === "income") {
       income += tx.amountCents;
       continue;
     }
     spent += tx.amountCents;
     const key = tx.categoryId ?? "none";
+    const category = categoryById.get(key);
     const entry = byCategory.get(key) ?? {
       id: key,
-      name: tx.category?.name ?? t.common.uncategorized,
-      emoji: tx.category?.emoji ?? "💸",
-      color: tx.category?.color ?? NO_CATEGORY_COLOR,
+      name: category?.name ?? t.common.uncategorized,
+      emoji: category?.emoji ?? "💸",
+      color: category?.color ?? NO_CATEGORY_COLOR,
       cents: 0,
     };
     entry.cents += tx.amountCents;

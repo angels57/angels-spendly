@@ -38,6 +38,7 @@ function withBudget<T extends { budgets: { amount: number } | null }>({
 export type TransactionRow = {
   id: string;
   amountCents: number;
+  kind: "expense" | "income";
   currency: CurrencyCode;
   occurredOn: string;
   note: string;
@@ -52,6 +53,7 @@ export type TransactionRow = {
 export type RecurringRow = {
   id: string;
   amountCents: number;
+  kind: "expense" | "income";
   currency: CurrencyCode;
   note: string;
   categoryId: string | null;
@@ -137,28 +139,31 @@ export async function getCategoriesWithCounts(
 export async function getTransactions(
   listId: string,
   { from, to, q, categoryId, limit }: TransactionFilters = {},
+  offset = 0,
 ): Promise<TransactionRow[]> {
   const supabase = await createClient();
   let query = supabase
     .from("transactions")
     .select(
-      "id, amount, currency, occurred_on, note, category_id, recurring_id, category:categories!transactions_category_same_list_fkey(name, emoji, color, kind)",
+      "id, amount, kind, currency, occurred_on, note, category_id, recurring_id, category:categories!transactions_category_same_list_fkey(name, emoji, color, kind)",
     )
     .eq("list_id", listId)
     .order("occurred_on", { ascending: false })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
   if (from) query = query.gte("occurred_on", from);
   if (to) query = query.lt("occurred_on", to);
   if (q) query = query.ilike("note", `%${escapeLike(q)}%`);
   if (categoryId === "none") query = query.is("category_id", null);
   else if (categoryId) query = query.eq("category_id", categoryId);
-  if (limit) query = query.limit(limit);
+  if (limit) query = query.range(offset, offset + limit - 1);
 
   const { data, error } = await query;
   if (error) throw error;
   return data.map((t) => ({
     id: t.id,
     amountCents: toCents(t.amount),
+    kind: t.kind,
     currency: asCurrencyCode(t.currency),
     occurredOn: t.occurred_on,
     note: t.note,
@@ -166,6 +171,65 @@ export async function getTransactions(
     category: t.category,
     recurring: t.recurring_id !== null,
   }));
+}
+
+const PAGE_SIZE = 50;
+
+export async function getTransactionPage(
+  listId: string,
+  filters: TransactionFilters,
+  page: number,
+) {
+  const rows = await getTransactions(
+    listId,
+    { ...filters, limit: PAGE_SIZE + 1 },
+    (page - 1) * PAGE_SIZE,
+  );
+  return {
+    transactions: rows.slice(0, PAGE_SIZE),
+    hasNext: rows.length > PAGE_SIZE,
+  };
+}
+
+export type SummaryRow = Pick<
+  TransactionRow,
+  "amountCents" | "currency" | "categoryId" | "kind"
+> & { count: number };
+
+// El límite de PostgREST también se aplica a los grupos del resumen.
+const SUMMARY_PAGE_SIZE = 500;
+
+export async function getSummary(
+  listId: string,
+  { from, to, q, categoryId }: TransactionFilters,
+): Promise<SummaryRow[]> {
+  const supabase = await createClient();
+  const rows: SummaryRow[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .rpc("transaction_summary", {
+        p_list: listId,
+        p_from: from,
+        p_to: to,
+        p_q: q || undefined,
+        p_category: categoryId || undefined,
+      })
+      .order("currency")
+      .order("kind")
+      .order("category_id", { nullsFirst: false })
+      .range(rows.length, rows.length + SUMMARY_PAGE_SIZE - 1);
+    if (error) throw error;
+    for (const group of data) {
+      rows.push({
+        amountCents: group.total_cents,
+        currency: asCurrencyCode(group.currency),
+        categoryId: group.category_id,
+        kind: group.kind,
+        count: group.transaction_count,
+      });
+    }
+    if (data.length < SUMMARY_PAGE_SIZE) return rows;
+  }
 }
 
 const HISTORY_LIMIT = 500;
@@ -197,7 +261,7 @@ export async function getRecurring(listId: string): Promise<RecurringRow[]> {
   const { data, error } = await supabase
     .from("recurring_transactions")
     .select(
-      "id, amount, currency, note, category_id, frequency, start_date, end_date, first_day, second_day, next_run, category:categories!recurring_transactions_list_id_category_id_fkey(name, emoji, color, kind)",
+      "id, amount, kind, currency, note, category_id, frequency, start_date, end_date, first_day, second_day, next_run, category:categories!recurring_transactions_list_id_category_id_fkey(name, emoji, color, kind)",
     )
     .eq("list_id", listId)
     .order("next_run");
@@ -205,6 +269,7 @@ export async function getRecurring(listId: string): Promise<RecurringRow[]> {
   return data.map((r) => ({
     id: r.id,
     amountCents: toCents(r.amount),
+    kind: r.kind,
     currency: asCurrencyCode(r.currency),
     note: r.note,
     categoryId: r.category_id,

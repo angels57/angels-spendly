@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { AmountInput } from "@/components/amount-input";
 import { FormFooter } from "@/components/form-footer";
-import { selectClassName } from "@/components/transaction-form";
+import { KindSelect, selectClassName } from "@/components/transaction-form";
 import {
   createRecurring,
   deleteRecurring,
@@ -121,9 +121,9 @@ export function RecurringManager({
                         </span>
                       </span>
                       <span
-                        className={`font-bold tabular-nums ${r.category?.kind === "income" ? "text-emerald-600" : ""}`}
+                        className={`font-bold tabular-nums ${r.kind === "income" ? "text-emerald-600" : ""}`}
                       >
-                        {r.category?.kind === "income" ? "+" : "−"}
+                        {r.kind === "income" ? "+" : "−"}
                         {formatMoney(r.amountCents, r.currency, locale)}
                       </span>
                     </button>
@@ -185,6 +185,7 @@ function RecurringForm({
     rule ? formatAmountInput(rule.amountCents, rule.currency, locale) : "",
   );
   const [currencyCode, setCurrencyCode] = useState(rule?.currency ?? currency);
+  const [kind, setKind] = useState(rule?.kind ?? "expense");
   const [categoryId, setCategoryId] = useState(rule?.categoryId ?? "");
   const [frequency, setFrequency] = useState<Frequency>(
     rule?.frequency ?? "monthly",
@@ -213,6 +214,7 @@ function RecurringForm({
     const parsed = recurringInputSchema.safeParse({
       amountCents,
       currency: currencyCode,
+      kind,
       categoryId: categoryId || null,
       note,
       frequency,
@@ -323,6 +325,9 @@ function RecurringForm({
           ))}
         </select>
       </label>
+      {!categoryId && !rule?.categoryId && (
+        <KindSelect value={kind} onChange={setKind} />
+      )}
       <div className="flex gap-3">
         <label className="flex flex-1 flex-col gap-1.5">
           <span className="text-sm font-semibold">

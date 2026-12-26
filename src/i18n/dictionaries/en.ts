@@ -217,6 +217,8 @@ export const en = {
     recurring: "Recurring",
   },
   filters: {
+    previousPage: "Previous page",
+    nextPage: "Next page",
     previousMonth: "Previous month",
     nextMonth: "Next month",
     search: "Search…",

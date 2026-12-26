@@ -219,6 +219,8 @@ export const es: Dictionary = {
     recurring: "Recurrente",
   },
   filters: {
+    previousPage: "Página anterior",
+    nextPage: "Página siguiente",
     previousMonth: "Mes anterior",
     nextMonth: "Mes siguiente",
     search: "Buscar…",
