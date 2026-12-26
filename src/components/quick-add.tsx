@@ -1,6 +1,12 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import {
+  useImperativeHandle,
+  useRef,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
 import { ArrowUp, CalendarDays, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { VoiceButton } from "@/components/voice-button";
 import { createTransaction } from "@/app/[lang]/(app)/actions";
 import type { Category, TransactionRow } from "@/lib/data";
-import { dayLabel } from "@/lib/dates";
+import { dateLocale, dayLabel, fromISODate } from "@/lib/dates";
 import { NO_CATEGORY_COLOR } from "@/lib/schemas";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
 import { parseExpense, type CategoryHistory } from "@/lib/parser";
@@ -18,6 +24,8 @@ import { useT, useLocale } from "@/i18n/provider";
 const FALLBACK_CATEGORIES = ["Other", "Otros"];
 
 export function QuickAdd({
+  ref,
+  pastMonth,
   categories,
   history,
   currency,
@@ -25,6 +33,8 @@ export function QuickAdd({
   spentThisMonth,
   onOptimistic,
 }: {
+  ref: React.Ref<{ fill: (value: string) => void }>;
+  pastMonth: boolean;
   categories: Category[];
   /** Categorías aprendidas de los movimientos guardados. */
   history: CategoryHistory;
@@ -43,7 +53,22 @@ export function QuickAdd({
   const [pickedCategoryId, setPickedCategoryId] = useState<string | null>(null);
   // El texto vino del micrófono (aunque luego se corrija a mano).
   const [fromVoice, setFromVoice] = useState(false);
-  const [, startTransition] = useTransition();
+  const input = useRef<HTMLInputElement>(null);
+  const [saving, startTransition] = useTransition();
+  const request = useRef<{ payload: string; id: string } | null>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      fill(value) {
+        if (saving) return;
+        setText(value);
+        setPickedCategoryId(null);
+        setFromVoice(false);
+        input.current?.focus();
+      },
+    }),
+    [saving],
+  );
 
   const parsed = useMemo(
     () =>
@@ -77,7 +102,7 @@ export function QuickAdd({
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!parsed) return;
+    if (!parsed || saving) return;
     if (parsed.amountCents === null) {
       toast.error(t.quickAdd.missingAmount, {
         description: t.quickAdd.missingAmountHint,
@@ -87,12 +112,25 @@ export function QuickAdd({
     const amountCents = parsed.amountCents;
     const entry = entryCurrency;
     const typed = { text, pickedCategoryId, fromVoice };
-    // El cuadro se vacía al momento para poder seguir escribiendo; si el
-    // guardado falla, lo escrito vuelve.
+    const payload = {
+      amountCents,
+      currency: entry,
+      kind: category?.kind ?? "expense",
+      date: parsed.date,
+      categoryId,
+      note: parsed.note,
+      source: fromVoice ? "voice" : "text",
+    } as const;
+    // Si se pierde la respuesta, repetir el mismo borrador conserva su UUID.
+    const signature = JSON.stringify(payload);
+    if (request.current?.payload !== signature) {
+      request.current = { payload: signature, id: crypto.randomUUID() };
+    }
+    const requestId = request.current.id;
     reset();
     startTransition(async () => {
       onOptimistic?.({
-        id: `pending-${crypto.randomUUID()}`,
+        id: `pending-${requestId}`,
         amountCents,
         currency: entry,
         kind: category?.kind ?? "expense",
@@ -111,14 +149,9 @@ export function QuickAdd({
         pending: true,
       });
       const result = await createTransaction({
-        amountCents,
-        currency: entry,
-        kind: category?.kind ?? "expense",
-        date: parsed.date,
-        categoryId,
-        note: parsed.note,
-        source: typed.fromVoice ? "voice" : "text",
-      });
+        ...payload,
+        requestId,
+      }).catch(() => ({ ok: false, error: "save_failed" }) as const);
       if (!result.ok) {
         toast.error(t.errors[result.error]);
         setText(typed.text);
@@ -126,6 +159,7 @@ export function QuickAdd({
         setFromVoice(typed.fromVoice);
         return;
       }
+      request.current = null;
       toast.success(
         t.quickAdd.saved(
           category?.emoji ?? "💸",
@@ -136,98 +170,115 @@ export function QuickAdd({
   }
 
   return (
-    <form
-      onSubmit={submit}
-      className="flex flex-col gap-2 rounded-3xl border bg-card p-2 shadow-lg"
-    >
-      {parsed && (
-        <div
-          aria-live="polite"
-          className="flex flex-wrap items-center gap-1.5 px-1 pt-1 text-sm"
-        >
-          <span
-            className={`flex h-9 items-center rounded-full px-3 font-bold ${
-              parsed.amountCents === null
-                ? "bg-muted text-muted-foreground"
-                : "bg-primary/10 text-primary"
-            }`}
+    <form onSubmit={submit} aria-busy={saving}>
+      <fieldset
+        disabled={saving}
+        className="flex min-w-0 flex-col gap-2 rounded-[21px] border border-primary/20 bg-card px-2 py-[7px] shadow-[0_3px_14px_#4124810d] focus-within:ring-2 focus-within:ring-primary"
+      >
+        {pastMonth && !parsed && (
+          <p className="px-2 text-sm text-muted-foreground">
+            {t.homeDesign.date} ·{" "}
+            {new Intl.DateTimeFormat(dateLocale(locale), {
+              dateStyle: "medium",
+            }).format(new Date())}
+          </p>
+        )}
+        {parsed && (
+          <div
+            aria-live="polite"
+            className="flex flex-wrap items-center gap-1.5 px-1 pt-1 text-sm"
           >
-            {parsed.amountCents === null
-              ? t.quickAdd.amountUnknown
-              : `${category?.kind === "income" ? "+" : ""}${formatMoney(parsed.amountCents, entryCurrency, locale)}`}
-          </span>
-          <span className="flex h-9 items-center gap-1 rounded-full bg-muted px-3">
-            <CalendarDays className="size-3.5" />
-            {dayLabel(parsed.date, locale)}
-          </span>
-          <label className="relative">
-            <span className="sr-only">{t.quickAdd.category}</span>
-            <select
-              value={categoryId ?? ""}
-              onChange={(e) => setPickedCategoryId(e.target.value || null)}
-              // text-base: con menos de 16 px, iOS hace zoom al tocarlo.
-              className="h-9 cursor-pointer appearance-none rounded-full pr-7 pl-3 text-base font-semibold text-neutral-900"
-              style={{ background: category?.color ?? NO_CATEGORY_COLOR }}
-            >
-              {!categoryId && (
-                <option value="">{t.common.uncategorized}</option>
-              )}
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.emoji} {c.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-neutral-900" />
-          </label>
-          {remainingAfter !== null && (
             <span
-              className={`flex h-9 items-center rounded-full px-3 text-xs font-semibold ${
-                remainingAfter < 0
-                  ? "bg-destructive/10 text-destructive"
-                  : "bg-muted text-muted-foreground"
+              className={`flex min-h-9 items-center rounded-full px-3 font-bold ${
+                parsed.amountCents === null
+                  ? "bg-muted text-muted-foreground"
+                  : "bg-primary/10 text-primary"
               }`}
             >
-              {remainingAfter < 0
-                ? t.quickAdd.overBudget(
-                    formatMoney(-remainingAfter, currency, locale),
-                  )
-                : t.quickAdd.willRemain(
-                    formatMoney(remainingAfter, currency, locale),
-                  )}
+              {parsed.amountCents === null
+                ? t.quickAdd.amountUnknown
+                : `${category?.kind === "income" ? "+" : ""}${formatMoney(parsed.amountCents, entryCurrency, locale)}`}
             </span>
-          )}
+            <span className="flex min-h-9 items-center gap-1 rounded-full bg-muted px-3">
+              <CalendarDays className="size-3.5" />
+              {pastMonth
+                ? new Intl.DateTimeFormat(dateLocale(locale), {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  }).format(fromISODate(parsed.date))
+                : dayLabel(parsed.date, locale)}
+            </span>
+            <label className="relative max-w-full">
+              <span className="sr-only">{t.quickAdd.category}</span>
+              <select
+                value={categoryId ?? ""}
+                onChange={(e) => setPickedCategoryId(e.target.value || null)}
+                // text-base: con menos de 16 px, iOS hace zoom al tocarlo.
+                className="h-11 max-w-full cursor-pointer appearance-none rounded-full pr-7 pl-3 text-base font-semibold text-neutral-900"
+                style={{ background: category?.color ?? NO_CATEGORY_COLOR }}
+              >
+                {!categoryId && (
+                  <option value="">{t.common.uncategorized}</option>
+                )}
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.emoji} {c.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-neutral-900" />
+            </label>
+            {remainingAfter !== null && (
+              <span
+                className={`flex min-h-9 items-center rounded-full px-3 text-sm font-semibold ${
+                  remainingAfter < 0
+                    ? "bg-destructive/10 text-destructive"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {remainingAfter < 0
+                  ? t.quickAdd.overBudget(
+                      formatMoney(-remainingAfter, currency, locale),
+                    )
+                  : t.quickAdd.willRemain(
+                      formatMoney(remainingAfter, currency, locale),
+                    )}
+              </span>
+            )}
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <Input
+            ref={input}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={t.homeDesign.placeholder}
+            aria-label={t.quickAdd.label}
+            autoComplete="off"
+            enterKeyHint="send"
+            className="h-11 rounded-2xl border-0 bg-transparent text-base shadow-none focus-visible:ring-0 md:text-base"
+          />
+          <VoiceButton
+            onText={(spoken) => {
+              if (input.current?.matches(":disabled")) return;
+              // Vista previa como siempre: se revisa y se guarda con Enter.
+              setText(spoken);
+              setPickedCategoryId(null);
+              setFromVoice(true);
+            }}
+          />
+          <Button
+            type="submit"
+            size="icon"
+            aria-label={t.quickAdd.save}
+            disabled={!parsed}
+            className="size-11 shrink-0 rounded-2xl disabled:opacity-100 [&_svg]:size-5"
+          >
+            <ArrowUp />
+          </Button>
         </div>
-      )}
-      <div className="flex items-center gap-2">
-        <Input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t.quickAdd.placeholder}
-          aria-label={t.quickAdd.label}
-          autoComplete="off"
-          enterKeyHint="send"
-          className="h-12 rounded-2xl border-0 bg-transparent text-base shadow-none focus-visible:ring-0"
-        />
-        <VoiceButton
-          onText={(spoken) => {
-            // Vista previa como siempre: se revisa y se guarda con Enter.
-            setText(spoken);
-            setPickedCategoryId(null);
-            setFromVoice(true);
-          }}
-        />
-        <Button
-          type="submit"
-          size="icon"
-          aria-label={t.quickAdd.save}
-          // Sin bloquear mientras se guarda: se pueden encadenar gastos.
-          disabled={!parsed}
-          className="size-11 shrink-0 rounded-2xl"
-        >
-          <ArrowUp />
-        </Button>
-      </div>
+      </fieldset>
     </form>
   );
 }

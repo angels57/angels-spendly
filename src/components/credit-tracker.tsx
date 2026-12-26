@@ -33,12 +33,12 @@ export function CreditTracker({
     ),
   }));
   return (
-    <section className="space-y-3 rounded-2xl border bg-card p-4 text-sm shadow-sm">
-      <h2 className="flex flex-wrap justify-between gap-2 font-bold">
+    <section className="space-y-3 border-t px-1 pt-5 text-sm">
+      <h2 className="flex flex-wrap justify-between gap-2 text-lg font-extrabold">
         <span>{t.pay.credits}</span>
         <span>{money(results.reduce((s, r) => s + r.remaining, 0))}</span>
       </h2>
-      <p className="text-xs text-muted-foreground">{l.note}</p>
+      <p className="text-sm text-muted-foreground">{l.note}</p>
       {results.map(({ loan, remaining, pending, charges, rows }) => {
         const initial = toCents(loan.principal);
         const choices = payments
@@ -56,7 +56,7 @@ export function CreditTracker({
               max={initial || 1}
               value={Math.min(initial, initial - remaining)}
             />
-            <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+            <div className="flex flex-wrap justify-between gap-1 text-sm text-muted-foreground">
               <span>
                 {l.amortized} {money(initial - remaining)} / {money(initial)}
               </span>
@@ -96,13 +96,13 @@ export function CreditTracker({
               .reverse()
               .map((p) => (
                 <details key={p.tx} className="rounded-xl bg-muted/50 p-2">
-                  <summary className="cursor-pointer text-xs">
+                  <summary className="min-h-11 cursor-pointer py-3 text-sm">
                     {date(p.day)} · {money(toCents(p.paid))} ·{" "}
                     {p.capital === null
                       ? l.review
                       : l.capital + " " + money(toCents(p.capital))}
                   </summary>
-                  <p className="my-2 text-xs wrap-anywhere">
+                  <p className="my-2 text-sm wrap-anywhere">
                     {p.note}
                     {p.capital !== null &&
                       " · " +
@@ -121,10 +121,10 @@ export function CreditTracker({
               ))}
             {remaining > 0 && (
               <details>
-                <summary className="cursor-pointer py-1 font-medium text-primary">
+                <summary className="min-h-11 cursor-pointer py-3 font-medium text-primary">
                   {l.link}
                 </summary>
-                <p className="my-2 text-xs text-muted-foreground">{l.hint}</p>
+                <p className="my-2 text-sm text-muted-foreground">{l.hint}</p>
                 {choices.length ? (
                   <ManualPayment loan={loan} choices={choices} />
                 ) : (
@@ -146,7 +146,7 @@ function ManualPayment({ loan, choices }: { loan: Loan; choices: Payment[] }) {
   return (
     <>
       <select
-        className="mb-2 h-10 w-full rounded-lg border bg-card px-2"
+        className="mb-2 h-11 w-full rounded-lg border bg-card px-2 text-base"
         aria-label={t.choose}
         value={selected?.tx ?? ""}
         onChange={(e) => setId(e.target.value)}
@@ -226,7 +226,7 @@ function PaymentEditor({
       }}
     >
       {allowBalance && (
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-11 items-center gap-2">
           <input
             type="checkbox"
             checked={balance}

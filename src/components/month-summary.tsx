@@ -1,32 +1,27 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { homeSummary } from "@/lib/home-summary";
 import type { Category, SummaryRow } from "@/lib/data";
 import {
   addMonths,
   monthLabel,
   monthParam,
+  monthTitle,
   parseMonthParam,
   shortMonthTitle,
 } from "@/lib/dates";
-import { NO_CATEGORY_COLOR } from "@/lib/schemas";
 import {
   formatMoney,
   percentChange,
-  totalsByCurrency,
   type CurrencyTotals,
   type CurrencyCode,
 } from "@/lib/money";
 import { getDictionary, getLocalHref, getLocale } from "@/i18n/server";
-
-const MAX_BARS = 5;
 
 /** El inicio en ese mes; el actual, sin parámetro. */
 async function homeHref(month: Date, now: Date) {
@@ -63,127 +58,160 @@ export async function MonthSummary({
     homeHref(addMonths(month, -1), now),
     homeHref(addMonths(month, 1), now),
   ]);
-  let spent = 0;
-  let income = 0;
+  const { spentCents, incomeCents, balanceCents, others } = homeSummary(
+    transactions,
+    currency,
+  );
   const byCategory = new Map<
     string,
-    { id: string; name: string; emoji: string; color: string; cents: number }
+    { id: string; name: string; emoji: string; cents: number }
   >();
-
-  // Sin tipos de cambio, los totales y las barras son de la moneda
-  // principal; el resto se muestra aparte.
-  const others = totalsByCurrency(transactions, currency).slice(1);
 
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   for (const tx of transactions) {
-    if (tx.currency !== currency) continue;
-    if (tx.kind === "income") {
-      income += tx.amountCents;
-      continue;
-    }
-    spent += tx.amountCents;
+    if (tx.currency !== currency || tx.kind === "income") continue;
     const key = tx.categoryId ?? "none";
     const category = categoryById.get(key);
     const entry = byCategory.get(key) ?? {
       id: key,
       name: category?.name ?? t.common.uncategorized,
       emoji: category?.emoji ?? "💸",
-      color: category?.color ?? NO_CATEGORY_COLOR,
       cents: 0,
     };
     entry.cents += tx.amountCents;
     byCategory.set(key, entry);
   }
 
-  const bars = [...byCategory.values()]
-    .sort((a, b) => b.cents - a.cents)
-    .slice(0, MAX_BARS);
-  const max = bars[0]?.cents ?? 0;
+  const expenses = [...byCategory.values()].sort((a, b) => b.cents - a.cents);
   const arrowClass =
-    "flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
-
+    "grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/15";
   return (
-    <Card>
-      <CardHeader>
-        <CardDescription className="first-letter:uppercase">
-          {t.home.spentIn(title)}
-        </CardDescription>
-        <CardAction className="-mt-2 -mr-2 flex">
+    <section className="relative isolate overflow-hidden rounded-[22px] bg-[#5943cf] px-5 pt-2.5 pb-5 text-white dark:bg-[#4936ac]">
+      <svg
+        aria-hidden="true"
+        className="absolute -top-4 -right-4 -z-10"
+        width="210"
+        height="160"
+        viewBox="0 0 210 160"
+        fill="none"
+        stroke="#d5caff"
+        strokeOpacity=".24"
+      >
+        {Array.from({ length: 18 }, (_, i) => (
+          <path
+            key={i}
+            transform={`translate(${i * 5} ${i * 4})`}
+            d="M20 -45 C 65 60 118 -18 126 47 S 163 142 250 72"
+          />
+        ))}
+      </svg>
+      <div className="-mr-3 flex items-center justify-between">
+        <div className="flex items-center gap-1.5 text-sm font-bold">
+          <CalendarDays className="size-4 shrink-0" />
+          <span className="first-letter:uppercase">
+            {monthTitle(month, locale)}
+          </span>
+        </div>
+        <div className="flex">
           <Link
             href={prevHref}
             aria-label={t.filters.previousMonth}
             className={arrowClass}
           >
-            <ChevronLeft className="size-5" />
+            <ChevronLeft size={20} />
           </Link>
           {isCurrent ? (
-            // Mantiene la flecha izquierda en su sitio.
-            <span className="size-10" />
+            <span className="grid size-11 place-items-center opacity-50">
+              <ChevronRight size={20} />
+            </span>
           ) : (
             <Link
               href={nextHref}
               aria-label={t.filters.nextMonth}
               className={arrowClass}
             >
-              <ChevronRight className="size-5" />
+              <ChevronRight size={20} />
             </Link>
           )}
-        </CardAction>
-        <CardTitle className="text-4xl font-extrabold tracking-tight">
-          {formatMoney(spent, currency, locale)}
-        </CardTitle>
-        {income > 0 && (
-          <p className="text-sm font-semibold text-emerald-600">
-            {t.home.income(formatMoney(income, currency, locale))}
-          </p>
-        )}
-        {others.length > 0 && <OtherCurrencies totals={others} />}
-        {!isCurrent && (
-          <Link
-            href={to("/")}
-            className="text-sm font-semibold text-primary first-letter:uppercase"
-          >
-            {t.home.backTo(monthLabel(locale, currentMonth))}
-          </Link>
-        )}
-      </CardHeader>
-      <CardContent>
-        {bars.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            {isCurrent ? t.home.empty : t.home.emptyPast(title)}
-          </p>
-        ) : (
-          <div className="flex h-44 items-end justify-center gap-3">
-            {bars.map((bar) => (
-              <Link
-                key={bar.id}
-                href={to(
-                  `/transactions?month=${monthParam(month)}&category=${bar.id}`,
-                )}
-                aria-label={t.home.seeCategory(bar.name, title)}
-                className="flex h-full max-w-20 min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded-2xl transition-opacity hover:opacity-80"
-              >
-                <div
-                  className="flex min-h-14 w-full flex-col items-center justify-end rounded-2xl pb-2"
-                  style={{
-                    height: `${(bar.cents / max) * 80}%`,
-                    background: bar.color,
-                  }}
-                >
-                  <span className="text-lg">{bar.emoji}</span>
-                  <span className="text-xs font-bold text-neutral-900">
-                    {Math.round((bar.cents / spent) * 100)}%
-                  </span>
-                </div>
-                <span className="w-full truncate text-center text-xs text-muted-foreground">
-                  {bar.name}
+        </div>
+      </div>
+      <h1 className="mt-1 text-sm font-semibold text-violet-100">
+        {t.homeDesign.spent} · {currency}
+      </h1>
+      <p className="text-[clamp(2rem,10vw,2.5rem)] leading-tight font-extrabold tracking-tight [overflow-wrap:anywhere] tabular-nums">
+        {formatMoney(spentCents, currency, locale)}
+      </p>
+      {transactions.length > 0 && (
+        <details className="group mt-4 border-t border-white/25 pt-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
+            <span className="sr-only">{t.homeDesign.breakdown}</span>
+            <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] divide-x divide-white/25 [overflow-wrap:anywhere]">
+              <span className="pr-2">
+                <span className="block text-sm text-violet-100">
+                  {t.homeDesign.income}
                 </span>
+                <strong className="font-extrabold">
+                  {formatMoney(incomeCents, currency, locale)}
+                </strong>
+              </span>
+              <span className="pl-3">
+                <span className="block text-sm text-violet-100">
+                  {t.homeDesign.balance}
+                </span>
+                <strong className="font-extrabold">
+                  {formatMoney(balanceCents, currency, locale)}
+                </strong>
+              </span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 group-open:rotate-180" />
+          </summary>
+          <div className="pt-3 text-sm [overflow-wrap:anywhere]">
+            {!expenses.length && !others.length && (
+              <Link
+                className="flex min-h-11 items-center border-t border-white/20 font-bold hover:underline"
+                href={to(`/transactions?month=${monthParam(month)}`)}
+              >
+                {t.home.seeAll}
+              </Link>
+            )}
+            {expenses.map((expense) => (
+              <Link
+                key={expense.id}
+                href={to(
+                  `/transactions?month=${monthParam(month)}&category=${expense.id}`,
+                )}
+                aria-label={t.home.seeCategory(expense.name, title)}
+                className="flex min-h-11 items-center justify-between gap-2 border-t border-white/20 hover:underline"
+              >
+                <span>
+                  {expense.emoji} {expense.name}
+                </span>
+                <strong>{formatMoney(expense.cents, currency, locale)}</strong>
               </Link>
             ))}
+            {others.map((other) => (
+              <div
+                key={other.currency}
+                className="border-t border-white/20 py-2"
+              >
+                <strong>{other.currency}</strong> · {t.homeDesign.spent}{" "}
+                {formatMoney(other.spentCents, other.currency, locale)} ·{" "}
+                {t.homeDesign.income}{" "}
+                {formatMoney(other.incomeCents, other.currency, locale)}
+              </div>
+            ))}
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </details>
+      )}
+      {!isCurrent && (
+        <Link
+          href={to("/")}
+          className="mt-2 flex min-h-11 items-center text-sm font-bold underline"
+        >
+          {t.home.backTo(monthLabel(locale, currentMonth))}
+        </Link>
+      )}
+    </section>
   );
 }
 

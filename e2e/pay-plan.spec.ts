@@ -41,18 +41,34 @@ test("presupuesto quincenal móvil", async ({ page }) => {
   }
   try {
     await login(page);
-    const setup = page.getByRole("button", { name: "Configurar quincena" });
+    await page.goto("/es/plan");
+    const setup = page.getByRole("link", { name: "Configurar quincena" });
     await setup.click();
+    const next = page.getByRole("button", { name: "Continuar" });
+    const income = page.locator('[name="income"]');
+    await income.fill("1600000");
+    await next.click();
+    await expect(
+      page.getByRole("heading", { name: /compromisos/i }),
+    ).toBeFocused();
+    await page.getByRole("button", { name: "Atrás" }).click();
+    await expect(income).toHaveValue("1600000");
+    await page.getByRole("link", { name: "Cancelar" }).click();
+    await expect(setup).toBeVisible();
+    await setup.click();
+    await expect(income).toHaveValue("");
+    await income.fill("1600000");
+    await next.click();
     for (const [key, value] of Object.entries({
-      income: 1600000,
       obligations: 380000,
       needs: 471500,
       savings: 200000,
       extra: 250000,
-      wants: 175000,
     })) {
       await page.locator('input[name="' + key + '"]').fill(String(value));
     }
+    await next.click();
+    await page.locator('[name="wants"]').fill("175000");
     const category = page.locator('input[name="categories"]').first();
     const category_id = await category.getAttribute("value");
     await category.check();
@@ -81,31 +97,41 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     if (error) throw error;
     await page.reload();
     await expect(panel.locator("strong")).toContainText("65.000");
+    await page.goto("/es");
+    await expect(
+      page
+        .locator('a[href="/es/plan"]')
+        .filter({ hasText: "Disponible para gustos" }),
+    ).toContainText("65.000");
+    await page.goto("/es/plan");
     const pockets = page
       .locator("section")
       .filter({ has: page.getByRole("heading", { name: "Bolsillos y metas" }) })
       .last();
+    const sheet = page.getByRole("dialog");
     const clickPocket = (name: string) =>
-      pockets.getByRole("button", { name, exact: true }).click();
+      (name === "Guardar" ? sheet : pockets)
+        .getByRole("button", { name, exact: true })
+        .click();
     await clickPocket("Crear bolsillo");
-    await pockets.getByLabel("Nombre del bolsillo").fill("Emergencias");
-    await pockets.getByLabel("Meta de ahorro").fill("1200000");
-    await pockets.getByLabel("Saldo inicial").fill("1000000");
+    await sheet.getByLabel("Nombre del bolsillo").fill("Emergencias");
+    await sheet.getByLabel("Meta de ahorro").fill("1200000");
+    await sheet.getByLabel("Saldo inicial").fill("1000000");
     await clickPocket("Guardar");
     await expect(pockets.getByRole("progressbar")).toHaveAttribute(
       "value",
       "100000000",
     );
     await clickPocket("Aportar");
-    await pockets.getByLabel("Monto").fill("200000");
+    await sheet.getByLabel("Monto").fill("200000");
     await clickPocket("Guardar");
     await expect(pockets).toContainText("Meta alcanzada");
     await expect(pockets).toContainText("123.500");
     await clickPocket("Retirar");
-    await pockets.getByLabel("Monto").fill("1300000");
+    await sheet.getByLabel("Monto").fill("1300000");
     await clickPocket("Guardar");
-    await expect(pockets.getByRole("alert")).toBeVisible();
-    await pockets.getByLabel("Monto").fill("50000");
+    await expect(sheet.getByRole("alert")).toBeVisible();
+    await sheet.getByLabel("Monto").fill("50000");
     await clickPocket("Guardar");
     await expect(pockets).toContainText("173.500");
     await page.reload();
@@ -164,13 +190,22 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await expect(loan.locator("strong")).toContainText("640.000");
     await page.reload();
     await expect(loan.locator("strong")).toContainText("640.000");
-    await clickPocket("Editar");
-    await pockets.getByLabel("Nombre del bolsillo").fill("Reserva");
+    await clickPocket("Crear bolsillo");
+    await sheet.getByLabel("Nombre del bolsillo").fill("Viaje");
+    await clickPocket("Guardar");
+    await expect(pockets.getByRole("heading", { name: "Viaje" })).toBeVisible();
+    await expect(pockets.getByRole("progressbar")).toHaveCount(1);
+    await pockets
+      .locator("article")
+      .filter({ hasText: "Emergencias" })
+      .getByRole("button", { name: "Editar" })
+      .click();
+    await sheet.getByLabel("Nombre del bolsillo").fill("Reserva");
     await clickPocket("Guardar");
     await expect(
       pockets.getByRole("heading", { name: "Reserva" }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Editar plan" }).click();
+    await page.getByRole("link", { name: "Editar plan" }).click();
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "Quitar plan" }).click();
     await expect(setup).toBeVisible();

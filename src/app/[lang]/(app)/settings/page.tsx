@@ -79,7 +79,9 @@ async function Settings() {
       </Section>
 
       <Section title={t.notifications.title}>
-        <PushSettings prefs={notificationPrefs} />
+        <div id="notifications">
+          <PushSettings prefs={notificationPrefs} />
+        </div>
       </Section>
 
       <Section title={t.settings.voice}>

@@ -14,18 +14,18 @@ export default async function LoginPage({
 }: PageProps<"/[lang]/login">) {
   const t = await getDictionary();
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-8 px-4 py-10">
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-5 px-4 py-6">
       <div className="flex flex-col items-center gap-3 text-center">
         <Image
           src="/icons/icon-192.png"
           alt=""
           width={64}
           height={64}
-          priority
-          className="rounded-2xl shadow-lg"
+          preload
+          className="rounded-2xl"
         />
         <h1 className="text-3xl font-extrabold tracking-tight">{APP_NAME}</h1>
-        <p className="text-muted-foreground">{t.meta.tagline}</p>
+        <p className="text-muted-foreground">{t.auth.tagline}</p>
       </div>
       <Suspense>
         <LoginFormWithParams searchParams={searchParams} />

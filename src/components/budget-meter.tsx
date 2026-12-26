@@ -1,0 +1,24 @@
+export function BudgetMeter({
+  label,
+  ratio,
+}: {
+  label: string;
+  ratio: number;
+}) {
+  const percent = Math.min(100, ratio * 100);
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(percent)}
+      className="h-2 overflow-hidden rounded-full bg-muted"
+    >
+      <div
+        className={`h-full rounded-full ${ratio > 1 ? "bg-destructive" : "bg-primary"}`}
+        style={{ width: `${percent}%` }}
+      />
+    </div>
+  );
+}

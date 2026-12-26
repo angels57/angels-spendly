@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Loader2, MailCheck } from "lucide-react";
+import { useActionState, useEffect, useState } from "react";
+import { Eye, EyeOff, Loader2, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n/provider";
@@ -30,6 +30,11 @@ const MODES: Record<
 
 export function LoginForm({ linkError }: { linkError: boolean }) {
   const [mode, setMode] = useState<Mode>("password");
+  const [focusId, setFocusId] = useState<string>();
+  useEffect(() => {
+    if (focusId) document.getElementById(focusId)?.focus();
+  }, [focusId]);
+
   // El correo se conserva al cambiar de modo.
   const [email, setEmail] = useState("");
 
@@ -38,7 +43,10 @@ export function LoginForm({ linkError }: { linkError: boolean }) {
       // key: cada modo empieza con su propio estado limpio.
       key={mode}
       mode={mode}
-      onModeChange={setMode}
+      onModeChange={(next) => {
+        setFocusId(next === "password" ? `open-${mode}` : "auth-title");
+        setMode(next);
+      }}
       email={email}
       onEmailChange={setEmail}
       linkError={linkError}
@@ -60,6 +68,13 @@ function AuthForm({
   linkError: boolean;
 }) {
   const t = useT();
+  const [visible, setVisible] = useState(false);
+  const title = {
+    password: t.auth.passwordTitle,
+    signup: t.auth.signupTitle,
+    reset: t.auth.forgot,
+    link: t.auth.magicLink,
+  }[mode];
   const { action: modeAction, password } = MODES[mode];
   const [state, action, pending] = useActionState<LoginState, FormData>(
     modeAction,
@@ -68,16 +83,24 @@ function AuthForm({
 
   if (state.status === "sent") {
     return (
-      <div className="flex flex-col items-center gap-3 text-center">
+      <div className="flex flex-col items-center gap-3 text-center [overflow-wrap:anywhere]">
         <MailCheck className="size-10 text-primary" />
-        <p className="font-semibold">{t.auth.sent.title}</p>
+        <h2
+          tabIndex={-1}
+          ref={(node) => {
+            node?.focus();
+          }}
+          className="font-semibold"
+        >
+          {t.auth.sent.title}
+        </h2>
         <p className="text-sm text-muted-foreground">
           {t.auth.sent.intro} <strong>{state.email}</strong>.{" "}
           {t.auth.sent[state.reason]}
         </p>
         <Button
           variant="link"
-          className="h-11"
+          className="h-auto min-h-11 py-2"
           onClick={() => onModeChange("password")}
         >
           {t.auth.backToPassword}
@@ -95,12 +118,16 @@ function AuthForm({
 
   return (
     <div className="flex flex-col gap-4">
-      {mode === "signup" && (
-        <p className="text-center font-semibold">{t.auth.signupTitle}</p>
-      )}
-      {mode === "reset" && (
+      <h2
+        id="auth-title"
+        tabIndex={-1}
+        className="text-center text-lg font-bold"
+      >
+        {title}
+      </h2>
+      {!password && (
         <p className="text-center text-sm text-muted-foreground">
-          {t.auth.resetHint}
+          {mode === "reset" ? t.auth.resetHint : t.auth.linkHint}
         </p>
       )}
       <form action={action} className="flex flex-col gap-3">
@@ -120,33 +147,50 @@ function AuthForm({
         />
         {password && (
           <>
-            <div className="flex items-baseline justify-between">
+            <div className="flex flex-wrap items-center justify-between">
               <label htmlFor="password" className="text-sm font-semibold">
                 {t.auth.password}
               </label>
               {mode === "password" && (
                 <button
                   type="button"
+                  id="open-reset"
                   onClick={() => onModeChange("reset")}
-                  className="-my-3 py-3 pl-4 text-xs text-muted-foreground underline-offset-4 hover:underline"
+                  className="min-h-11 text-sm text-muted-foreground underline-offset-4 hover:underline"
                 >
                   {t.auth.forgot}
                 </button>
               )}
             </div>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete={password}
-              placeholder={
-                mode === "signup" ? t.auth.passwordPlaceholder : undefined
-              }
-              minLength={mode === "signup" ? 8 : undefined}
-              maxLength={72}
-              required
-              className="h-11"
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                name="password"
+                type={visible ? "text" : "password"}
+                autoComplete={password}
+                aria-describedby={
+                  mode === "signup" ? "password-help" : undefined
+                }
+                minLength={mode === "signup" ? 8 : undefined}
+                maxLength={72}
+                required
+                className="h-11 pr-12"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                aria-label={visible ? t.auth.hidePassword : t.auth.showPassword}
+                onClick={() => setVisible(!visible)}
+                className="absolute top-0 right-0 size-11"
+              >
+                {visible ? <EyeOff /> : <Eye />}
+              </Button>
+            </div>
+            {mode === "signup" && (
+              <p id="password-help" className="text-sm text-muted-foreground">
+                {t.auth.passwordHelp}
+              </p>
+            )}
           </>
         )}
         {message && (
@@ -154,7 +198,12 @@ function AuthForm({
             {message}
           </p>
         )}
-        <Button type="submit" size="lg" className="h-11" disabled={pending}>
+        <Button
+          type="submit"
+          size="lg"
+          className="h-auto min-h-11 py-2"
+          disabled={pending}
+        >
           {pending && <Loader2 className="animate-spin" />}
           {t.auth.submit[mode]}
         </Button>
@@ -165,23 +214,25 @@ function AuthForm({
           <>
             <Button
               variant="link"
-              className="h-11"
+              className="h-auto min-h-11 py-2"
+              id="open-signup"
               onClick={() => onModeChange("signup")}
             >
               {t.auth.noAccount}
             </Button>
             <Button
               variant="link"
-              className="h-11 text-muted-foreground"
+              className="h-auto min-h-11 py-2 text-muted-foreground"
+              id="open-link"
               onClick={() => onModeChange("link")}
             >
-              {t.auth.magicLink}
+              {linkError ? t.auth.anotherLink : t.auth.magicLink}
             </Button>
           </>
         ) : (
           <Button
             variant="link"
-            className="h-11"
+            className="h-auto min-h-11 py-2"
             onClick={() => onModeChange("password")}
           >
             {mode === "signup" ? t.auth.haveAccount : t.auth.backToPassword}

@@ -1,5 +1,6 @@
 "use server";
 
+import { sameTransaction } from "@/lib/transaction-retry";
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
@@ -27,11 +28,17 @@ type Result<T = undefined> =
 const SAVE_ERROR = "save_failed";
 
 export async function createTransaction(
-  input: TransactionInput & { source: "manual" | "text" | "voice" },
+  input: TransactionInput & {
+    requestId?: string;
+    source: "manual" | "text" | "voice";
+  },
 ): Promise<Result> {
-  await getCurrentUser();
+  const user = await getCurrentUser();
   const parsed = transactionInputSchema
-    .extend({ source: z.enum(["manual", "text", "voice"]) })
+    .extend({
+      requestId: z.uuid().optional(),
+      source: z.enum(["manual", "text", "voice"]),
+    })
     .safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "check_amount_date" };
@@ -39,7 +46,8 @@ export async function createTransaction(
 
   const list = await getActiveList();
   const supabase = await createClient();
-  const { error } = await supabase.from("transactions").insert({
+  const requestId = parsed.data.requestId;
+  const row = {
     list_id: list.id,
     kind: parsed.data.kind,
     category_id: parsed.data.categoryId,
@@ -48,8 +56,32 @@ export async function createTransaction(
     occurred_on: parsed.data.date,
     note: parsed.data.note,
     source: parsed.data.source,
-  });
-  if (error) return { ok: false, error: SAVE_ERROR };
+  };
+  const { error } = await supabase
+    .from("transactions")
+    .insert({ ...row, id: requestId });
+  if (error) {
+    if (requestId && error.code === "23505") {
+      const { data } = await supabase
+        .from("transactions")
+        .select("*")
+        .eq("id", requestId)
+        .eq("list_id", list.id)
+        .eq("created_by", user.id)
+        .maybeSingle();
+      if (
+        data &&
+        sameTransaction(
+          { ...row, id: requestId, created_by: user.id, recurring_id: null },
+          data,
+        )
+      ) {
+        refresh();
+        return { ok: true };
+      }
+    }
+    return { ok: false, error: SAVE_ERROR };
+  }
 
   const { categoryId, date, currency } = parsed.data;
   if (categoryId)

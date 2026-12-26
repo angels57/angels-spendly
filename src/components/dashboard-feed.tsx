@@ -1,8 +1,12 @@
 "use client";
 
-import { useOptimistic } from "react";
+import { useOptimistic, useRef } from "react";
 import { QuickAdd } from "@/components/quick-add";
-import { TransactionList } from "@/components/transaction-list";
+import { TransactionGroups } from "@/components/transaction-groups";
+import { QuickDock } from "@/components/quick-dock";
+import { CornerDownLeft } from "lucide-react";
+import Link from "next/link";
+import { useT, useLocalHref } from "@/i18n/provider";
 import type { Category, TransactionRow } from "@/lib/data";
 import type { CurrencyCode } from "@/lib/money";
 import type { CategoryHistory } from "@/lib/parser";
@@ -16,7 +20,8 @@ import type { CategoryHistory } from "@/lib/parser";
  */
 export function DashboardFeed({
   recent,
-  more,
+  firstUse,
+  selectedMonth,
   categories,
   history,
   currency,
@@ -25,8 +30,8 @@ export function DashboardFeed({
   spentThisMonth,
 }: {
   recent: TransactionRow[];
-  /** Enlace "Ver todos", si hay más de los que se muestran. */
-  more?: React.ReactNode;
+  firstUse: boolean;
+  selectedMonth: string;
   categories: Category[];
   history: CategoryHistory;
   currency: CurrencyCode;
@@ -35,6 +40,9 @@ export function DashboardFeed({
   month: string;
   spentThisMonth: Record<string, number>;
 }) {
+  const t = useT();
+  const to = useLocalHref();
+  const entry = useRef<{ fill: (value: string) => void }>(null);
   const [transactions, addOptimistic] = useOptimistic(
     recent,
     (current, added: TransactionRow) =>
@@ -46,23 +54,104 @@ export function DashboardFeed({
 
   return (
     <>
-      <TransactionList
-        transactions={transactions}
-        categories={categories}
-        currency={currency}
-        today={today}
-      />
-      {more}
-      <div className="sticky bottom-0 mt-auto bg-gradient-to-t from-background via-background pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      {firstUse && !transactions.length ? (
+        <section className="flex flex-1 flex-col items-center justify-center py-4 text-center">
+          <svg
+            className="mx-auto"
+            aria-hidden="true"
+            width="146"
+            height="116"
+            viewBox="0 0 146 116"
+          >
+            <ellipse cx="71" cy="67" rx="61" ry="45" fill="#f1edff" />
+            <g transform="rotate(-9 72 62)">
+              <rect
+                x="31"
+                y="32"
+                width="83"
+                height="56"
+                rx="13"
+                fill="#5943cf"
+              />
+              <path d="M31 50h83" stroke="#3822a1" strokeWidth="9" />
+              <rect x="42" y="67" rx="2" width="13" height="9" fill="#ffcf62" />
+            </g>
+            <g transform="rotate(10 87 57)">
+              <path
+                d="M64 20H115V97L106 91L98 97L90 91L82 97L73 91L64 97Z"
+                fill="white"
+                stroke="#a292eb"
+                strokeWidth="2"
+              />
+              <path
+                d="M76 38H103M76 49H95M76 60H103M76 75H89"
+                stroke="#7060db"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+            </g>
+            <path
+              d="M36 5L39 15L49 18L39 21L36 31L33 21L23 18L33 15Z"
+              fill="#edb63b"
+            />
+          </svg>
+          <h2 className="mt-3 text-2xl font-extrabold tracking-tight">
+            {t.homeDesign.first}
+          </h2>
+          <p className="mt-2 max-w-[268px] text-muted-foreground">
+            {t.homeDesign.hint}
+          </p>
+          <button
+            type="button"
+            className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-primary/10 px-4 py-3 font-extrabold text-primary hover:bg-primary/15"
+            onClick={() => entry.current?.fill(t.homeDesign.example)}
+          >
+            <CornerDownLeft size={17} /> {t.homeDesign.tryExample}
+          </button>
+        </section>
+      ) : (
+        <div className="px-1">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[1.1875rem] font-extrabold tracking-tight">
+              {t.homeDesign.recent}
+            </h2>
+            <Link
+              className="flex min-h-11 shrink-0 items-center font-extrabold text-primary hover:underline"
+              aria-label={t.home.seeAll}
+              href={to(`/transactions?month=${selectedMonth}`)}
+            >
+              {t.homeDesign.all}
+            </Link>
+          </div>
+          {transactions.length ? (
+            <TransactionGroups
+              recent
+              groups={[{ day: selectedMonth, items: transactions }]}
+              categories={categories}
+              currency={currency}
+              today={today}
+            />
+          ) : (
+            <p className="py-6 text-center text-muted-foreground">
+              {t.homeDesign.empty}
+            </p>
+          )}
+        </div>
+      )}
+      <QuickDock>
         <QuickAdd
+          ref={entry}
+          pastMonth={month !== selectedMonth}
           categories={categories}
           history={history}
           currency={currency}
           month={month}
           spentThisMonth={spentThisMonth}
-          onOptimistic={addOptimistic}
+          onOptimistic={(tx) => {
+            if (tx.occurredOn.startsWith(selectedMonth)) addOptimistic(tx);
+          }}
         />
-      </div>
+      </QuickDock>
     </>
   );
 }

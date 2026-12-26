@@ -81,6 +81,23 @@ for (const lang of ["es", "en"] as const) {
       await expect(page).toHaveURL(new RegExp(`/${lang}/?$`));
       const button = (name: string) =>
         page.getByRole("button", { name, exact: true });
+      const entry = page.getByLabel(t.quickAdd.label);
+      await expect(
+        page.getByRole("heading", { name: t.homeDesign.first }),
+      ).toBeVisible();
+      await capture(page, "first");
+      await button(t.homeDesign.tryExample).tap();
+      await expect(entry).toBeFocused();
+      await expect(entry).toHaveValue(
+        lang === "es" ? "Almuerzo 25 mil" : "Lunch 25",
+      );
+      const { count } = await local
+        .from("transactions")
+        .select("id", { head: true, count: "exact" })
+        .eq("created_by", data.user.id)
+        .throwOnError();
+      expect(count).toBe(0);
+      await entry.fill("");
       const dictate = button(t.voice.dictate);
       await dictate.tap();
       await button(t.voice.download).tap();
@@ -93,9 +110,31 @@ for (const lang of ["es", "en"] as const) {
       await expect(page.getByText(t.voice.noMic)).toBeVisible();
       await capture(page, "mic");
       await page.getByLabel(t.quickAdd.label).fill("Atlas 2500");
+      // El servidor guarda pero se pierde la primera respuesta. El segundo
+      // envío lleva exactamente la misma acción e identificador.
+      let replayed = false;
+      await page.route(`**/${lang}**`, async (route) => {
+        const request = route.request();
+        if (
+          replayed ||
+          request.method() !== "POST" ||
+          !request.postData()?.includes("Atlas")
+        )
+          return route.fallback();
+        replayed = true;
+        await route.fetch();
+        await route.fulfill({ response: await route.fetch() });
+      });
       await button(t.quickAdd.save).tap();
       const row = page.getByRole("button", { name: /Atlas/i });
       await expect(row).toBeEnabled();
+      expect(replayed).toBe(true);
+      const { count: afterRetry } = await local
+        .from("transactions")
+        .select("id", { head: true, count: "exact" })
+        .eq("created_by", data.user.id)
+        .throwOnError();
+      expect(afterRetry).toBe(1);
       await page.goto(`/${lang}/transactions`);
       await expect(row).toContainText("−");
       await button(t.transactionForm.addButton).tap();
