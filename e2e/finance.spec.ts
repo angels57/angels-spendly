@@ -79,7 +79,7 @@ test("conserva el ingreso sin categoría y aísla movimientos y CSV", async ({
     await expect(row).toBeVisible();
 
     await page.goto("/es/categories");
-    const salary = page.getByText("Sueldo", { exact: true });
+    const salary = page.getByRole("button", { name: /Sueldo/ });
     await salary.click();
     await dialog.getByRole("button", { name: "Eliminar categoría" }).click();
     await expect(dialog).toBeHidden();
@@ -137,9 +137,11 @@ test("conserva el ingreso sin categoría y aísla movimientos y CSV", async ({
     for (let i = 1; i <= 21; i++) {
       const rows = page.getByRole("button", { name: /Lote\*/ });
       await expect(rows).toHaveCount(i === 21 ? 2 : 50);
-      await expect(page.getByText("1002 movimientos")).toContainText(
-        /1[.,]?001/,
-      );
+      const summary = page.getByRole("region", {
+        name: "Resumen de movimientos",
+      });
+      await expect(summary).toContainText("1002 movimientos");
+      await expect(summary).toContainText(/1[.,]?001/);
       for (const label of await rows.allTextContents())
         seen.add(label.match(/Lote\*\d+/)![0]);
       if (i < 21) {
@@ -155,6 +157,10 @@ test("conserva el ingreso sin categoría y aísla movimientos y CSV", async ({
       }
     }
     expect(seen.size).toBe(1002);
+    await page.getByRole("link", { name: "Limpiar filtros" }).click();
+    await expect(page).toHaveURL(/transactions\?month=2025-01$/);
+    await expect(search).toHaveValue("");
+    await expect(page.getByRole("button", { name: /Lote\*/ })).toHaveCount(50);
     expect(await downloadCsv(page, "es")).toHaveLength(1004);
     const other = await browser.newPage({
       viewport: { width: 390, height: 844 },

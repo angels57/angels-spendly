@@ -28,12 +28,7 @@ export function ManualAdd({
 
   return (
     <>
-      <Button
-        size="lg"
-        variant="outline"
-        className="h-11 w-full"
-        onClick={() => setOpen(true)}
-      >
+      <Button size="lg" className="h-11 w-full" onClick={() => setOpen(true)}>
         <Plus />
         {t.transactionForm.addButton}
       </Button>

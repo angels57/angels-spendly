@@ -34,7 +34,9 @@ export function TransactionGroups({
   categories,
   currency,
   today,
+  recent = false,
 }: {
+  recent?: boolean;
   groups: TransactionGroup[];
   categories: Category[];
   currency: CurrencyCode;
@@ -94,9 +96,11 @@ export function TransactionGroups({
       <section aria-label={t.nav.transactions} className="flex flex-col gap-5">
         {groups.map((group) => (
           <div key={group.day} className="flex flex-col gap-1">
-            <h2 className="px-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-              {dayLabel(group.day, locale, fromISODate(today))}
-            </h2>
+            {!recent && (
+              <h2 className="px-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+                {dayLabel(group.day, locale, fromISODate(today))}
+              </h2>
+            )}
             <ul className="flex flex-col">
               {group.items.map((t) => (
                 <li
@@ -109,7 +113,14 @@ export function TransactionGroups({
                 >
                   {t.pending ? (
                     <div className="min-h-0 overflow-hidden rounded-2xl">
-                      <TransactionItem transaction={t} />
+                      <TransactionItem
+                        transaction={t}
+                        recentDate={
+                          recent
+                            ? dayLabel(t.occurredOn, locale, fromISODate(today))
+                            : undefined
+                        }
+                      />
                     </div>
                   ) : (
                     <SwipeRow
@@ -124,6 +135,11 @@ export function TransactionGroups({
                     >
                       <TransactionItem
                         transaction={t}
+                        recentDate={
+                          recent
+                            ? dayLabel(t.occurredOn, locale, fromISODate(today))
+                            : undefined
+                        }
                         confirmed={confirmed.has(t.id)}
                         onSelect={() => setEditing(t)}
                       />
@@ -175,10 +191,12 @@ export function TransactionGroups({
 
 function TransactionItem({
   transaction: tx,
+  recentDate,
   confirmed = false,
   onSelect,
 }: {
   transaction: TransactionRow;
+  recentDate?: string;
   /** Acaba de reemplazar a su versión optimista: el resaltado se apaga. */
   confirmed?: boolean;
   /** Sin él (movimiento aún guardándose) la fila no se puede tocar. */
@@ -201,19 +219,30 @@ function TransactionItem({
       aria-busy={tx.pending || undefined}
       className={cn(
         "flex w-full pressable items-center gap-3 rounded-2xl bg-background px-1 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
+        recentDate && "px-0",
         tx.pending && "bg-primary/5 opacity-70 hover:bg-primary/5",
         confirmed && "animate-row-confirmed",
       )}
     >
       <span
-        className="flex size-10 shrink-0 items-center justify-center rounded-2xl text-lg"
+        className={cn(
+          "flex size-10 shrink-0 items-center justify-center rounded-2xl text-lg",
+          recentDate && "rounded-full",
+        )}
         style={{ background: tx.category?.color ?? NO_CATEGORY_COLOR }}
       >
         {tx.category?.emoji ?? "💸"}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-1 truncate font-semibold">
-          <span className="truncate">{title}</span>
+          <span
+            className={cn(
+              "truncate",
+              recentDate && "font-extrabold first-letter:uppercase",
+            )}
+          >
+            {title}
+          </span>
           {tx.recurring && (
             <Repeat
               aria-label={t.transactionForm.recurring}
@@ -226,6 +255,10 @@ function TransactionItem({
             <Loader2 className="size-3 animate-spin" />
             {t.transactionForm.saving}
           </span>
+        ) : recentDate ? (
+          <span className="truncate text-sm text-muted-foreground">
+            {tx.category?.name ?? t.common.uncategorized} · {recentDate}
+          </span>
         ) : (
           showCategory && (
             <span className="text-xs text-muted-foreground">
@@ -235,7 +268,12 @@ function TransactionItem({
         )}
       </span>
       <span
-        className={`font-bold tabular-nums ${income ? "text-emerald-600" : ""}`}
+        className={cn(
+          "font-bold tabular-nums",
+          recentDate &&
+            "max-w-[54%] text-right font-extrabold [overflow-wrap:anywhere]",
+          income && "text-emerald-700 dark:text-emerald-400",
+        )}
       >
         {income ? "+" : "−"}
         {formatMoney(tx.amountCents, tx.currency, locale)}

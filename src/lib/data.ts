@@ -321,3 +321,13 @@ export async function getNotificationPrefs(): Promise<NotificationPrefs> {
     dailyReminderAt: data.daily_reminder_at?.slice(0, 5) ?? null,
   };
 }
+
+export async function getPayPlan(listId: string, currency: string) {
+  const db = await createClient();
+  return db
+    .from("pay_plans")
+    .select("*")
+    .eq("list_id", listId)
+    .eq("currency", currency)
+    .maybeSingle();
+}

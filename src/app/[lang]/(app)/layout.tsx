@@ -1,60 +1,64 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Settings } from "lucide-react";
 import { AppNav } from "@/components/app-nav";
+import { DockProvider } from "@/components/quick-dock";
 import { InstallPrompt } from "@/components/pwa";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getActiveList, getCurrentUser } from "@/lib/data";
+import { getActiveList } from "@/lib/data";
 import { getDictionary, getLocalHref } from "@/i18n/server";
 
 export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 pt-6">
-      <div className="flex flex-col gap-4">
-        {/* Leer la sesión en el layout bloquearía {children}: va en Suspense. */}
-        <Suspense fallback={<HeaderSkeleton />}>
-          <AppHeader />
-        </Suspense>
-        <AppNav />
-        <InstallPrompt />
-      </div>
-      {children}
+    <main className="spendly-shell">
+      <DockProvider>
+        <div id="app-scroll">
+          <div className="shell-header">
+            <Suspense fallback={<Skeleton className="h-11 w-40" />}>
+              <AppHeader />
+            </Suspense>
+          </div>
+          <div className="app-content">{children}</div>
+          <div className="shell-install">
+            <InstallPrompt />
+          </div>
+        </div>
+      </DockProvider>
+      <AppNav />
     </main>
   );
 }
 
 async function AppHeader() {
-  const [to, t] = await Promise.all([getLocalHref(), getDictionary()]);
-  const [user, list] = await Promise.all([getCurrentUser(), getActiveList()]);
+  const [to, t, list] = await Promise.all([
+    getLocalHref(),
+    getDictionary(),
+    getActiveList(),
+  ]);
   return (
     <header className="flex items-center gap-3">
-      <span className="flex size-11 items-center justify-center rounded-2xl bg-brand text-2xl">
-        {list.emoji}
+      <Image
+        src="/icons/icon-192.png"
+        alt=""
+        width={36}
+        height={36}
+        className="rounded-xl"
+        priority
+      />
+      <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-tight">
+        {list.name}
+      </h1>
+      <span className="text-xs font-bold tracking-wide text-muted-foreground">
+        {list.currency}
       </span>
-      <div className="min-w-0 flex-1">
-        <h1 className="text-xl font-extrabold tracking-tight">{list.name}</h1>
-        <p className="truncate text-sm text-muted-foreground">{user.email}</p>
-      </div>
-      {/* Tema, moneda, exportar y cerrar sesión viven en Ajustes. */}
       <Link
         href={to("/settings")}
         aria-label={t.common.settings}
-        className="flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="-mr-2 flex size-11 items-center justify-center rounded-full transition-colors hover:bg-muted"
       >
-        <Settings className="size-5" />
+        <Settings size={21} strokeWidth={1.8} />
       </Link>
     </header>
-  );
-}
-
-function HeaderSkeleton() {
-  return (
-    <div className="flex items-center gap-3">
-      <Skeleton className="size-11 rounded-2xl" />
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-5 w-24" />
-        <Skeleton className="h-4 w-40" />
-      </div>
-    </div>
   );
 }

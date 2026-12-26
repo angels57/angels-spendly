@@ -10,7 +10,7 @@ export async function savePlan(
   input: unknown,
 ) {
   const list = await getActiveList();
-  if (list.id !== listId || list.currency !== currency) return false;
+  if (list.id !== listId || list.currency !== currency) return "changed";
   const db = await createClient();
   if (input === null) {
     const { data, error } = await db
@@ -29,7 +29,8 @@ export async function savePlan(
         .filter((c) => c.kind === "expense")
         .map((c) => c.id),
     );
-    if (!parsed.data.categories.every((id) => allowed.has(id))) return false;
+    if (!parsed.data.categories.every((id) => allowed.has(id)))
+      return "categories";
     const { error } = await db
       .from("pay_plans")
       .upsert({ ...parsed.data, list_id: listId, currency });

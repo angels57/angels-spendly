@@ -4,6 +4,7 @@ import { z } from "zod";
 import { PiggyBank, ChevronDown } from "lucide-react";
 import { useT, useLocale } from "@/i18n/provider";
 import { Button } from "./ui/button";
+import { Drawer, DrawerContent, DrawerTitle, DrawerHeader } from "./ui/drawer";
 import { Input } from "./ui/input";
 import { updatePocket } from "@/app/[lang]/(app)/pockets";
 import { currencyDecimals, formatMoney, fromCents, toCents } from "@/lib/money";
@@ -49,7 +50,7 @@ export function Pockets({
     return (
       <form
         key={mode}
-        className="mt-3 space-y-3 rounded-xl bg-muted/50 p-3"
+        className="space-y-3 overflow-y-auto px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         onChange={() => {
           token.current = crypto.randomUUID();
           setError("");
@@ -89,7 +90,7 @@ export function Pockets({
         }}
       >
         <fieldset disabled={busy} className="grid gap-3">
-          <legend className="mb-2 font-semibold">
+          <legend className="sr-only">
             {t[mode]} · {currency}
           </legend>
           {moving ? (
@@ -138,7 +139,7 @@ export function Pockets({
                     step={step}
                     defaultValue={0}
                   />
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-sm text-muted-foreground">
                     {t.openingHint}
                   </span>
                 </label>
@@ -151,7 +152,9 @@ export function Pockets({
             </p>
           )}
           <div className="flex gap-2">
-            <Button type="submit">{t.save}</Button>
+            <Button className="flex-1" type="submit">
+              {t.save}
+            </Button>
             <Button
               type="button"
               variant="ghost"
@@ -165,16 +168,16 @@ export function Pockets({
     );
   }
   return (
-    <section className="space-y-3 rounded-2xl border bg-card p-4 text-sm shadow-sm">
+    <section className="space-y-3 border-t px-1 pt-5 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-bold">
+        <h2 className="flex items-center gap-2 text-lg font-extrabold">
           <PiggyBank size={19} className="text-primary" />
           {t.title}
         </h2>
         <b className="tabular-nums">{money(status.balance)}</b>
       </div>
       {allocation && (
-        <div className="space-y-1 rounded-xl bg-muted/60 p-3 text-xs">
+        <div className="space-y-2 text-sm">
           <div className="flex flex-wrap justify-between gap-1">
             <span>{t.net}</span>
             <b>
@@ -208,7 +211,10 @@ export function Pockets({
       {items.map((p) => (
         <article key={p.id} className="space-y-2 border-t pt-3">
           <div className="flex flex-wrap justify-between gap-2">
-            <h3 className="font-semibold wrap-anywhere">{p.name}</h3>
+            <h3 className="font-bold wrap-anywhere">
+              <span aria-hidden>{p.debt ? "💳" : p.target ? "🎯" : "💰"} </span>
+              {p.name}
+            </h3>
             <b>{money(p.balance)}</b>
           </div>
           {p.target !== null && (
@@ -219,7 +225,7 @@ export function Pockets({
                 max={p.target}
                 value={Math.min(p.target, p.balance)}
               />
-              <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+              <div className="flex flex-wrap justify-between gap-1 text-sm text-muted-foreground">
                 <span>
                   {t.goal} {money(p.target)}
                 </span>
@@ -244,9 +250,9 @@ export function Pockets({
               </Button>
             ))}
           </div>
-          {editor?.item?.id === p.id && form(editor.mode, p)}
-          <details className="text-xs">
-            <summary className="flex cursor-pointer items-center gap-1 py-1 text-muted-foreground">
+
+          <details className="text-sm">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-1 py-1 text-muted-foreground">
               <ChevronDown size={14} />
               {t.history}
             </summary>
@@ -270,20 +276,42 @@ export function Pockets({
           </details>
         </article>
       ))}
-      <p className="text-xs text-muted-foreground">{t.hint}</p>
-      {editor?.mode === "create" ? (
-        form("create")
-      ) : (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!!editor}
-          className="w-full"
-          onClick={() => open("create")}
-        >
-          {t.create}
-        </Button>
-      )}
+      <p className="text-sm text-muted-foreground">{t.hint}</p>
+
+      <Button
+        type="button"
+        variant="outline"
+        disabled={!!editor}
+        className="w-full text-primary"
+        onClick={() => open("create")}
+      >
+        {t.create}
+      </Button>
+      <Drawer
+        open={!!editor}
+        onOpenChange={(next) => {
+          if (!next && !busy) setEditor(null);
+        }}
+      >
+        <DrawerContent className="mx-auto max-w-md">
+          {editor && (
+            <>
+              <DrawerHeader>
+                <DrawerTitle className="text-lg font-extrabold wrap-anywhere">
+                  {t[editor.mode]} · {editor.item?.name ?? currency}
+                </DrawerTitle>
+                {editor.mode === "create" && (
+                  <p className="mt-2 text-sm text-muted-foreground">{t.hint}</p>
+                )}
+                {editor.item && (
+                  <p className="text-primary">{money(editor.item.balance)}</p>
+                )}
+              </DrawerHeader>
+              {form(editor.mode, editor.item)}
+            </>
+          )}
+        </DrawerContent>
+      </Drawer>
     </section>
   );
 }

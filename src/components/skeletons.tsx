@@ -38,20 +38,8 @@ function GroupSkeleton({ rows }: { rows: number }) {
 export function DashboardSkeleton() {
   return (
     <>
-      {/* Resumen del mes: mes, total y barras por categoría. */}
-      <div className="flex flex-col gap-4 rounded-xl border p-4">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-10 w-44" />
-        <div className="flex h-44 items-end justify-center gap-3">
-          {[85, 60, 45, 30].map((height) => (
-            <Skeleton
-              key={height}
-              className="max-w-20 flex-1 rounded-2xl"
-              style={{ height: `${height}%` }}
-            />
-          ))}
-        </div>
-      </div>
+      <Skeleton className="h-52 rounded-[22px]" />
+      <Skeleton className="h-20 rounded-2xl" />
       <GroupSkeleton rows={4} />
     </>
   );

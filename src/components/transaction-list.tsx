@@ -49,7 +49,7 @@ export function TransactionList({
         empty
       )}
       {(previousPage || nextPage) && (
-        <nav className="flex items-center text-sm font-semibold text-primary">
+        <nav className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-primary">
           {previousPage && (
             <Link className="py-3" href={previousPage.href} rel="prev">
               {previousPage.label}

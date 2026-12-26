@@ -1,175 +1,400 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState, useRef, useTransition, useEffect } from "react";
+import Link from "next/link";
+import { ArrowLeft, Check } from "lucide-react";
 import { savePlan } from "@/app/[lang]/(app)/pay-plan";
-import { useLocale, useT } from "@/i18n/provider";
-import { amounts, margin, planSchema, type Plan } from "@/lib/pay-plan";
-import { formatMoney, fromCents, toCents } from "@/lib/money";
+import { loadPreview } from "@/app/[lang]/(app)/plan/edit/preview";
+import { useLocale, useLocalHref, useT } from "@/i18n/provider";
+import {
+  amounts,
+  available,
+  margin,
+  planSchema,
+  type Plan,
+} from "@/lib/pay-plan";
+import { dateLocale, fromISODate } from "@/lib/dates";
+import { currencyDecimals, formatMoney, fromCents, toCents } from "@/lib/money";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+
+type Amount = (typeof amounts)[number];
+type Preview = Awaited<ReturnType<typeof loadPreview>>;
 
 export function PlanEditor({
   plan,
   listId,
   currency,
-  options,
 }: {
   plan: Plan | null;
   listId: string;
   currency: string;
-  options: { id: string; name: string; emoji: string }[];
 }) {
-  const t = useT().pay,
-    locale = useLocale();
-  const [open, setOpen] = useState(false);
+  const { pay: t, planDesign: d } = useT();
+  const locale = useLocale(),
+    to = useLocalHref();
+  const [step, setStep] = useState(0);
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [left, setLeft] = useState(plan ? margin(plan) : 0);
-  function read(data: FormData) {
-    return Object.fromEntries(
-      amounts.map((k) => [k, toCents(Number(data.get(k)))]),
-    ) as Pick<Plan, (typeof amounts)[number]>;
+  const [preview, setPreview] = useState<Preview>(null);
+  const [days, setDays] = useState({
+    first_day: String(plan?.first_day ?? 15),
+    second_day: String(plan?.second_day ?? 31),
+  });
+  const [draft, setDraft] = useState(() =>
+    Object.fromEntries(
+      amounts.map((k) => [
+        k,
+        plan ? String(fromCents(plan[k])) : k === "income" ? "" : "0",
+      ]),
+    ),
+  );
+  const [ids, setIds] = useState(plan?.categories ?? []);
+  const title = useRef<HTMLHeadingElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const alert = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    title.current?.focus();
+  }, [step]);
+  const numbers = Object.fromEntries(
+    amounts.map((k) => [k, toCents(draft[k])]),
+  ) as Pick<Plan, Amount>;
+  const selected = ids.filter((id) =>
+    preview?.options.some((o) => o.id === id),
+  );
+  const value = {
+    ...numbers,
+    first_day: Number(days.first_day),
+    second_day: Number(days.second_day),
+    categories: selected,
+    currency,
+    list_id: listId,
+  };
+  const left = margin(value);
+  const result =
+    preview && selected.length
+      ? available(value, preview.options, preview.rows, preview.month)
+      : null;
+  const money = (n: number) => formatMoney(n, currency, locale);
+  const labels = [d.steps, d.commit, d.wants];
+  const questions = [d.when, d.reserve, d.personal];
+  function fail(message: string, name?: string) {
+    setError(message);
+    requestAnimationFrame(() => {
+      (name
+        ? form.current?.querySelector<HTMLInputElement>(`[name="${name}"]`)
+        : alert.current
+      )?.focus();
+    });
   }
-  function submit(value: unknown) {
-    setError("");
+  // Leave the document on explicit exit so Activity cannot revive a discarded draft.
+  function persist(input: typeof value | null) {
     start(async () => {
       try {
-        if (await savePlan(listId, currency, value)) {
-          setOpen(false);
+        const saved = await savePlan(listId, currency, input);
+        if (saved === "changed") return fail(d.changed);
+        if (saved === "categories") {
+          const updated = await loadPreview(
+            listId,
+            currency,
+            value.first_day,
+            value.second_day,
+          );
+          if (!updated) return fail(d.changed);
+          setPreview(updated);
+          return fail(t.invalid);
+        }
+        if (saved) {
+          window.location.replace(to("/plan"));
           return;
         }
       } catch {}
-      setError(t.failed);
+      fail(t.failed);
     });
   }
-  if (!open)
+  function advance() {
+    setError("");
+    if (step === 0) {
+      if (value.first_day >= value.second_day)
+        return fail(d.days, "second_day");
+      start(async () => {
+        try {
+          const data = await loadPreview(
+            listId,
+            currency,
+            value.first_day,
+            value.second_day,
+          );
+          if (!data) return fail(d.changed);
+          setPreview(data);
+          setStep(1);
+        } catch {
+          fail(t.loadError);
+        }
+      });
+      return;
+    }
+    if (step === 1) {
+      if (left + numbers.wants < 0)
+        return fail(
+          d.negative,
+          amounts.slice(1, -1).find((k) => numbers[k] > 0),
+        );
+      setStep(2);
+      return;
+    }
+    if (left < 0) return fail(d.negative, "wants");
+    if (!selected.length)
+      return fail(d.choose, preview?.options.length ? "categories" : undefined);
+    if (!planSchema.safeParse(value).success) return fail(t.check);
+    persist(value);
+  }
+  function field(k: Amount, label: string) {
+    const unit = currencyDecimals(currency) ? 0.01 : 1;
     return (
-      <Button
-        variant="outline"
-        className="w-full"
-        onClick={() => {
-          setLeft(plan ? margin(plan) : 0);
-          setError("");
-          setOpen(true);
-        }}
-      >
-        {plan ? t.edit : t.setup}
-      </Button>
+      <label key={k} className="block min-w-0 space-y-2 font-bold">
+        {label}
+        <span className="relative block">
+          <Input
+            type="number"
+            name={k}
+            required
+            min={k === "income" ? unit : 0}
+            max={9999999999.99}
+            step={unit}
+            inputMode={unit === 1 ? "numeric" : "decimal"}
+            value={draft[k]}
+            onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
+            className="h-14 rounded-2xl pr-16 text-xl font-bold md:text-xl"
+          />
+          <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-muted-foreground">
+            {currency}
+          </span>
+        </span>
+      </label>
     );
+  }
   return (
     <form
-      className="space-y-3 border-t pt-3"
-      onChange={(e) => setLeft(margin(read(new FormData(e.currentTarget))))}
+      data-plan-editor
+      ref={form}
+      className="flex flex-1 flex-col gap-4 pb-1"
+      onChange={() => setError("")}
       onSubmit={(e) => {
         e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        const parsed = planSchema.safeParse({
-          ...read(data),
-          first_day: Number(data.get("first_day")),
-          second_day: Number(data.get("second_day")),
-          categories: data.getAll("categories"),
-        });
-        if (!parsed.success) {
-          setError(t.check);
-          return;
-        }
-        submit(parsed.data);
+        advance();
       }}
     >
-      <fieldset disabled={pending} className="space-y-3">
-        <legend className="mb-2 font-bold">{t.days}</legend>
-        <div className="grid grid-cols-2 gap-3">
-          {(["first_day", "second_day"] as const).map((k, i) => (
-            <label key={k}>
-              {t[k]}
-              <Input
-                type="number"
-                min={1 + i}
-                max={i ? 31 : 27}
-                required
-                name={k}
-                defaultValue={plan?.[k] ?? (i ? 31 : 15)}
-              />
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">{t.hint}</p>
-        <h3 className="font-bold">
-          {t.allocations} · {currency}
-        </h3>
-        <div className="grid grid-cols-2 gap-3">
-          {amounts.map((k) => (
-            <label key={k}>
-              {t[k]}
-              <Input
-                type="number"
-                inputMode="decimal"
-                min={0}
-                step="0.01"
-                required
-                name={k}
-                defaultValue={
-                  plan ? fromCents(plan[k]) : k === "income" ? "" : 0
-                }
-              />
-            </label>
-          ))}
-        </div>
-        <p
-          aria-live="polite"
-          className={left < 0 ? "text-destructive" : "font-bold"}
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label={d.back}
+          className="size-11 justify-self-start"
+          disabled={pending}
+          onClick={() => {
+            if (!step) return window.location.replace(to("/plan"));
+            setError("");
+            setStep(step - 1);
+          }}
         >
-          {t.buffer} · {formatMoney(left, currency, locale)}
-        </p>
-        <p>{t.select}</p>
-        <div className="flex flex-wrap gap-2">
-          {options.map((c) => (
-            <label
-              key={c.id}
-              className="flex cursor-pointer items-center gap-2 rounded-xl border p-2 has-checked:border-primary"
-            >
-              <input
-                type="checkbox"
-                name="categories"
-                value={c.id}
-                defaultChecked={plan?.categories.includes(c.id)}
-              />
-              {c.emoji} {c.name}
-            </label>
+          <ArrowLeft className="size-5" />
+        </Button>
+        <b>{t.title}</b>
+        <a
+          href={to("/plan")}
+          onClick={(e) => {
+            e.preventDefault();
+            if (!pending) window.location.replace(to("/plan"));
+          }}
+          className="flex min-h-11 items-center justify-self-end text-sm text-muted-foreground"
+        >
+          {t.cancel}
+        </a>
+      </div>
+      <div className="space-y-2">
+        <div aria-hidden className="mb-4 flex gap-1">
+          {labels.map((l, i) => (
+            <span
+              key={l}
+              className={
+                "h-1.5 flex-1 rounded-full " +
+                (i <= step ? "bg-primary" : "bg-primary/15")
+              }
+            />
           ))}
         </div>
-        {!options.length && <p>{t.empty}</p>}
-        {error && (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
+        <p className="text-sm font-bold text-primary" id="progress">
+          {d.step(step + 1)} · {labels[step]}
+        </p>
+        <h1
+          ref={title}
+          tabIndex={-1}
+          aria-describedby="progress"
+          className="text-2xl font-extrabold tracking-tight outline-none"
+        >
+          {questions[step]}
+        </h1>
+        {step === 2 && <p className="text-muted-foreground">{d.hint}</p>}
+      </div>
+      <fieldset disabled={pending} className="min-w-0 space-y-4">
+        {step === 0 && (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              {(["first_day", "second_day"] as const).map((k, i) => (
+                <label className="min-w-0 space-y-2 font-bold" key={k}>
+                  {t[k]}
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    name={k}
+                    required
+                    min={1 + i}
+                    max={i ? 31 : 27}
+                    value={days[k]}
+                    onChange={(e) => setDays({ ...days, [k]: e.target.value })}
+                  />
+                </label>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">{t.hint}</p>
+            {field("income", t.income + " · " + t.allocations)}
+          </>
         )}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="submit"
-            disabled={pending || left < 0 || !options.length}
-          >
-            {t.save}
-          </Button>
+        {step === 1 && (
+          <>
+            {field("obligations", t.obligations)}
+            {field("needs", t.needs)}
+            {field("savings", t.savings)}
+            {field("extra", d.extra)}
+            <p className="text-sm text-muted-foreground">{d.extraHint}</p>
+          </>
+        )}
+        {step === 2 && preview && (
+          <>
+            {field("wants", d.budget)}
+            <fieldset className="min-w-0 space-y-2">
+              <legend className="font-bold">{d.categories}</legend>
+              <p className="text-sm text-muted-foreground">{d.select}</p>
+              {ids.length !== selected.length && (
+                <p role="status">{t.invalid}</p>
+              )}
+              {!preview.options.length && (
+                <Link
+                  className="flex min-h-11 items-center text-primary"
+                  href={to("/categories")}
+                  target="_blank"
+                >
+                  {t.empty}
+                </Link>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {preview.options.map((o) => (
+                  <label
+                    key={o.id}
+                    className="relative flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-semibold has-checked:border-primary has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:ring-2 has-focus-visible:ring-primary"
+                  >
+                    <input
+                      className="absolute inset-0 size-full cursor-pointer opacity-0"
+                      name="categories"
+                      value={o.id}
+                      type="checkbox"
+                      checked={selected.includes(o.id)}
+                      onChange={(e) =>
+                        setIds(
+                          e.target.checked
+                            ? [...selected, o.id]
+                            : selected.filter((id) => id !== o.id),
+                        )
+                      }
+                    />
+                    <span aria-hidden>{o.emoji}</span>
+                    <span className="wrap-anywhere">{o.name}</span>
+                    {selected.includes(o.id) && (
+                      <Check aria-hidden className="size-4" />
+                    )}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {result && (
+              <div
+                aria-live="polite"
+                className={
+                  "rounded-2xl p-4 " +
+                  (result.remaining < 0
+                    ? "bg-destructive/10 text-destructive"
+                    : "bg-primary/10 text-primary")
+                }
+              >
+                <p className="font-bold">
+                  {result.remaining < 0
+                    ? d.over
+                    : d.until +
+                      " " +
+                      fromISODate(preview.to).toLocaleDateString(
+                        dateLocale(locale),
+                        { day: "numeric", month: "short" },
+                      )}
+                </p>
+                <strong className="block text-3xl font-extrabold wrap-anywhere">
+                  {result.remaining < 0 ? "+" : ""}
+                  {money(Math.abs(result.remaining))}
+                </strong>
+                <p className="mt-1 text-sm text-foreground">
+                  {d.spent(money(result.spent), money(numbers.wants))}
+                </p>
+                {result.cap && (
+                  <p className="mt-2 text-sm">
+                    {result.cap === "categories" ? d.cap : d.monthly}
+                  </p>
+                )}
+              </div>
+            )}
+            <div>
+              <p
+                className={"font-bold " + (left < 0 ? "text-destructive" : "")}
+              >
+                {d.buffer} · {money(left)}
+              </p>
+              <p className="text-sm text-muted-foreground">{d.bufferHint}</p>
+            </div>
+          </>
+        )}
+      </fieldset>
+      {error && (
+        <p ref={alert} tabIndex={-1} role="alert" className="text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="mt-auto space-y-2">
+        <Button
+          type="submit"
+          disabled={pending}
+          className="h-14 w-full rounded-2xl text-base font-bold"
+        >
+          {step === 2 ? (
+            <>
+              <Check />
+              {t.save}
+            </>
+          ) : (
+            d.next
+          )}
+        </Button>
+        {plan && step === 0 && (
           <Button
             type="button"
-            variant="outline"
-            onClick={() => setOpen(false)}
+            variant="ghost"
+            className="w-full text-destructive"
+            disabled={pending}
+            onClick={() => {
+              if (window.confirm(t.confirm)) persist(null);
+            }}
           >
-            {t.cancel}
+            {t.remove}
           </Button>
-          {plan && (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                if (window.confirm(t.confirm)) submit(null);
-              }}
-            >
-              {t.remove}
-            </Button>
-          )}
-        </div>
-      </fieldset>
+        )}
+      </div>
     </form>
   );
 }

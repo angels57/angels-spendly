@@ -22,6 +22,7 @@ import { AmountInput } from "@/components/amount-input";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { FormFooter } from "@/components/form-footer";
 import { KeywordsInput } from "@/components/keywords-input";
+import { BudgetMeter } from "./budget-meter";
 import { SwipeRow } from "@/components/swipe-row";
 import {
   createCategory,
@@ -48,8 +49,14 @@ type Editing = { mode: "new" } | { mode: "edit"; category: CategoryWithCount };
 export function CategoryManager({
   categories,
   currency,
+  month,
+  amounts,
+  uncategorized,
 }: {
   categories: CategoryWithCount[];
+  month: string;
+  amounts: Record<"income" | "expense", Record<string, number>>;
+  uncategorized: { kind: "income" | "expense"; amountCents: number }[];
   currency: CurrencyCode;
 }) {
   const t = useT();
@@ -79,10 +86,12 @@ export function CategoryManager({
 
   const sections = [
     {
+      other: uncategorized.find((row) => row.kind === "expense"),
       title: t.common.expenses,
       items: categories.filter((c) => c.kind === "expense"),
     },
     {
+      other: uncategorized.find((row) => row.kind === "income"),
       title: t.common.incomes,
       items: categories.filter((c) => c.kind === "income"),
     },
@@ -92,7 +101,6 @@ export function CategoryManager({
     <div className="flex flex-col gap-6 pb-8">
       <Button
         size="lg"
-        variant="outline"
         className="h-11"
         onClick={() => setEditing({ mode: "new" })}
       >
@@ -100,69 +108,113 @@ export function CategoryManager({
         {t.categories.newButton}
       </Button>
 
+      <p className="font-semibold first-letter:uppercase">
+        {month} · {currency}
+      </p>
       {sections.map(
         (section) =>
-          section.items.length > 0 && (
+          (section.items.length > 0 || section.other) && (
             <section key={section.title} className="flex flex-col gap-1">
-              <h2 className="px-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+              <h2 className="px-1 text-sm font-bold tracking-wide text-muted-foreground uppercase">
                 {section.title}
               </h2>
-              <ul>
-                {section.items.map((c) => (
-                  <li
-                    key={c.id}
-                    className={cn(
-                      "grid grid-rows-[1fr]",
-                      fresh.has(c.id) && "animate-row-in",
-                    )}
-                  >
-                    <SwipeRow
-                      open={swipedId === c.id}
-                      onOpenChange={(open) => setSwipedId(open ? c.id : null)}
-                      onEdit={() => {
-                        setSwipedId(null);
-                        setEditing({ mode: "edit", category: c });
-                      }}
-                      onDelete={async () => {
-                        const error = await deleteWithUndo(c, t);
-                        if (error) toast.error(error);
-                        return !error;
-                      }}
-                      removing={removingId === c.id}
+              <ul className="divide-y">
+                {section.items.map((c) => {
+                  const amount = amounts[c.kind][c.id] ?? 0;
+                  const budget = c.kind === "expense" ? c.budgetCents : null;
+                  const money = formatMoney(amount, currency, locale);
+                  const detail = budget
+                    ? t.budgets.spentOf(
+                        money,
+                        formatMoney(budget, currency, locale),
+                      )
+                    : money;
+                  return (
+                    <li
+                      key={c.id}
+                      className={cn(
+                        "grid grid-rows-[1fr]",
+                        fresh.has(c.id) && "animate-row-in",
+                      )}
                     >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEditing({ mode: "edit", category: c })
-                        }
-                        className="flex w-full pressable items-center gap-3 rounded-2xl bg-background px-1 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+                      <SwipeRow
+                        open={swipedId === c.id}
+                        onOpenChange={(open) => setSwipedId(open ? c.id : null)}
+                        onEdit={() => {
+                          setSwipedId(null);
+                          setEditing({ mode: "edit", category: c });
+                        }}
+                        onDelete={async () => {
+                          const error = await deleteWithUndo(c, t);
+                          if (error) toast.error(error);
+                          return !error;
+                        }}
+                        removing={removingId === c.id}
                       >
-                        <span
-                          className="flex size-10 shrink-0 items-center justify-center rounded-2xl text-lg"
-                          style={{ background: c.color }}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditing({ mode: "edit", category: c })
+                          }
+                          className="flex w-full pressable items-center gap-3 rounded-2xl bg-background px-1 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                         >
-                          {c.emoji}
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="font-semibold">{c.name}</span>
-                          <span className="truncate text-xs text-muted-foreground">
-                            {c.kind === "expense" &&
-                              c.budgetCents !== null &&
-                              t.categories.perMonth(
-                                formatMoney(c.budgetCents, currency, locale),
-                              )}
-                            {c.keywords.length > 0
-                              ? c.keywords.join(", ")
-                              : t.categories.noKeywords}
+                          <span
+                            className="flex size-10 shrink-0 items-center justify-center rounded-2xl text-lg"
+                            style={{ background: c.color }}
+                          >
+                            {c.emoji}
                           </span>
-                        </span>
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {t.categories.transactionCount(c.transactionCount)}
-                        </span>
-                      </button>
-                    </SwipeRow>
+                          <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="flex flex-wrap justify-between gap-x-2">
+                              <span className="font-bold [overflow-wrap:anywhere]">
+                                {c.name}
+                              </span>
+                              {c.transactionCount > 0 && (
+                                <span className="text-sm text-muted-foreground">
+                                  {t.categories.transactionCount(
+                                    c.transactionCount,
+                                  )}
+                                </span>
+                              )}
+                            </span>
+                            <span className="text-sm tabular-nums">
+                              {detail}
+                            </span>
+                            {budget && amount > budget ? (
+                              <span className="text-sm font-bold text-destructive">
+                                {t.budgets.over(
+                                  formatMoney(
+                                    amount - budget,
+                                    currency,
+                                    locale,
+                                  ),
+                                )}
+                              </span>
+                            ) : null}
+                          </span>
+                          <Pencil
+                            aria-hidden
+                            className="size-4 shrink-0 text-muted-foreground"
+                          />
+                        </button>
+                        {budget ? (
+                          <div className="pr-1 pb-3 pl-14">
+                            <BudgetMeter
+                              label={`${c.name}: ${detail}`}
+                              ratio={amount / budget}
+                            />
+                          </div>
+                        ) : null}
+                      </SwipeRow>
+                    </li>
+                  );
+                })}
+                {section.other && (
+                  <li className="flex flex-wrap justify-between gap-2 py-3 text-sm tabular-nums">
+                    <span>{t.common.uncategorized}</span>
+                    {formatMoney(section.other.amountCents, currency, locale)}
                   </li>
-                ))}
+                )}
               </ul>
             </section>
           ),
@@ -314,7 +366,7 @@ function CategoryForm({
           <span className="truncate font-semibold">
             {name.trim() || t.categories.namePlaceholderPreview}
           </span>
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="truncate text-sm text-muted-foreground">
             {kind === "income"
               ? t.categories.income
               : budgetPreview !== null &&
@@ -327,7 +379,7 @@ function CategoryForm({
                 : t.categories.noKeywords)}
           </span>
           {!emoji && suggestion && (
-            <span className="text-xs text-primary">
+            <span className="text-sm text-primary">
               {t.categories.emojiSuggested}
             </span>
           )}
@@ -428,7 +480,7 @@ function CategoryForm({
             placeholder={t.categories.noBudget}
             className="h-11"
           />
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {t.categories.budgetHint}
           </span>
         </label>
@@ -438,7 +490,7 @@ function CategoryForm({
         <label htmlFor="keywords" className="text-sm font-semibold">
           {t.categories.keywords}
         </label>
-        <span className="-mt-1 text-xs text-muted-foreground">
+        <span className="-mt-1 text-sm text-muted-foreground">
           {t.categories.keywordsHint}
         </span>
         <KeywordsInput

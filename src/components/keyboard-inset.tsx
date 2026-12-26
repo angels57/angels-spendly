@@ -24,6 +24,7 @@ export function KeyboardInset() {
         window.innerHeight - viewport!.height - viewport!.offsetTop;
       const inset = zoomed ? 0 : Math.max(0, Math.round(covered));
       const visible = zoomed ? window.innerHeight : viewport!.height;
+      root.toggleAttribute("data-keyboard", inset > 80);
       root.style.setProperty("--keyboard-inset", `${inset}px`);
       root.style.setProperty(
         "--visual-viewport-height",
@@ -49,6 +50,7 @@ export function KeyboardInset() {
     return () => {
       viewport.removeEventListener("resize", update);
       viewport.removeEventListener("scroll", update);
+      root.removeAttribute("data-keyboard");
       root.style.removeProperty("--keyboard-inset");
       root.style.removeProperty("--visual-viewport-height");
     };

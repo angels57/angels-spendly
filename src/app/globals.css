@@ -50,68 +50,68 @@
 
 :root {
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: #201d35;
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: #201d35;
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #6a60d6;
+  --popover-foreground: #201d35;
+  --primary: #5943cf;
   --primary-foreground: #ffffff;
-  --secondary: #f3f3f3;
+  --secondary: #f5f4fa;
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: #f3f3f3;
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: #f3f3f3;
+  --muted: #f5f4fa;
+  --muted-foreground: #69657d;
+  --accent: #f5f4fa;
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: #6a60d6;
-  --chart-1: #6a60d6;
+  --border: #eae8f1;
+  --input: #d6d1e7;
+  --ring: #5943cf;
+  --chart-1: #5943cf;
   --chart-2: #ffb800;
   --chart-3: #ffad61;
   --chart-4: #e1f295;
   --chart-5: #cbe7ff;
-  --radius: 1rem;
+  --radius: 0.875rem;
   --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: #6a60d6;
+  --sidebar-foreground: #201d35;
+  --sidebar-primary: #5943cf;
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-border: #eae8f1;
   --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --background: #151324;
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: #201d35;
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
+  --popover: #201d35;
   --popover-foreground: oklch(0.985 0 0);
-  --primary: #9d97f0;
+  --primary: #b6a9ff;
   --primary-foreground: #14112e;
-  --secondary: oklch(0.269 0 0);
+  --secondary: #2c2843;
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
+  --muted: #2c2843;
+  --muted-foreground: #bebad0;
+  --accent: #2c2843;
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: #9d97f0;
-  --chart-1: #9d97f0;
+  --ring: #b6a9ff;
+  --chart-1: #b6a9ff;
   --chart-2: #ffb800;
   --chart-3: #ffad61;
   --chart-4: #e1f295;
   --chart-5: #cbe7ff;
-  --sidebar: oklch(0.205 0 0);
+  --sidebar: #201d35;
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: #9d97f0;
+  --sidebar-primary: #b6a9ff;
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent: #2c2843;
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
@@ -213,4 +213,125 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Los controles de entrada y navegación son hermanos del área desplazable.
+   Con teclado o vista previa de varias líneas, solo cambia el espacio útil. */
+body:has(.spendly-shell) {
+  height: calc(100dvh - var(--keyboard-inset, 0px));
+  min-height: 0;
+  overflow: hidden;
+}
+.spendly-shell {
+  width: min(100%, 34rem);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  font-variant-numeric: tabular-nums;
+}
+#app-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  scroll-padding-block: 1rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.shell-header {
+  padding: max(10px, env(safe-area-inset-top)) 20px 12px;
+}
+.app-content {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0 1rem 1rem;
+}
+.shell-install:not(:empty) {
+  padding: 0 1rem 1rem;
+}
+.quick-dock {
+  padding: 8px 16px 12px;
+  background: var(--background);
+}
+.dock-target {
+  flex: none;
+  max-height: 60%;
+  overflow-y: auto;
+}
+.spendly-nav {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 0.8fr 1.15fr;
+  flex: none;
+  padding: 6px 6px max(8px, env(safe-area-inset-bottom));
+  background: var(--background);
+  border-top: 1px solid var(--border);
+}
+.spendly-nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 52px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+.spendly-nav a[aria-current] {
+  color: var(--primary);
+  font-weight: 900;
+}
+.spendly-nav a:hover {
+  background: var(--muted);
+}
+.spendly-shell:has(> [data-plan-route]) .shell-header,
+.spendly-shell:has(> [data-plan-route]) .shell-install {
+  display: none;
+}
+.spendly-shell:not(:has(.spendly-nav)) .app-content {
+  padding-block: max(1rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-bottom));
+}
+@media (max-width: 47.99rem) {
+  html[data-keyboard] .spendly-nav {
+    display: none;
+  }
+}
+@media (max-width: 47.99rem) and (max-height: 31rem) {
+  .spendly-shell:has(.quick-dock:focus-within) .spendly-nav {
+    display: none;
+  }
+}
+@media (min-width: 48rem) {
+  .spendly-shell {
+    width: min(100%, 40rem);
+  }
+  .spendly-nav {
+    order: -1;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 6px;
+  }
+  .spendly-nav a {
+    flex-direction: row;
+    gap: 8px;
+    font-size: 0.875rem;
+  }
+  .spendly-nav a[aria-current] {
+    background: var(--accent);
+  }
+  .quick-dock {
+    padding-bottom: 1.5rem;
+  }
+}
+:where(button, a, summary, input, select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }

@@ -39,6 +39,14 @@ describe("pay period", () => {
   ] as const)("covers %i %i %i", (y, m, d, from, end) =>
     expect(payPeriod(new Date(y, m, d), p)).toMatchObject({ from, end }),
   );
+  it("previews spending until the last day of February", () => {
+    const plan = { ...p, income: 200000000, wants: 50000000 };
+    expect(payPeriod(new Date(2027, 1, 16), plan).to).toBe("2027-02-28");
+    const expense = { ...row, amountCents: 15000000 };
+    expect(available(plan, categories, [expense], [expense]).remaining).toBe(
+      35000000,
+    );
+  });
   it("validates allocations and dates", () => {
     expect(planSchema.safeParse(p).success).toBe(true);
     expect(margin(p)).toBe(12350000);
@@ -71,6 +79,15 @@ describe("pay period", () => {
     expect(
       available(p, [{ id, budgetCents: 5000000 }], [row], []).remaining,
     ).toBe(5000000);
+  });
+  it("identifies the cap that reduces the spending limit", () => {
+    expect(
+      available(p, [{ id, budgetCents: 12000000 }], [row], [row]),
+    ).toMatchObject({ cap: "categories", remaining: 1000000 });
+    expect(available(p, categories, [], [row, row, row])).toMatchObject({
+      cap: "monthly",
+      remaining: 2000000,
+    });
   });
   it("keeps negative balances", () => {
     expect(available(p, categories, [row, row], []).remaining).toBe(-4500000);

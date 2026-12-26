@@ -84,10 +84,14 @@ export function available(
     (sum, c) => sum + (c.left === null ? Infinity : Math.max(0, c.left)),
     0,
   );
-  const remaining = Math.min(
-    p.wants - spent,
-    2 * p.wants - Object.values(monthly).reduce((a, b) => a + b, 0),
-    capacity,
-  );
-  return { spent, remaining, buffer: margin(p), caps };
+  const monthlyLeft =
+    2 * p.wants - Object.values(monthly).reduce((a, b) => a + b, 0);
+  const remaining = Math.min(p.wants - spent, monthlyLeft, capacity);
+  const cap =
+    remaining === p.wants - spent
+      ? null
+      : remaining === monthlyLeft
+        ? "monthly"
+        : "categories";
+  return { spent, remaining, buffer: margin(p), cap, caps };
 }

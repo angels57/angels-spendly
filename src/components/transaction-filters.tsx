@@ -41,6 +41,11 @@ export function TransactionFilters({
   const localHref = useLocalHref();
   const [q, setQ] = useState(filters.q);
   const { month, category } = filters;
+  const [lastQuery, setLastQuery] = useState(filters.q);
+  if (lastQuery !== filters.q) {
+    setLastQuery(filters.q);
+    if (!filters.q) setQ("");
+  }
 
   // La búsqueda actualiza la URL al dejar de escribir.
   useEffect(() => {
@@ -79,11 +84,11 @@ export function TransactionFilters({
           </Link>
         ) : (
           // Mantiene el título centrado cuando no hay mes siguiente.
-          <span className="size-9" />
+          <span className="size-11" />
         )}
       </div>
-      <div className="flex gap-2">
-        <label className="relative flex-1">
+      <div className="flex flex-wrap gap-2">
+        <label className="relative min-w-0 flex-[2_1_10rem]">
           <span className="sr-only">{t.filters.searchLabel}</span>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -91,10 +96,10 @@ export function TransactionFilters({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t.filters.search}
-            className="h-11 pl-9"
+            className="h-11 pl-9 md:text-base"
           />
         </label>
-        <label className="w-40">
+        <label className="min-w-0 flex-[1_1_10rem]">
           <span className="sr-only">{t.filters.categoryLabel}</span>
           <select
             value={filters.category}
@@ -106,7 +111,7 @@ export function TransactionFilters({
                 { scroll: false },
               )
             }
-            className={selectClassName}
+            className={`${selectClassName} md:text-base!`}
           >
             <option value="">{t.filters.all}</option>
             {categories.map((c) => (

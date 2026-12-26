@@ -24,7 +24,6 @@ import {
 } from "@/lib/dates";
 import { toISODate } from "@/lib/parser";
 import { userNow } from "@/lib/today";
-import { OtherCurrencies } from "@/components/month-summary";
 import { formatMoney, totalsByCurrency } from "@/lib/money";
 import { getDictionary, getLocalHref, getLocale } from "@/i18n/server";
 
@@ -87,8 +86,7 @@ async function TransactionsView({
 
   if (page > 1 && !transactions.length) redirect(pageHref(1));
 
-  const [{ spentCents: spent, incomeCents: income }, ...others] =
-    totalsByCurrency(summary, list.currency);
+  const totals = totalsByCurrency(summary, list.currency);
 
   const current = parseMonthParam(undefined, now);
   const next = addMonths(month, 1);
@@ -106,31 +104,57 @@ async function TransactionsView({
         categories={categories}
       />
 
-      <div className="flex flex-col gap-0.5">
-        <p className="text-sm text-muted-foreground">
-          {t.transactions.count(count)}
-          {spent > 0 && (
-            <>
-              {" · "}
-              <span className="font-semibold text-foreground">
-                −{formatMoney(spent, list.currency, locale)}
-              </span>
-            </>
-          )}
-          {income > 0 && (
-            <>
-              {" · "}
-              <span className="font-semibold text-emerald-600">
-                +{formatMoney(income, list.currency, locale)}
-              </span>
-            </>
-          )}
+      {count > 0 && (
+        <section
+          aria-label={t.listDesign.summary}
+          className="space-y-3 text-sm"
+        >
+          <p className="text-muted-foreground">{t.transactions.count(count)}</p>
+          {totals.map(({ currency, spentCents, incomeCents }) => (
+            <div key={currency} className="border-b pb-3">
+              <h3 className="mb-1 font-bold">{currency}</h3>
+              <dl className="flex flex-wrap justify-between gap-2 tabular-nums">
+                <div>
+                  <dt className="text-muted-foreground">{t.common.incomes}</dt>
+                  <dd className="font-bold text-emerald-700 dark:text-emerald-400">
+                    {incomeCents > 0 && "+"}
+                    {formatMoney(incomeCents, currency, locale)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">{t.common.expenses}</dt>
+                  <dd className="font-bold">
+                    {formatMoney(spentCents, currency, locale)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">
+                    {t.listDesign.balance}
+                  </dt>
+                  <dd className="font-bold">
+                    {formatMoney(incomeCents - spentCents, currency, locale)}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          ))}
+        </section>
+      )}
+      {count === 0 && (
+        <p role="status" className="text-center text-sm text-muted-foreground">
+          {filtered ? t.transactions.noMatches : t.transactions.emptyMonth}
         </p>
-        {others.length > 0 && <OtherCurrencies totals={others} />}
-      </div>
-
-      <div className="flex gap-2">
-        <div className="flex-1">
+      )}
+      {filtered && (
+        <Link
+          className="flex min-h-11 items-center justify-center font-semibold text-primary"
+          href={to(`/transactions?month=${monthParam(month)}`)}
+        >
+          {t.listDesign.clear}
+        </Link>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <div className="grow">
           <ManualAdd categories={categories} currency={list.currency} />
         </div>
         <Link
@@ -156,11 +180,6 @@ async function TransactionsView({
           hasNext
             ? { href: pageHref(page + 1), label: t.filters.nextPage }
             : undefined
-        }
-        empty={
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            {filtered ? t.transactions.noMatches : t.transactions.emptyMonth}
-          </p>
         }
       />
     </div>

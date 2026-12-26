@@ -1,3 +1,4 @@
+import { BudgetMeter } from "./budget-meter";
 import Link from "next/link";
 import {
   Card,
@@ -59,7 +60,7 @@ export async function BudgetProgress({
             const over = s.remainingCents < 0;
             return (
               <li key={s.categoryId} className="flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-2 text-sm">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                   <span className="truncate font-semibold">
                     {category.emoji} {category.name}
                   </span>
@@ -75,25 +76,11 @@ export async function BudgetProgress({
                         )}
                   </span>
                 </div>
-                <div
-                  role="progressbar"
-                  aria-label={`${category.name}: ${t.budgets.spentOf(formatMoney(s.spentCents, currency, locale), formatMoney(s.budgetCents, currency, locale))}`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(s.ratio * 100)}
-                  className="h-2.5 overflow-hidden rounded-full bg-muted"
-                >
-                  <div
-                    className={`h-full rounded-full ${over ? "bg-destructive" : ""}`}
-                    style={{
-                      width: `${Math.min(s.ratio, 1) * 100}%`,
-                      background: over ? undefined : category.color,
-                      // El pastel, más intenso, para que destaque sobre el fondo.
-                      filter: over ? undefined : "saturate(3) brightness(0.9)",
-                    }}
-                  />
-                </div>
-                <span className="text-xs text-muted-foreground tabular-nums">
+                <BudgetMeter
+                  ratio={s.ratio}
+                  label={`${category.name}: ${t.budgets.spentOf(formatMoney(s.spentCents, currency, locale), formatMoney(s.budgetCents, currency, locale))}`}
+                />
+                <span className="text-sm text-muted-foreground tabular-nums">
                   {t.budgets.spentOf(
                     formatMoney(s.spentCents, currency, locale),
                     formatMoney(s.budgetCents, currency, locale),
