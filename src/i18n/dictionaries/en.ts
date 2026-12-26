@@ -218,6 +218,15 @@ export const en = {
     voice: "Voice",
   },
   notifications: {
+    smartPayPeriod: "Pay period budget",
+    smartPayPeriodHint:
+      "When 20% or less of your fun money remains and when it runs out",
+    smartSavings: "Savings goals",
+    smartSavingsHint:
+      "If savings fall short the day before payday and when you reach a goal",
+    smartCredit: "Loan payments",
+    smartCreditHint:
+      "Up to two days before payments are due and when principal needs confirmation",
     title: "Notifications",
     unsupported: "This browser can't receive notifications.",
     installFirst: (app: string) =>
@@ -245,6 +254,22 @@ export const en = {
   },
   /** Texto de los avisos push (llegan en el idioma de la cuenta). */
   push: {
+    period_low: "Fun money is running low",
+    lowBody: "You have {amount} left this pay period.",
+    period_limit: "Fun money limit reached",
+    limitBody: "Your budget is used up. Review this pay period.",
+    overBody: "You are {amount} over budget.",
+    saving_gap: "Your new pay period starts tomorrow",
+    gapBody: "You are {amount} short of your savings goal for this period.",
+    goal: "Savings goal reached",
+    goalBody: "{name} reached {amount}.",
+    credit_due: "Upcoming loan payments",
+    tomorrow: "Payments totaling {amount} are due tomorrow.",
+    twoDays: "Payments totaling {amount} are due in two days.",
+    credit_review: "Confirm your loan principal",
+    reviewBody:
+      "Payments totaling {amount} were recorded. Check the breakdown on your statement.",
+    privateBody: "Open Spendly for details.",
     budgetTitle: (emoji: string, name: string, percent: number) =>
       `${emoji} ${name}: ${percent}% of your budget`,
     budgetOverTitle: (emoji: string, name: string) =>

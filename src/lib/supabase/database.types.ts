@@ -411,6 +411,9 @@ export type Database = {
           display_name: string | null
           id: string
           locale: string
+          notify_pay_period: boolean
+          notify_savings: boolean
+          notify_credit: boolean
           notify_budget: boolean
           notify_hide_amounts: boolean
           notify_month_close: boolean
@@ -425,6 +428,9 @@ export type Database = {
           display_name?: string | null
           id: string
           locale?: string
+          notify_pay_period?: boolean
+          notify_savings?: boolean
+          notify_credit?: boolean
           notify_budget?: boolean
           notify_hide_amounts?: boolean
           notify_month_close?: boolean
@@ -438,6 +444,9 @@ export type Database = {
           display_name?: string | null
           id?: string
           locale?: string
+          notify_pay_period?: boolean
+          notify_savings?: boolean
+          notify_credit?: boolean
           notify_budget?: boolean
           notify_hide_amounts?: boolean
           notify_month_close?: boolean
@@ -479,6 +488,7 @@ export type Database = {
       }
       recurring_transactions: {
         Row: {
+          credit_reminder: boolean
           amount: number
           category_id: string | null
           created_at: string
@@ -498,6 +508,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          credit_reminder?: boolean
           amount: number
           category_id?: string | null
           created_at?: string
@@ -516,6 +527,7 @@ export type Database = {
           start_date: string
         }
         Update: {
+          credit_reminder?: boolean
           amount?: number
           category_id?: string | null
           created_at?: string

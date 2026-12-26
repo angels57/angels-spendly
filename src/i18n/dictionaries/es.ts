@@ -224,6 +224,15 @@ export const es: Dictionary = {
     voice: "Voz",
   },
   notifications: {
+    smartPayPeriod: "Presupuesto quincenal",
+    smartPayPeriodHint:
+      "Cuando quede un 20 % o menos para gustos y al agotar el disponible",
+    smartSavings: "Metas de ahorro",
+    smartSavingsHint:
+      "Si falta ahorrar un día antes del cobro y al alcanzar una meta",
+    smartCredit: "Pagos de créditos",
+    smartCreditHint:
+      "Hasta dos días antes del vencimiento y cuando falte confirmar capital",
     title: "Notificaciones",
     unsupported: "Este navegador no puede recibir notificaciones.",
     installFirst: (app: string) =>
@@ -251,6 +260,22 @@ export const es: Dictionary = {
     hideAmountsHint: "Los importes no se verán en la pantalla de bloqueo",
   },
   push: {
+    period_low: "Queda poco para gustos",
+    lowBody: "Te quedan {amount} en esta quincena.",
+    period_limit: "Límite de gustos alcanzado",
+    limitBody: "Agotaste el disponible. Revisa tu quincena.",
+    overBody: "Superaste el límite por {amount}.",
+    saving_gap: "Mañana empieza otra quincena",
+    gapBody: "Faltan {amount} para completar tu ahorro quincenal.",
+    goal: "Meta de ahorro alcanzada",
+    goalBody: "{name} llegó a {amount}.",
+    credit_due: "Cuotas próximas",
+    tomorrow: "Mañana tienes pagos por {amount}.",
+    twoDays: "En dos días tienes pagos por {amount}.",
+    credit_review: "Confirma el capital de tus cuotas",
+    reviewBody:
+      "Hay {amount} en cuotas registradas. Revisa el desglose en tu extracto.",
+    privateBody: "Abre Spendly para ver los detalles.",
     budgetTitle: (emoji: string, name: string, percent: number) =>
       `${emoji} ${name}: llevas el ${percent} % del presupuesto`,
     budgetOverTitle: (emoji: string, name: string) =>

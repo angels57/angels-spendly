@@ -57,6 +57,37 @@ export function buildNotification(message: PushMessage): PushPayload | null {
   const to = (path: string) => localizePath(locale, path);
 
   switch (message.kind) {
+    case "period_low":
+    case "period_limit":
+    case "saving_gap":
+    case "goal":
+    case "credit_due":
+    case "credit_review": {
+      const d = message.data as {
+        amountCents: number;
+        currency: string;
+        days?: number;
+        name?: string;
+      };
+      const body = {
+        period_low: t.lowBody,
+        period_limit: d.amountCents > 0 ? t.overBody : t.limitBody,
+        saving_gap: t.gapBody,
+        goal: t.goalBody,
+        credit_due: d.days === 1 ? t.tomorrow : t.twoDays,
+        credit_review: t.reviewBody,
+      }[message.kind];
+      return {
+        title: t[message.kind],
+        body: hide
+          ? t.privateBody
+          : body
+              .replace("{amount}", () => money(d.amountCents, d.currency))
+              .replace("{name}", () => d.name ?? ""),
+        url: to("/"),
+        tag: message.key.replace(/^period_(low|limit):/, "period:"),
+      };
+    }
     case "budget": {
       const d = message.data as BudgetData;
       const percent = Math.floor((d.spentCents / d.budgetCents) * 100);

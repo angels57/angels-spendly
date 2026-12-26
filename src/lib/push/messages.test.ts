@@ -116,3 +116,36 @@ describe("buildNotification", () => {
     ).toBe("Spent anything today?");
   });
 });
+
+describe("plan alerts", () => {
+  const alert = (
+    kind: string,
+    hide_amounts = false,
+    locale = "es",
+    amountCents = 3500000,
+  ) =>
+    buildNotification({
+      key: kind + ":list:date",
+      kind,
+      locale,
+      hide_amounts,
+      data: { amountCents, currency: "COP", name: "Viaje", days: 2 },
+    });
+  it.each([
+    "period_low",
+    "period_limit",
+    "saving_gap",
+    "goal",
+    "credit_due",
+    "credit_review",
+  ])("localizes and redacts %s", (kind) => {
+    expect(alert(kind)?.body).toContain("35.000");
+    expect(alert(kind, true)?.body).not.toMatch(/Viaje|35|COP|\$/);
+    expect(alert(kind, false, "en")?.url).toBe("/en");
+    expect(alert(kind, false, "en")?.title).not.toEqual(alert(kind)?.title);
+  });
+  it("replaces low balance at the limit", () => {
+    expect(alert("period_limit")?.tag).toEqual(alert("period_low")?.tag);
+    expect(alert("period_limit", false, "es", 0)?.body).toContain("Agotaste");
+  });
+});

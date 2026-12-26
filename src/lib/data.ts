@@ -287,6 +287,9 @@ export async function getRecurring(listId: string): Promise<RecurringRow[]> {
 }
 
 export type NotificationPrefs = {
+  notifyPayPeriod: boolean;
+  notifySavings: boolean;
+  notifyCredit: boolean;
   notifyBudget: boolean;
   notifyRecurring: boolean;
   notifyMonthClose: boolean;
@@ -301,12 +304,15 @@ export async function getNotificationPrefs(): Promise<NotificationPrefs> {
   const { data, error } = await supabase
     .from("profiles")
     .select(
-      "notify_budget, notify_recurring, notify_month_close, notify_hide_amounts, daily_reminder_at",
+      "notify_pay_period, notify_savings, notify_credit, notify_budget, notify_recurring, notify_month_close, notify_hide_amounts, daily_reminder_at",
     )
     .eq("id", user.id)
     .single();
   if (error) throw error;
   return {
+    notifyPayPeriod: data.notify_pay_period,
+    notifySavings: data.notify_savings,
+    notifyCredit: data.notify_credit,
     notifyBudget: data.notify_budget,
     notifyRecurring: data.notify_recurring,
     notifyMonthClose: data.notify_month_close,

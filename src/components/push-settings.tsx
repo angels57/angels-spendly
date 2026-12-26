@@ -200,6 +200,24 @@ function Preferences({ initial }: { initial: NotificationPrefs }) {
   return (
     <>
       <Toggle
+        label={tn.smartPayPeriod}
+        hint={tn.smartPayPeriodHint}
+        checked={prefs.notifyPayPeriod}
+        onChange={(value) => save({ notifyPayPeriod: value })}
+      />
+      <Toggle
+        label={tn.smartSavings}
+        hint={tn.smartSavingsHint}
+        checked={prefs.notifySavings}
+        onChange={(value) => save({ notifySavings: value })}
+      />
+      <Toggle
+        label={tn.smartCredit}
+        hint={tn.smartCreditHint}
+        checked={prefs.notifyCredit}
+        onChange={(value) => save({ notifyCredit: value })}
+      />
+      <Toggle
         label={tn.budget}
         hint={tn.budgetHint}
         checked={prefs.notifyBudget}

@@ -57,6 +57,9 @@ export async function deletePushSubscription(
 
 const prefsSchema = z
   .object({
+    notifyPayPeriod: z.boolean(),
+    notifySavings: z.boolean(),
+    notifyCredit: z.boolean(),
     notifyBudget: z.boolean(),
     notifyRecurring: z.boolean(),
     notifyMonthClose: z.boolean(),
@@ -83,6 +86,9 @@ export async function setNotificationPrefs(
   const { data, error } = await supabase
     .from("profiles")
     .update({
+      notify_pay_period: p.notifyPayPeriod,
+      notify_savings: p.notifySavings,
+      notify_credit: p.notifyCredit,
       notify_budget: p.notifyBudget,
       notify_recurring: p.notifyRecurring,
       notify_month_close: p.notifyMonthClose,
