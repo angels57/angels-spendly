@@ -482,7 +482,7 @@ async function deleteWithUndo(
     action: {
       label: t.common.undo,
       onClick: async () => {
-        const restored = await restoreCategory(result.data);
+        const restored = await restoreCategory(result.token);
         if (!restored.ok) toast.error(t.errors[restored.error]);
       },
     },

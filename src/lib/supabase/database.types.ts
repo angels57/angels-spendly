@@ -69,6 +69,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"category_undo": {
+                  Row: {
+                    "budgets": NonNullable<Json>,"category": NonNullable<Json>,"expires_at": string,"list_id": string,"recurring_ids": (string)[],"token": string,"transaction_ids": (string)[],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "budgets": NonNullable<Json>,"category": NonNullable<Json>,"expires_at"?: string,"list_id": string,"recurring_ids": (string)[],"token"?: string,"transaction_ids": (string)[],"user_id": string
+                  }
+                  Update: {
+                    "budgets"?: NonNullable<Json>,"category"?: NonNullable<Json>,"expires_at"?: string,"list_id"?: string,"recurring_ids"?: (string)[],"token"?: string,"transaction_ids"?: (string)[],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "category_undo_list_id_fkey"
+      columns: ["list_id"]
+isOneToOne: false
+      referencedRelation: "lists"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"list_members": {
                   Row: {
                     "joined_at": string,"list_id": string,"role": Database["public"]['Enums']["list_role"],"user_id": string
@@ -184,6 +204,9 @@ isOneToOne: false
             "clamp_month_day":
 { Args: { "p_day": number,"p_month": string }; Returns: string
                            },
+"delete_category_with_undo":
+{ Args: { "p_category_id": string }; Returns: string
+                           },
 "generate_recurring":
 { Args: { "p_list_id"?: string,"p_until"?: string }; Returns: number
                            },
@@ -198,6 +221,9 @@ isOneToOne: false
                            },
 "recurrence_date":
 { Args: { "p_first_day"?: number,"p_frequency": Database["public"]['Enums']["recurrence_frequency"],"p_n": number,"p_second_day"?: number,"p_start": string }; Returns: string
+                           },
+"restore_category":
+{ Args: { "p_token": string }; Returns: undefined
                            },
 "semimonthly_date":
 { Args: { "p_first_day": number,"p_n": number,"p_second_day": number,"p_start": string }; Returns: string

@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { getActiveList, getCurrentUser } from "@/lib/data";
-import { fromCents, toCents } from "@/lib/money";
+import { fromCents } from "@/lib/money";
 import { categoryInputSchema, type CategoryInput } from "@/lib/schemas";
 import { toErrorCode, type ErrorCode } from "@/i18n/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -114,144 +114,34 @@ export async function updateCategory(
   return { ok: true };
 }
 
-export type DeletedCategory = {
-  id: string;
-  input: CategoryInput;
-  sortOrder: number;
-  /** Movimientos y recurrentes que quedaron sin categoría al borrarla. */
-  transactionIds: string[];
-  recurringIds: string[];
-};
-
 export async function deleteCategory(
   id: string,
-): Promise<
-  { ok: true; data: DeletedCategory } | { ok: false; error: ErrorCode }
-> {
+): Promise<{ ok: true; token: string } | { ok: false; error: ErrorCode }> {
   await getCurrentUser();
   if (!z.uuid().safeParse(id).success) {
     return { ok: false, error: "invalid_category" };
   }
 
-  // Antes de borrar se guarda lo necesario para deshacer: la categoría, su
-  // presupuesto y qué movimientos/recurrentes la usaban (al borrarla quedan
-  // "sin categoría" por on delete set null).
   const supabase = await createClient();
-  const [category, transactions, recurring] = await Promise.all([
-    supabase
-      .from("categories")
-      .select(
-        "name, emoji, color, kind, keywords, sort_order, budgets!budgets_category_same_list_fkey(amount)",
-      )
-      .eq("id", id)
-      .maybeSingle(),
-    supabase.from("transactions").select("id").eq("category_id", id),
-    supabase.from("recurring_transactions").select("id").eq("category_id", id),
-  ]);
-  if (
-    category.error ||
-    !category.data ||
-    transactions.error ||
-    recurring.error
-  ) {
-    return { ok: false, error: "category_delete_failed" };
-  }
-
-  const { data, error } = await supabase
-    .from("categories")
-    .delete()
-    .eq("id", id)
-    .select("id");
-  if (error || data.length === 0) {
-    return { ok: false, error: "category_delete_failed" };
-  }
+  const { data, error } = await supabase.rpc("delete_category_with_undo", {
+    p_category_id: id,
+  });
+  if (error || !data) return { ok: false, error: "category_delete_failed" };
 
   refresh();
-  const c = category.data;
-  return {
-    ok: true,
-    data: {
-      id,
-      input: {
-        name: c.name,
-        emoji: c.emoji,
-        color: c.color,
-        kind: c.kind,
-        keywords: c.keywords,
-        budgetCents: c.budgets ? toCents(c.budgets.amount) : null,
-      },
-      sortOrder: c.sort_order,
-      transactionIds: transactions.data.map((t) => t.id),
-      recurringIds: recurring.data.map((r) => r.id),
-    },
-  };
+  return { ok: true, token: data };
 }
 
-const deletedCategorySchema = z.object({
-  id: z.uuid(),
-  input: categoryInputSchema,
-  sortOrder: z.int(),
-  transactionIds: z.array(z.uuid()).max(20_000),
-  recurringIds: z.array(z.uuid()).max(1_000),
-});
-
-// PostgREST pone los ids del filtro "in" en la URL: por tandas.
-const ID_BATCH = 200;
-
-/** Deshace deleteCategory: misma id, presupuesto y movimientos de vuelta. */
-export async function restoreCategory(
-  deleted: DeletedCategory,
-): Promise<Result> {
+export async function restoreCategory(token: string): Promise<Result> {
   await getCurrentUser();
-  const parsed = deletedCategorySchema.safeParse(deleted);
-  if (!parsed.success) return { ok: false, error: "undo_failed" };
-  const { id, input, sortOrder, transactionIds, recurringIds } = parsed.data;
+  if (!z.uuid().safeParse(token).success) {
+    return { ok: false, error: "undo_failed" };
+  }
 
-  const list = await getActiveList();
   const supabase = await createClient();
-  const { error } = await supabase.from("categories").insert({
-    ...categoryColumns(input),
-    id,
-    list_id: list.id,
-    sort_order: sortOrder,
-  });
+  const { error } = await supabase.rpc("restore_category", { p_token: token });
   if (error) return { ok: false, error: "undo_failed" };
 
-  const budget = await saveBudget(supabase, list.id, id, input);
-  // Solo los que siguen sin categoría: si alguno se cambió mientras tanto,
-  // se respeta.
-  const relinks = [
-    ...chunk(transactionIds).map((ids) =>
-      supabase
-        .from("transactions")
-        .update({ category_id: id })
-        .in("id", ids)
-        .is("category_id", null),
-    ),
-    ...chunk(recurringIds).map((ids) =>
-      supabase
-        .from("recurring_transactions")
-        .update({ category_id: id })
-        .in("id", ids)
-        .is("category_id", null),
-    ),
-  ];
-  const results = await Promise.all(relinks);
-
   refresh();
-  if (budget.error || results.some((r) => r.error)) {
-    return {
-      ok: false,
-      error: "category_restored_partially",
-    };
-  }
   return { ok: true };
-}
-
-function chunk<T>(items: T[]): T[][] {
-  const batches: T[][] = [];
-  for (let i = 0; i < items.length; i += ID_BATCH) {
-    batches.push(items.slice(i, i + ID_BATCH));
-  }
-  return batches;
 }
