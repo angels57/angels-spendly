@@ -1,0 +1,132 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+test("presupuesto quincenal móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { API_URL, SERVICE_ROLE_KEY } = process.env;
+  if (
+    !API_URL ||
+    !/^http:\/\/(localhost|127\.0\.0\.1):\d+\/?$/.test(API_URL) ||
+    !SERVICE_ROLE_KEY
+  ) {
+    throw new Error(
+      "Se requieren API_URL local y SERVICE_ROLE_KEY de Supabase local",
+    );
+  }
+  const local = createClient(API_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (url, init) => fetch(url, { ...init, redirect: "error" }),
+    },
+  });
+  const { admin } = local.auth;
+  const ids: string[] = [];
+  async function login(target: Page) {
+    const email = `finance-${randomUUID()}@example.com`;
+    const password = `Qa1!${randomUUID()}`;
+    const { data, error } = await admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { locale: "es" },
+    });
+    if (error) throw error;
+    ids.push(data.user.id);
+    await target.goto("/es/login");
+    await target.locator('[name="email"]').fill(email);
+    await target.locator('[name="password"]').fill(password);
+    await target.locator('button[type="submit"]').click();
+    await expect(target).toHaveURL(/\/es\/?$/);
+  }
+  try {
+    await login(page);
+    const setup = page.getByRole("button", { name: "Configurar quincena" });
+    await setup.click();
+    for (const [key, value] of Object.entries({
+      income: 1600000,
+      obligations: 380000,
+      needs: 471500,
+      savings: 200000,
+      extra: 250000,
+      wants: 175000,
+    })) {
+      await page.locator('input[name="' + key + '"]').fill(String(value));
+    }
+    const category = page.locator('input[name="categories"]').first();
+    const category_id = await category.getAttribute("value");
+    await category.check();
+    await page.getByRole("button", { name: "Guardar plan" }).click();
+    const panel = page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: "Mi quincena" }) })
+      .last();
+    await expect(panel).toContainText("123.500");
+    await expect(panel.locator("strong")).toContainText("175.000");
+    const { data } = await local
+      .from("lists")
+      .select("id")
+      .eq("owner_id", ids[0])
+      .single();
+    const { error } = await local.from("transactions").insert({
+      list_id: data!.id,
+      category_id,
+      amount: 110000,
+      created_by: ids[0],
+      currency: "COP",
+      occurred_on: new Date().toLocaleDateString("sv-SE", {
+        timeZone: "America/Bogota",
+      }),
+    });
+    if (error) throw error;
+    await page.reload();
+    await expect(panel.locator("strong")).toContainText("65.000");
+    const pockets = page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: "Bolsillos y metas" }) })
+      .last();
+    const clickPocket = (name: string) =>
+      pockets.getByRole("button", { name, exact: true }).click();
+    await clickPocket("Crear bolsillo");
+    await pockets.getByLabel("Nombre del bolsillo").fill("Emergencias");
+    await pockets.getByLabel("Meta de ahorro").fill("1200000");
+    await pockets.getByLabel("Saldo inicial").fill("1000000");
+    await clickPocket("Guardar");
+    await expect(pockets.getByRole("progressbar")).toHaveAttribute(
+      "value",
+      "100000000",
+    );
+    await clickPocket("Aportar");
+    await pockets.getByLabel("Monto").fill("200000");
+    await clickPocket("Guardar");
+    await expect(pockets).toContainText("Meta alcanzada");
+    await expect(pockets).toContainText("123.500");
+    await clickPocket("Retirar");
+    await pockets.getByLabel("Monto").fill("1300000");
+    await clickPocket("Guardar");
+    await expect(pockets.getByRole("alert")).toBeVisible();
+    await pockets.getByLabel("Monto").fill("50000");
+    await clickPocket("Guardar");
+    await expect(pockets).toContainText("173.500");
+    await page.reload();
+    await expect(pockets).toContainText("1.150.000");
+    await expect(panel.locator("strong")).toContainText("65.000");
+    const check = await local
+      .from("transactions")
+      .select("id")
+      .eq("list_id", data!.id);
+    expect(check.data).toHaveLength(1);
+    await clickPocket("Editar");
+    await pockets.getByLabel("Nombre del bolsillo").fill("Reserva");
+    await clickPocket("Guardar");
+    await expect(
+      pockets.getByRole("heading", { name: "Reserva" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Editar plan" }).click();
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Quitar plan" }).click();
+    await expect(setup).toBeVisible();
+  } finally {
+    for (const id of ids) await admin.deleteUser(id);
+  }
+});

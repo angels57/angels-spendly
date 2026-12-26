@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { DashboardSkeleton } from "@/components/skeletons";
+import { PayPanel } from "@/components/pay-panel";
 import { BudgetProgress } from "@/components/budget-progress";
 import { MonthClosing, MonthSummary } from "@/components/month-summary";
 import { DashboardFeed } from "@/components/dashboard-feed";
@@ -112,6 +113,17 @@ async function Dashboard({
         month={month}
         now={now}
       />
+      {isCurrent && (
+        <Suspense fallback={null}>
+          <PayPanel
+            listId={list.id}
+            currency={list.currency}
+            now={now}
+            categories={categories}
+            month={monthTransactions}
+          />
+        </Suspense>
+      )}
       <BudgetProgress
         statuses={budgetStatuses(categories, expenses(monthTransactions))}
         categories={categories}

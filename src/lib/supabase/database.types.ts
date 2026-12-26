@@ -238,6 +238,165 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_plans: {
+        Row: {
+          list_id: string
+          currency: string
+          name: string
+          principal: number
+          installment: number
+        }
+        Insert: {
+          list_id: string
+          currency: string
+          name: string
+          principal: number
+          installment: number
+        }
+        Update: {
+          list_id?: string
+          currency?: string
+          name?: string
+          principal?: number
+          installment?: number
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "credit_plans_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "lists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pay_plans: {
+        Row: {
+          list_id: string
+          currency: string
+          first_day: number
+          second_day: number
+          income: number
+          obligations: number
+          needs: number
+          savings: number
+          extra: number
+          wants: number
+          categories: string[]
+        }
+        Insert: {
+          list_id: string
+          currency: string
+          first_day: number
+          second_day: number
+          income: number
+          obligations: number
+          needs: number
+          savings: number
+          extra: number
+          wants: number
+          categories: string[]
+        }
+        Update: {
+          list_id?: string
+          currency?: string
+          first_day?: number
+          second_day?: number
+          income?: number
+          obligations?: number
+          needs?: number
+          savings?: number
+          extra?: number
+          wants?: number
+          categories?: string[]
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "pay_plans_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "lists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pockets: {
+        Row: {
+          id: string
+          list_id: string
+          currency: string
+          name: string
+          target: number | null
+          for_debt: boolean
+          opening: number
+          created_at: string
+        }
+        Insert: {
+          id: string
+          list_id: string
+          currency: string
+          name: string
+          target?: number | null
+          for_debt?: boolean
+          opening: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          list_id?: string
+          currency?: string
+          name?: string
+          target?: number | null
+          for_debt?: boolean
+          opening?: number
+          created_at?: string
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "pockets_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "lists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pocket_entries: {
+        Row: {
+          id: string
+          pocket_id: string
+          amount: number
+          occurred_on: string
+          created_at: string
+        }
+        Insert: {
+          id: string
+          pocket_id: string
+          amount: number
+          occurred_on: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          pocket_id?: string
+          amount?: number
+          occurred_on?: string
+          created_at?: string
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "pocket_entries_pocket_id_fkey"
+            columns: ["pocket_id"]
+            isOneToOne: false
+            referencedRelation: "pockets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -529,6 +688,14 @@ export type Database = {
           p_start: string
         }
         Returns: string
+      }
+      move_pocket: {
+        Args: { p_list: string; p_currency: string; p_id: string; p_request: string; p_amount: number; p_day: string }
+        Returns: boolean
+      }
+      pocket_summary: {
+        Args: { p_list: string; p_currency: string; p_from: string; p_to: string }
+        Returns: {id: string; name: string; target: number | null; opening: number; balance: number; net: number; history: Json}[]
       }
       transaction_summary: {
         Args: {
