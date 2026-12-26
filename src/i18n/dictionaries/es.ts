@@ -1,6 +1,29 @@
 import type { Dictionary } from "./en";
 
 export const es: Dictionary = {
+  loan: {
+    note: "El saldo descuenta solo capital confirmado. Las cuotas automáticas esperan el desglose del extracto.",
+    amortized: "Capital abonado",
+    costs: "Intereses y cargos",
+    next: "Próxima cuota",
+    pending: "Cuotas por confirmar",
+    over: "Revisa los abonos, superan el saldo inicial.",
+    finished:
+      "Saldo en cero. Verifica el extracto y finaliza el recurrente en Ajustes si corresponde.",
+    review: "Confirmar capital",
+    capital: "Capital de la cuota",
+    link: "Vincular abono",
+    hint: "Elige un gasto ya registrado. Si reservaste el dinero en un bolsillo, retíralo de allí al pagar. Vincular no crea otro gasto.",
+    empty: "Registra primero el pago en Movimientos.",
+    choose: "Seleccionar gasto",
+    statement: "Usar el saldo del extracto",
+    balance: "Saldo justo después de este pago",
+    full: "Todo a capital",
+    reset: "Revisar de nuevo",
+    unlink: "Desvincular",
+    error: "Revisa los importes y actualiza la página si el pago cambió.",
+    saved: "Guardado",
+  },
   pockets: {
     debt: "Reserva neta para abonos",
     title: "Bolsillos y metas",

@@ -3,6 +3,29 @@
 // plurales serán funciones.
 
 export const en = {
+  loan: {
+    note: "Only confirmed principal reduces the balance. Check automatic payments against your statement.",
+    amortized: "Principal repaid",
+    costs: "Interest and fees",
+    next: "Next payment",
+    pending: "Payments to confirm",
+    over: "Payments exceed opening balance. Review them.",
+    finished:
+      "Zero balance. Check your statement and end the recurring payment in Settings if applicable.",
+    review: "Confirm principal",
+    capital: "Principal paid",
+    link: "Link payment",
+    hint: "Choose a recorded expense. Withdraw reserved funds from the pocket when paying. Linking does not create another expense.",
+    empty: "Record a payment in Transactions first.",
+    choose: "Select expense",
+    statement: "Use statement balance",
+    balance: "Balance immediately after this payment",
+    full: "All to principal",
+    reset: "Reset split",
+    unlink: "Unlink",
+    error: "Check amounts and refresh if the payment changed.",
+    saved: "Saved",
+  },
   pockets: {
     debt: "Net reserve for extra payments",
     title: "Pockets and goals",

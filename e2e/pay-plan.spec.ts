@@ -116,6 +116,54 @@ test("presupuesto quincenal móvil", async ({ page }) => {
       .select("id")
       .eq("list_id", data!.id);
     expect(check.data).toHaveLength(1);
+    const ruleId = randomUUID();
+    const today = new Date().toLocaleDateString("sv-SE", {
+      timeZone: "America/Bogota",
+    });
+    const base = { list_id: data!.id, currency: "COP" };
+    const rule = await local.from("recurring_transactions").insert({
+      ...base,
+      id: ruleId,
+      created_by: ids[0],
+      amount: 200000,
+      start_date: today,
+      next_run: "2099-12-31",
+    });
+    if (rule.error) throw rule.error;
+    const credit = await local.from("credit_plans").insert({
+      ...base,
+      rule_id: ruleId,
+      name: "Préstamo",
+      principal: 900000,
+      installment: 200000,
+      tracking_from: today,
+    });
+    if (credit.error) throw credit.error;
+    const payment = await local.from("transactions").insert({
+      ...base,
+      created_by: ids[0],
+      amount: 200000,
+      occurred_on: today,
+      recurring_id: ruleId,
+    });
+    if (payment.error) throw payment.error;
+    await page.reload();
+    const loan = page
+      .locator("article")
+      .filter({ has: page.getByRole("heading", { name: "Préstamo" }) })
+      .last();
+    await expect(loan.locator("strong")).toContainText("900.000");
+    await loan.getByText(/Confirmar capital/).click();
+    await loan.getByLabel("Usar el saldo del extracto").check();
+    await loan.getByLabel("Saldo justo después de este pago").fill("750000");
+    await loan.getByRole("button", { name: "Guardar" }).click();
+    await expect(loan.locator("strong")).toContainText("750.000");
+    await loan.getByText("Vincular abono").click();
+    await loan.getByLabel("Seleccionar gasto").selectOption({ index: 1 });
+    await loan.getByRole("button", { name: "Todo a capital" }).click();
+    await expect(loan.locator("strong")).toContainText("640.000");
+    await page.reload();
+    await expect(loan.locator("strong")).toContainText("640.000");
     await clickPocket("Editar");
     await pockets.getByLabel("Nombre del bolsillo").fill("Reserva");
     await clickPocket("Guardar");

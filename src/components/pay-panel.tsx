@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { available, payPeriod, planSchema } from "@/lib/pay-plan";
 import { getDictionary, getLocale } from "@/i18n/server";
 import { fromISODate, dateLocale } from "@/lib/dates";
-import { toCents, formatMoney } from "@/lib/money";
+import { CreditPanel } from "./credit-panel";
+import { formatMoney } from "@/lib/money";
 import { Pockets } from "./pockets";
 import { margin } from "@/lib/pay-plan";
 import { toISODate } from "@/lib/parser";
@@ -42,19 +43,13 @@ export async function PayPanel({
     plan.categories.every((id) => options.some((c) => c.id === id));
   const period = valid ? payPeriod(now, plan) : null;
   const today = toISODate(now);
-  const [debtPockets, credits, summary] = await Promise.all([
+  const [debtPockets, summary] = await Promise.all([
     db
       .from("pockets")
       .select("id")
       .eq("list_id", listId)
       .eq("currency", currency)
       .eq("for_debt", true),
-    db
-      .from("credit_plans")
-      .select("name,principal,installment")
-      .eq("list_id", listId)
-      .eq("currency", currency)
-      .order("name"),
     db.rpc("pocket_summary", {
       p_list: listId,
       p_currency: currency,
@@ -142,30 +137,6 @@ export async function PayPanel({
         ) : (
           <p className="text-muted-foreground">{plan ? t.invalid : t.intro}</p>
         )}
-        {credits.data?.length ? (
-          <details className="border-t pt-2">
-            <summary className="cursor-pointer font-semibold">
-              {t.credits} ·{" "}
-              {money(
-                credits.data.reduce((s, c) => s + toCents(c.principal), 0),
-              )}
-            </summary>
-            {credits.data.map((c) => (
-              <div
-                key={c.name}
-                className="my-2 flex flex-wrap justify-between gap-2"
-              >
-                <span>
-                  {c.name} · {money(toCents(c.principal))}
-                </span>
-                <span>
-                  {money(toCents(c.installment))} {t.monthly}
-                </span>
-              </div>
-            ))}
-            <p className="text-xs text-muted-foreground">{t.reference}</p>
-          </details>
-        ) : null}
         <PlanEditor
           key={JSON.stringify(plan)}
           listId={listId}
@@ -174,6 +145,7 @@ export async function PayPanel({
           options={options}
         />
       </section>
+      <CreditPanel listId={listId} currency={currency} today={today} />
       {summary.error || debtPockets.error ? (
         <p role="alert">{pockets.loadError}</p>
       ) : (

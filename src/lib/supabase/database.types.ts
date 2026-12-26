@@ -240,6 +240,8 @@ export type Database = {
       }
       credit_plans: {
         Row: {
+          rule_id: string | null
+          tracking_from: string
           list_id: string
           currency: string
           name: string
@@ -247,6 +249,8 @@ export type Database = {
           installment: number
         }
         Insert: {
+          rule_id?: string | null
+          tracking_from?: string
           list_id: string
           currency: string
           name: string
@@ -254,6 +258,8 @@ export type Database = {
           installment: number
         }
         Update: {
+          rule_id?: string | null
+          tracking_from?: string
           list_id?: string
           currency?: string
           name?: string
@@ -688,6 +694,14 @@ export type Database = {
           p_start: string
         }
         Returns: string
+      }
+      assign_credit: {
+        Args: { p_list: string; p_currency: string; p_credit: string; p_tx: string; p_paid: number; p_capital: number; p_remove: boolean }
+        Returns: boolean
+      }
+      credit_activity: {
+        Args: { p_list: string; p_currency: string; p_today: string }
+        Returns: { tx: string; day: string; paid: number; note: string; credit: string | null; capital: number | null; automatic: boolean }[]
       }
       move_pocket: {
         Args: { p_list: string; p_currency: string; p_id: string; p_request: string; p_amount: number; p_day: string }
