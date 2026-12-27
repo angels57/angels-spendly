@@ -1,3 +1,4 @@
+import { toISODate } from "./parser";
 import "server-only";
 import { getActiveList, getCurrentUser, getPayPlan } from "./data";
 import { userNow } from "./today";
@@ -21,6 +22,7 @@ export async function currentTasks() {
       currency: list.currency,
       period_start: period.from,
     },
+    today: toISODate(now),
     period,
     tasks: payTasks(plan),
   };

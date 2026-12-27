@@ -34,3 +34,43 @@ export function payTasks(plan: Plan) {
   );
 }
 export type Task = ReturnType<typeof payTasks>[number];
+
+type Payment = { credit: string | null; capital: number | null };
+export type Evidence = Partial<
+  Record<Task["id"], { value: number; target: number }>
+>;
+export function taskEvidence(
+  tasks: Task[],
+  activity: import("./period-report").Activity,
+  payments: Payment[],
+): Evidence {
+  const totals = {
+    income: 0,
+    obligations: 0,
+    extra: activity.reserve,
+    savings: activity.savings,
+  };
+  for (const row of activity.rows) {
+    if (row.kind === "income") totals.income += row.cents;
+    else if (row.bucket === "obligations" || row.bucket === "extra")
+      totals[row.bucket] += row.cents;
+  }
+  const result: Evidence = {};
+  for (const task of tasks) {
+    const id = task.id;
+    if (
+      id === "income" ||
+      id === "obligations" ||
+      id === "extra" ||
+      id === "savings"
+    )
+      result[id] = { value: totals[id], target: task.amount };
+  }
+  const linked = payments.filter((p) => p.credit !== null);
+  if (linked.length)
+    result.principal = {
+      value: linked.filter((p) => p.capital != null).length,
+      target: linked.length,
+    };
+  return result;
+}

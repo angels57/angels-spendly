@@ -1,3 +1,5 @@
+import { shift, activitySchema } from "@/lib/period-report";
+import { taskEvidence } from "@/lib/pay-tasks";
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -45,11 +47,36 @@ async function Content() {
       </>
     );
   const db = await createClient();
-  const { data, error } = await db
-    .from("pay_tasks")
-    .select("task")
-    .match(active.scope);
-  if (error)
+  const args = {
+    p_list: active.scope.list_id,
+    p_currency: active.scope.currency,
+  };
+  const [manual, report, credits] = await Promise.all([
+    db.from("pay_tasks").select("task").match(active.scope),
+    db.rpc("period_activity", {
+      ...args,
+      p_from: active.period.from,
+      p_to: shift(active.today, 1),
+    }),
+    db
+      .rpc(
+        "credit_activity",
+        { ...args, p_today: active.today },
+        { count: "exact" },
+      )
+      .gte("day", active.period.from)
+      .not("credit", "is", null)
+      .select("credit,capital"),
+  ]);
+  const { data, error } = manual;
+  const activity = activitySchema.safeParse(report.data);
+  if (
+    error ||
+    report.error ||
+    !activity.success ||
+    credits.error ||
+    credits.count !== credits.data.length
+  )
     return (
       <>
         {heading}
@@ -63,6 +90,7 @@ async function Content() {
       <TaskList
         key={JSON.stringify([active.scope, checked])}
         {...active}
+        evidence={taskEvidence(active.tasks, activity.data, credits.data)}
         initial={checked}
       />
     </>

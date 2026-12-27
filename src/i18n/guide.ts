@@ -4,6 +4,9 @@ type Guide = {
   help: string;
   close: string;
   tasks: string;
+  auto: string;
+  manual: string;
+  progress: string;
   reset: string;
   done: string;
   failed: string;
@@ -16,11 +19,14 @@ type Guide = {
 };
 export const guide: Record<"es" | "en", Guide> = {
   es: {
+    auto: "Completada automáticamente",
+    manual: "Marcada a mano",
+    progress: "Registrado / meta",
     help: "Guía",
     close: "Cerrar guía",
     tasks: "Tareas de mi quincena",
     reset:
-      "La lista se renueva en tu próximo cobro. Marcar una tarea solo guarda tu avance.",
+      "La lista se renueva en tu próximo cobro. Las marcas automáticas se recalculan al abrir la lista. Las demás se marcan a mano.",
     done: "Lista completa. Comprueba el cierre antes del siguiente cobro.",
     failed: "No se pudo guardar. Revisa la conexión y la quincena activa.",
     setup: "Configura tu plan para empezar",
@@ -33,8 +39,8 @@ export const guide: Record<"es" | "en", Guide> = {
       closing: "Antes del próximo cobro",
     },
     labels: {
-      income: "Verificar el ingreso en el banco",
-      obligations: "Reservar para las cuotas",
+      income: "Registrar los ingresos de la quincena",
+      obligations: "Reservar o pagar las cuotas",
       needs: "Separar el dinero de necesidades",
       savings: "Transferir el ahorro y anotarlo en el bolsillo",
       extra: "Apartar para abonos adicionales",
@@ -201,22 +207,25 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Al cobrar",
-            "Completa cada tarea cuando hayas hecho la acción real. Los importes se toman del plan vigente.",
+            "Se suman los ingresos, las cuotas pagadas y el ahorro neto de esta quincena hasta hoy. Los abonos extra incluyen la reserva neta para deuda. Al usarla, registra el retiro y el pago para evitar duplicados.",
           ],
           [
             "Antes del cierre",
-            "Puedes desmarcar una tarea para corregirla. El siguiente cobro inicia otra lista y conserva los registros de las quincenas anteriores.",
+            "El capital se completa cuando todos los pagos vinculados tienen capital confirmado. Corrige los movimientos para actualizar las marcas automáticas. Las manuales se conservan hasta que las desmarques. El siguiente cobro inicia otra lista y conserva los registros de las quincenas anteriores.",
           ],
         ],
       },
     },
   },
   en: {
+    auto: "Completed automatically",
+    manual: "Checked manually",
+    progress: "Recorded / goal",
     help: "Guide",
     close: "Close guide",
     tasks: "Pay period checklist",
     reset:
-      "A new list starts on payday. Checking a task only saves your progress.",
+      "A new list starts on payday. Automatic checks refresh when you open the list. Check other items manually.",
     done: "Checklist complete. Review your closing report before payday.",
     failed: "Could not save. Check your connection and the current pay period.",
     setup: "Set up your plan to get started",
@@ -229,8 +238,8 @@ export const guide: Record<"es" | "en", Guide> = {
       closing: "Before the next paycheck",
     },
     labels: {
-      income: "Verify the deposit with your bank",
-      obligations: "Reserve loan payments",
+      income: "Record pay period income",
+      obligations: "Reserve or pay installments",
       needs: "Set aside essentials",
       savings: "Transfer savings and record the deposit in a pocket",
       extra: "Reserve extra loan payments",
@@ -397,11 +406,11 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "On payday",
-            "Check tasks after completing the real action. Amounts come from your active plan.",
+            "Income, installments paid and net savings count through today. Extra payments include net debt reserves. Record both the withdrawal and payment when using a reserve.",
           ],
           [
             "Before closing",
-            "Uncheck incorrect entries. Each payday starts a new list and preserves prior records.",
+            "Confirm principal for all linked payments. Correct the underlying records to update automatic checks. Manual checks persist until cleared. Each payday starts a new list and preserves prior records.",
           ],
         ],
       },

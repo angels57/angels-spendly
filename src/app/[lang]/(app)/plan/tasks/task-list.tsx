@@ -5,22 +5,29 @@ import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { guide } from "@/i18n/guide";
 import { useLocale, useLocalHref } from "@/i18n/provider";
 import { formatMoney } from "@/lib/money";
-import { stages } from "@/lib/pay-tasks";
+import { stages, type Evidence } from "@/lib/pay-tasks";
 import type { currentTasks } from "@/lib/task-data";
 import { checkTask } from "./actions";
 
 type Props = NonNullable<Awaited<ReturnType<typeof currentTasks>>> & {
+  evidence: Evidence;
   initial: string[];
 };
-export function TaskList({ scope, period, tasks, initial }: Props) {
+export function TaskList({ scope, period, tasks, evidence, initial }: Props) {
   const locale = useLocale(),
     to = useLocalHref(),
     g = guide[locale];
   const [checked, setChecked] = useState(initial);
   const [failed, setFailed] = useState(false);
   const [pending, start] = useTransition();
+  const automatic = (id: keyof Evidence) => {
+    const e = evidence[id];
+    return !!e && e.value >= e.target;
+  };
   const total = tasks.length,
-    done = tasks.filter((t) => checked.includes(t.id)).length;
+    done = tasks.filter(
+      (t) => automatic(t.id) || checked.includes(t.id),
+    ).length;
   const date = (iso: string) =>
     new Date(iso + "T12:00:00").toLocaleDateString(locale, {
       day: "numeric",
@@ -75,7 +82,14 @@ export function TaskList({ scope, period, tasks, initial }: Props) {
             )}
             <div className="divide-y rounded-2xl border bg-card px-3">
               {rows.map(({ id, amount, path }) => {
-                const complete = checked.includes(id);
+                const e = evidence[id],
+                  auto = automatic(id),
+                  manual = checked.includes(id);
+                const complete = auto || manual;
+                const display = (n: number) =>
+                  id === "principal"
+                    ? String(n)
+                    : formatMoney(n, scope.currency, locale);
                 return (
                   <div key={id} className="flex items-center gap-1">
                     <label className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-3">
@@ -83,7 +97,7 @@ export function TaskList({ scope, period, tasks, initial }: Props) {
                         type="checkbox"
                         className="size-5 shrink-0 accent-primary"
                         checked={complete}
-                        disabled={pending}
+                        disabled={pending || auto}
                         onChange={(e) => toggle(id, e.target.checked)}
                       />
                       <span className="min-w-0 text-sm">
@@ -96,10 +110,19 @@ export function TaskList({ scope, period, tasks, initial }: Props) {
                         >
                           {g.labels[id]}
                         </span>
-                        {amount !== null && (
-                          <b className="mt-0.5 block text-primary tabular-nums">
-                            {formatMoney(amount, scope.currency, locale)}
-                          </b>
+                        {e ? (
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            <b className="block text-sm text-primary tabular-nums">
+                              {display(e.value)} / {display(e.target)}
+                            </b>
+                            {auto ? g.auto : manual ? g.manual : g.progress}
+                          </span>
+                        ) : (
+                          amount !== null && (
+                            <b className="mt-0.5 block text-primary tabular-nums">
+                              {formatMoney(amount, scope.currency, locale)}
+                            </b>
+                          )
                         )}
                       </span>
                     </label>

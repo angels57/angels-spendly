@@ -34,3 +34,52 @@ it("provides a screen guide for every destination", () => {
     expect(Object.keys(locale.topics)).toEqual(Object.keys(guide.es.topics));
   }
 });
+
+import { taskEvidence } from "./pay-tasks";
+import type { Activity } from "./period-report";
+const row = {
+  kind: "expense",
+  category_id: null,
+  name: null,
+  bucket: null,
+  cents: 100,
+  entries: 1,
+} as const;
+const activity: Activity = {
+  rows: [
+    { ...row, kind: "income", cents: p.income - 100 },
+    { ...row, kind: "income" },
+    { ...row, bucket: "extra", cents: p.extra },
+    { ...row, bucket: "obligations", cents: p.obligations },
+    row,
+  ],
+  reserve: 0,
+  savings: p.savings,
+  foreignCount: 1,
+  earliest: null,
+};
+it("suma ingresos y separa cuotas, ahorro y abonos sin marcar gastos ordinarios", () => {
+  const e = taskEvidence(payTasks(p), activity, []);
+  for (const k of ["income", "obligations", "extra", "savings"] as const)
+    expect(e[k]).toEqual({ value: p[k], target: p[k] });
+  expect(e.needs).toBeUndefined();
+  expect(e.principal).toBeUndefined();
+});
+it("descuenta retiros y exige capital confirmado para cada pago vinculado", () => {
+  const e = taskEvidence(
+    payTasks(p),
+    { ...activity, reserve: -p.extra, savings: -100 },
+    [
+      { credit: "a", capital: 500 },
+      { credit: "b", capital: null },
+      { credit: null, capital: null },
+    ],
+  );
+  expect(e.extra?.value).toBe(0);
+  expect(e.savings?.value).toBe(-100);
+  expect(e.principal).toEqual({ value: 1, target: 2 });
+  expect(
+    taskEvidence(payTasks(p), activity, [{ credit: "a", capital: 0 }])
+      .principal,
+  ).toEqual({ value: 1, target: 1 });
+});

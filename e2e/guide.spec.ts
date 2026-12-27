@@ -94,6 +94,28 @@ test("guía y tareas de la quincena", async ({ page }) => {
     await expect(first).toBeEnabled();
     await page.reload();
     await expect(first).not.toBeChecked();
+    const tx = await local
+      .from("transactions")
+      .insert({
+        list_id: list.data!.id,
+        created_by: ids[0],
+        amount: 1600000,
+        currency: "COP",
+        kind: "income",
+        occurred_on: await page.evaluate(() =>
+          new Date().toLocaleDateString("sv-SE"),
+        ),
+      })
+      .select("id")
+      .single();
+    if (tx.error) throw tx.error;
+    await page.reload();
+    await expect(first).toBeChecked();
+    await expect(first).toBeDisabled();
+    await expect(page.getByText("Completada automáticamente")).toBeVisible();
+    await local.from("transactions").delete().eq("id", tx.data.id);
+    await page.reload();
+    await expect(first).not.toBeChecked();
     for (const path of [
       "transactions",
       "categories",
