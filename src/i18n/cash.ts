@@ -1,5 +1,6 @@
 export const cashLabels = {
   es: {
+    opening: "Base del",
     setup: "Configurar quincena",
     income: "Ingresos",
     expenses: "Gastos",
@@ -15,6 +16,7 @@ export const cashLabels = {
     history: "Ver gastos por categoría y meses anteriores",
   },
   en: {
+    opening: "Opening balance on",
     setup: "Set up pay period",
     income: "Income",
     expenses: "Expenses",

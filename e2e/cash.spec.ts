@@ -140,6 +140,22 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
     if (tx.error) throw tx.error;
     await page.reload();
     await expect(hero).toContainText("1.913.000");
+    const check = await local
+      .from("cash_checks")
+      .insert({
+        user_id: ids[0],
+        list_id: list.data!.id,
+        currency: "COP",
+        confirmed_on: today,
+        daviplata: 5547022,
+        nequi: 0,
+        cash: 0,
+        baseline: 0,
+      });
+    if (check.error) throw check.error;
+    await page.reload();
+    await expect(hero).toContainText("45.470");
+    await expect(hero).toContainText("55.470");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: "/private/tmp/spendly-check-home.png" });
   } finally {

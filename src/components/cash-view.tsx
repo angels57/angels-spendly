@@ -8,6 +8,7 @@ import { fromISODate, dateLocale } from "@/lib/dates";
 
 type Summary = { income: number; expenses: number; from: string };
 type Props = {
+  anchor?: { date: string; opening: number };
   currency: string;
   today: string;
   totals: { incomeCents: number; spentCents: number; balanceCents: number };
@@ -18,6 +19,7 @@ type Props = {
   savings: number;
 };
 export function CashView({
+  anchor,
   currency,
   today,
   totals,
@@ -128,7 +130,16 @@ export function CashView({
           {money(totals.balanceCents)}
         </strong>
         <p className="text-[13px]">
-          {labels.historyTotal} · {currency}
+          {anchor ? (
+            <>
+              {labels.opening} {date(anchor.date, true)} ·{" "}
+              {money(anchor.opening)}
+            </>
+          ) : (
+            <>
+              {labels.historyTotal} · {currency}
+            </>
+          )}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/25 py-3 text-sm">
           <div>

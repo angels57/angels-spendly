@@ -63,7 +63,7 @@ export const guide: Record<"es" | "en", Guide> = {
           ],
           [
             "Hasta el próximo cobro",
-            "El saldo actual suma todos los ingresos registrados y resta los gastos hasta hoy. Las reservas pendientes se muestran aparte y no reducen el saldo.",
+            "El saldo actual parte de la base indicada y suma los ingresos menos los gastos desde esa fecha. Sin una base, incluye todo el historial. Las reservas pendientes se muestran aparte y no reducen el saldo.",
           ],
           [
             "Al registrar una compra",
@@ -262,7 +262,7 @@ export const guide: Record<"es" | "en", Guide> = {
           ],
           [
             "Until payday",
-            "Your current balance is all recorded income minus expenses through today. Upcoming reserves are shown separately.",
+            "Your balance includes the opening amount plus income minus expenses since that date. Without an opening amount it covers all records. Upcoming reserves are shown separately.",
           ],
           [
             "Log purchases",

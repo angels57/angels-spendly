@@ -1,6 +1,6 @@
 import { homeSummary } from "@/lib/home-summary";
 import { cashLabels } from "@/i18n/cash";
-import { getSummary, getPayPlan } from "@/lib/data";
+import { getSummary, getPayPlan, getCurrentUser } from "@/lib/data";
 import { payPeriod, planSchema } from "@/lib/pay-plan";
 import { activitySchema, shift } from "@/lib/period-report";
 import { toISODate } from "@/lib/parser";
@@ -16,20 +16,28 @@ export async function CashDashboard({
   list: { id: string; currency: CurrencyCode };
   now: Date;
 }) {
-  const [db, plan, locale] = await Promise.all([
+  const [db, plan, locale, user] = await Promise.all([
     createClient(),
     getPayPlan(list.id, list.currency),
     getLocale(),
+    getCurrentUser(),
   ]);
   const args = { p_list: list.id, p_currency: list.currency };
   const today = toISODate(now),
     start = today.slice(0, 8) + "01";
+  const { data: anchor, error: anchorError } = await db
+    .from("cash_checks")
+    .select("confirmed_on,daviplata,nequi,cash,baseline")
+    .match({ user_id: user.id, list_id: list.id, currency: list.currency })
+    .lte("confirmed_on", today)
+    .maybeSingle();
+  if (anchorError) return <p role="alert">{cashLabels[locale].load}</p>;
   const valid = planSchema.safeParse(plan.data).data;
   const period = valid ? payPeriod(now, valid) : null;
   const activity = (from: string) =>
     db.rpc("period_activity", { ...args, p_from: from, p_to: shift(today, 1) });
   const [history, month, pay, dues] = await Promise.all([
-    getSummary(list.id, { to: shift(today, 1) }),
+    getSummary(list.id, { from: anchor?.confirmed_on, to: shift(today, 1) }),
     activity(start),
     period ? activity(period.from) : null,
     period ? db.rpc("home_dues", { ...args, p_payday: period.to }) : null,
@@ -47,11 +55,16 @@ export async function CashDashboard({
     ),
   });
   const totals = homeSummary(history, list.currency);
+  const opening = anchor
+    ? anchor.daviplata + anchor.nequi + anchor.cash - anchor.baseline
+    : 0;
+  totals.balanceCents += opening;
   return (
     <CashView
       currency={list.currency}
       today={today}
       totals={totals}
+      anchor={anchor ? { date: anchor.confirmed_on, opening } : undefined}
       month={summary(m, start)}
       pay={p && period ? summary(p, period.from) : null}
       payday={period?.to}
