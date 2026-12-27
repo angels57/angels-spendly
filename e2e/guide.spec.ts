@@ -94,12 +94,32 @@ test("guía y tareas de la quincena", async ({ page }) => {
     await expect(first).toBeEnabled();
     await page.reload();
     await expect(first).not.toBeChecked();
+    const salary = await local
+      .from("categories")
+      .select("id")
+      .eq("list_id", list.data!.id)
+      .eq("name", "Sueldo")
+      .single();
+    if (salary.error) throw salary.error;
+    const bonus = await local
+      .from("categories")
+      .insert({
+        list_id: list.data!.id,
+        name: "Primas y bonificaciones",
+        kind: "income",
+        emoji: "🎁",
+        color: "#d4f5c8",
+      })
+      .select("id")
+      .single();
+    if (bonus.error) throw bonus.error;
     const tx = await local
       .from("transactions")
       .insert({
         list_id: list.data!.id,
         created_by: ids[0],
         amount: 1600000,
+        category_id: bonus.data.id,
         currency: "COP",
         kind: "income",
         occurred_on: await page.evaluate(() =>
@@ -109,6 +129,13 @@ test("guía y tareas de la quincena", async ({ page }) => {
       .select("id")
       .single();
     if (tx.error) throw tx.error;
+    await page.reload();
+    await expect(first).not.toBeChecked();
+    const update = await local
+      .from("transactions")
+      .update({ category_id: salary.data.id })
+      .eq("id", tx.data.id);
+    if (update.error) throw update.error;
     await page.reload();
     await expect(first).toBeChecked();
     await expect(first).toBeDisabled();

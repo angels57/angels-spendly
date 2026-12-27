@@ -193,6 +193,20 @@ function findCategory(
   }
 
   const words = wordsOf(note);
+  // Frases como «salario prima» son más específicas que «salario».
+  if (
+    words.some((w) =>
+      ["salario", "sueldo", "nomina", "salary", "payroll"].includes(w),
+    ) &&
+    words.some((w) => ["prima", "bono", "bonificacion", "bonus"].includes(w))
+  ) {
+    const bonus = categories.find(
+      (c) =>
+        normalize(c.name) === "primas y bonificaciones" ||
+        normalize(c.name) === "bonuses",
+    );
+    if (bonus) return bonus.id;
+  }
   // En orden de aparición: la primera palabra reconocida manda.
   for (const word of words) {
     for (const category of categories) {

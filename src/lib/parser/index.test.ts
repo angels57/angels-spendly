@@ -255,3 +255,20 @@ describe("learnCategories", () => {
     expect(Object.keys(history.notes)).toEqual(["almuerzo de la 2"]);
   });
 });
+
+it("distingue la prima del salario en el registro rápido", () => {
+  const income = [
+    { id: "salary", name: "Sueldo", keywords: ["salario"] },
+    {
+      id: "extra",
+      name: "Primas y bonificaciones",
+      keywords: ["prima", "bono"],
+    },
+  ];
+  expect(parseExpense("salario prima 1580000", income, NOW).categoryId).toBe(
+    "extra",
+  );
+  expect(parseExpense("salario 1600000", income, NOW).categoryId).toBe(
+    "salary",
+  );
+});

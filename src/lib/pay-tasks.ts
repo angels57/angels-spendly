@@ -51,8 +51,14 @@ export function taskEvidence(
     savings: activity.savings,
   };
   for (const row of activity.rows) {
-    if (row.kind === "income") totals.income += row.cents;
-    else if (row.bucket === "obligations" || row.bucket === "extra")
+    if (row.kind === "income") {
+      if (
+        /^(sueldo|salario|nómina|nomina|salary|paycheck|payroll)$/i.test(
+          row.name?.trim() ?? "",
+        )
+      )
+        totals.income += row.cents;
+    } else if (row.bucket === "obligations" || row.bucket === "extra")
       totals[row.bucket] += row.cents;
   }
   const result: Evidence = {};

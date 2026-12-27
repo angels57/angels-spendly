@@ -39,7 +39,7 @@ export const guide: Record<"es" | "en", Guide> = {
       closing: "Antes del próximo cobro",
     },
     labels: {
-      income: "Registrar los ingresos de la quincena",
+      income: "Registrar el sueldo de la quincena",
       obligations: "Reservar o pagar las cuotas",
       needs: "Separar el dinero de necesidades",
       savings: "Transferir el ahorro y anotarlo en el bolsillo",
@@ -207,7 +207,7 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Al cobrar",
-            "Se suman los ingresos, las cuotas pagadas y el ahorro neto de esta quincena hasta hoy. Los abonos extra incluyen la reserva neta para deuda. Al usarla, registra el retiro y el pago para evitar duplicados.",
+            "Solo los ingresos de la categoría Sueldo o sus equivalentes cuentan para la meta salarial. Usa Primas y bonificaciones para pagos extra y Otros ingresos para los demás. Los informes suman todos los ingresos. Los abonos extra incluyen la reserva neta para deuda. Al usarla, registra el retiro y el pago para evitar duplicados.",
           ],
           [
             "Antes del cierre",
@@ -238,7 +238,7 @@ export const guide: Record<"es" | "en", Guide> = {
       closing: "Before the next paycheck",
     },
     labels: {
-      income: "Record pay period income",
+      income: "Record your salary",
       obligations: "Reserve or pay installments",
       needs: "Set aside essentials",
       savings: "Transfer savings and record the deposit in a pocket",
@@ -406,7 +406,7 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "On payday",
-            "Income, installments paid and net savings count through today. Extra payments include net debt reserves. Record both the withdrawal and payment when using a reserve.",
+            "Only Salary or equivalent categories count toward the pay goal. Separate bonuses and other income. Reports include all income. Extra payments include net debt reserves. Record both the withdrawal and payment when using a reserve.",
           ],
           [
             "Before closing",

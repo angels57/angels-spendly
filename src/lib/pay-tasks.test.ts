@@ -47,8 +47,8 @@ const row = {
 } as const;
 const activity: Activity = {
   rows: [
-    { ...row, kind: "income", cents: p.income - 100 },
-    { ...row, kind: "income" },
+    { ...row, kind: "income", name: "Sueldo", cents: p.income - 100 },
+    { ...row, kind: "income", name: "Salary" },
     { ...row, bucket: "extra", cents: p.extra },
     { ...row, bucket: "obligations", cents: p.obligations },
     row,
@@ -82,4 +82,22 @@ it("descuenta retiros y exige capital confirmado para cada pago vinculado", () =
     taskEvidence(payTasks(p), activity, [{ credit: "a", capital: 0 }])
       .principal,
   ).toEqual({ value: 1, target: 1 });
+});
+
+it("no completa el sueldo con primas, otros ingresos ni ingresos sin categoría", () => {
+  const rows = [
+    "Sueldo",
+    "Primas y bonificaciones",
+    "Otros ingresos",
+    null,
+  ].map((name, i) => ({
+    ...row,
+    kind: "income" as const,
+    name,
+    cents: i === 0 ? 159500000 : 158000000,
+  }));
+  expect(taskEvidence(payTasks(p), { ...activity, rows }, []).income).toEqual({
+    value: 159500000,
+    target: p.income,
+  });
 });
