@@ -63,7 +63,7 @@ export const guide: Record<"es" | "en", Guide> = {
           ],
           [
             "Hasta el próximo cobro",
-            "Confirma tu dinero sin bolsillos. Se descuentan los gastos recurrentes pendientes antes del cobro, las cuotas que vencen ese día y lo que falta ahorrar. Revisa los saldos tras conciliar o pagar por adelantado.",
+            "El saldo actual suma todos los ingresos registrados y resta los gastos hasta hoy. Las reservas pendientes se muestran aparte y no reducen el saldo.",
           ],
           [
             "Al registrar una compra",
@@ -262,7 +262,7 @@ export const guide: Record<"es" | "en", Guide> = {
           ],
           [
             "Until payday",
-            "Confirm funds excluding pockets. Reserves cover recurring expenses before payday, installments due on payday and remaining savings. Recheck after early payments.",
+            "Your current balance is all recorded income minus expenses through today. Upcoming reserves are shown separately.",
           ],
           [
             "Log purchases",

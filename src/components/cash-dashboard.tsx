@@ -1,5 +1,6 @@
+import { homeSummary } from "@/lib/home-summary";
 import { cashLabels } from "@/i18n/cash";
-import { getCurrentUser, getPayPlan } from "@/lib/data";
+import { getSummary, getPayPlan } from "@/lib/data";
 import { payPeriod, planSchema } from "@/lib/pay-plan";
 import { activitySchema, shift } from "@/lib/period-report";
 import { toISODate } from "@/lib/parser";
@@ -15,9 +16,8 @@ export async function CashDashboard({
   list: { id: string; currency: CurrencyCode };
   now: Date;
 }) {
-  const [db, user, plan, locale] = await Promise.all([
+  const [db, plan, locale] = await Promise.all([
     createClient(),
-    getCurrentUser(),
     getPayPlan(list.id, list.currency),
     getLocale(),
   ]);
@@ -28,34 +28,15 @@ export async function CashDashboard({
   const period = valid ? payPeriod(now, valid) : null;
   const activity = (from: string) =>
     db.rpc("period_activity", { ...args, p_from: from, p_to: shift(today, 1) });
-  const [check, month, pay, dues] = await Promise.all([
-    db
-      .from("cash_checks")
-      .select("*")
-      .match({ user_id: user.id, list_id: list.id, currency: list.currency })
-      .maybeSingle(),
+  const [history, month, pay, dues] = await Promise.all([
+    getSummary(list.id, { to: shift(today, 1) }),
     activity(start),
     period ? activity(period.from) : null,
     period ? db.rpc("home_dues", { ...args, p_payday: period.to }) : null,
   ]);
-  const snapshot = check.data;
-  const flow = snapshot
-    ? await db.rpc("home_flow", {
-        ...args,
-        p_from: snapshot.confirmed_on,
-        p_today: today,
-      })
-    : null;
   const m = activitySchema.safeParse(month.data).data,
     p = activitySchema.safeParse(pay?.data).data;
-  if (
-    plan.error ||
-    check.error ||
-    flow?.error ||
-    !m ||
-    dues?.error ||
-    (period && !p)
-  )
+  if (plan.error || !m || dues?.error || (period && !p))
     return <p role="alert">{cashLabels[locale].load}</p>;
   const summary = (a: typeof m, from: string) => ({
     from,
@@ -65,21 +46,12 @@ export async function CashDashboard({
       0,
     ),
   });
-  const balance =
-    snapshot && flow?.data != null
-      ? snapshot.daviplata +
-        snapshot.nequi +
-        snapshot.cash +
-        flow.data -
-        snapshot.baseline
-      : null;
+  const totals = homeSummary(history, list.currency);
   return (
     <CashView
-      listId={list.id}
       currency={list.currency}
       today={today}
-      balance={balance}
-      checked={snapshot?.confirmed_on}
+      totals={totals}
       month={summary(m, start)}
       pay={p && period ? summary(p, period.from) : null}
       payday={period?.to}

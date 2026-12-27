@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
-test("saldos privados y disponible en Inicio", async ({ page }) => {
+test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 844 });
   const { API_URL, SERVICE_ROLE_KEY } = process.env;
   if (
@@ -82,38 +84,44 @@ test("saldos privados y disponible en Inicio", async ({ page }) => {
     const today = await page.evaluate(() =>
       new Date().toLocaleDateString("sv-SE"),
     );
-    const rules = await local
-      .from("recurring_transactions")
-      .insert(
-        [1043000, 480000].map((amount, i) => ({
-          list_id: list.data!.id,
-          created_by: ids[0],
-          amount,
-          note: i ? "Bicicleta" : "Última cuota",
-          currency: "COP",
-          kind: "expense",
-          start_date: today,
-          next_run: today,
-          credit_reminder: true,
-        })),
-      );
+    const rules = await local.from("recurring_transactions").insert(
+      [1043000, 480000].map((amount, i) => ({
+        list_id: list.data!.id,
+        created_by: ids[0],
+        amount,
+        note: i ? "Bicicleta" : "Última cuota",
+        currency: "COP",
+        kind: "expense",
+        start_date: today,
+        next_run: today,
+        credit_reminder: true,
+      })),
+    );
     if (rules.error) throw rules.error;
+    const income = await local.from("transactions").insert(
+      [
+        { amount: 1923000, currency: "COP", occurred_on: "2020-01-01" },
+        { amount: 20, currency: "USD", occurred_on: today },
+        { amount: 50000, currency: "COP", occurred_on: "2099-01-01" },
+      ].map((row) => ({
+        ...row,
+        list_id: list.data!.id,
+        created_by: ids[0],
+        kind: "income",
+      })),
+    );
+    if (income.error) throw income.error;
     await page.goto("/es");
-    await page.getByRole("button", { name: "Ingresar saldos" }).click();
-    for (const [label, v] of [
-      ["DaviPlata", "1500000"],
-      ["Nequi", "300000"],
-      ["Efectivo", "123000"],
-    ])
-      await page.getByLabel(label, { exact: true }).fill(v);
-    await page.getByRole("button", { name: "Confirmar saldos" }).click();
+    await expect(
+      page.getByRole("button", { name: "Ingresar saldos" }),
+    ).toHaveCount(0);
     const hero = page
       .locator("section")
-      .filter({ hasText: "Disponible para gastar" })
+      .filter({ hasText: "Saldo actual" })
       .first();
     await expect(hero).toContainText("1.923.000");
     await page.reload();
-    await expect(hero).toContainText("200.000");
+    await expect(hero).not.toContainText("200.000");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,
@@ -131,7 +139,7 @@ test("saldos privados y disponible en Inicio", async ({ page }) => {
     });
     if (tx.error) throw tx.error;
     await page.reload();
-    await expect(hero).toContainText("190.000");
+    await expect(hero).toContainText("1.913.000");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: "/private/tmp/spendly-check-home.png" });
   } finally {

@@ -1,27 +1,16 @@
 "use client";
 import { cashLabels } from "@/i18n/cash";
-import { useState } from "react";
 import Link from "next/link";
-import {
-  Wallet,
-  CalendarDays,
-  CreditCard,
-  PiggyBank,
-  Pencil,
-} from "lucide-react";
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
+import { Wallet, CalendarDays, CreditCard, PiggyBank } from "lucide-react";
 import { useLocale, useLocalHref } from "@/i18n/provider";
-import { formatMoney, toCents } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { fromISODate, dateLocale } from "@/lib/dates";
-import { confirmCash } from "@/lib/cash-check";
 
 type Summary = { income: number; expenses: number; from: string };
 type Props = {
-  listId: string;
   currency: string;
   today: string;
-  checked?: string;
-  balance: number | null;
+  totals: { incomeCents: number; spentCents: number; balanceCents: number };
   month: Summary;
   pay: Summary | null;
   payday?: string;
@@ -29,11 +18,9 @@ type Props = {
   savings: number;
 };
 export function CashView({
-  listId,
   currency,
   today,
-  balance,
-  checked,
+  totals,
   month,
   pay,
   payday,
@@ -43,9 +30,6 @@ export function CashView({
   const locale = useLocale(),
     labels = cashLabels[locale],
     to = useLocalHref();
-  const [open, setOpen] = useState(false),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(false);
   const money = (n: number) => formatMoney(n, currency, locale);
   const date = (s: string, year = false) =>
     fromISODate(s).toLocaleDateString(dateLocale(locale), {
@@ -54,8 +38,6 @@ export function CashView({
       ...(year ? { year: "numeric" } : {}),
     });
   const reserved = dues.reduce((n, d) => n + d.cents, savings);
-  const free = balance === null || !pay ? null : balance - reserved;
-  const title = labels.enter;
   const muted = "text-xs font-semibold text-muted-foreground";
   const line = "flex items-center gap-2 text-sm min-h-11";
   const header =
@@ -137,116 +119,31 @@ export function CashView({
         </svg>
         <h2 className="flex items-center gap-2 text-sm font-bold">
           <Wallet size={18} />
-          {labels.available}
+          {labels.actual}
         </h2>
         <strong
           className="my-1 block text-[clamp(1.6rem,8vw,2.25rem)] leading-tight tracking-tight [overflow-wrap:anywhere]"
           aria-live="polite"
         >
-          {free === null ? labels.pending : money(free)}
+          {money(totals.balanceCents)}
         </strong>
         <p className="text-[13px]">
-          {!pay
-            ? labels.configure
-            : balance === null
-              ? labels.prompt
-              : free !== null && free < 0
-                ? labels.shortfall
-                : labels.after}
+          {labels.historyTotal} · {currency}
         </p>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-1 border-t border-white/25 pt-2 text-sm font-bold">
-          <span>{labels.actual}</span>
-          <Dialog
-            open={open}
-            onOpenChange={(v) => {
-              if (!busy) {
-                setOpen(v);
-                setError(false);
-              }
-            }}
-          >
-            <DialogTrigger className="inline-flex min-h-11 items-center gap-2 [overflow-wrap:anywhere]">
-              {balance === null ? (
-                <span className="rounded-xl bg-white px-3 py-2 text-xs font-extrabold text-[#533dd1]">
-                  {title}
-                </span>
-              ) : (
-                <>
-                  <b className="text-lg">{money(balance)}</b>
-                  <Pencil size={15} />
-                </>
-              )}
-            </DialogTrigger>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl">
-              <DialogTitle>
-                {title} · {currency}
-              </DialogTitle>
-              <p className="text-sm">{labels.help}</p>
-              <form
-                className="space-y-3"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (busy) return;
-                  const form = new FormData(e.currentTarget);
-                  const read = (k: string) => toCents(String(form.get(k)));
-                  setBusy(true);
-                  setError(false);
-                  try {
-                    if (
-                      await confirmCash({
-                        list_id: listId,
-                        currency,
-                        today,
-                        daviplata: read("daviplata"),
-                        nequi: read("nequi"),
-                        cash: read("cash"),
-                      })
-                    )
-                      setOpen(false);
-                    else setError(true);
-                  } catch {
-                    setError(true);
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                {[
-                  ["daviplata", "DaviPlata"],
-                  ["nequi", "Nequi"],
-                  ["cash", labels.cash],
-                ].map(([k, n]) => (
-                  <label key={k} className="block text-sm font-semibold">
-                    {n}
-                    <input
-                      name={k}
-                      type="number"
-                      required
-                      min="0"
-                      max="9999999999.99"
-                      step="0.01"
-                      placeholder="0"
-                      inputMode="decimal"
-                      className="mt-1 block w-full rounded-xl border p-3 text-base"
-                    />
-                  </label>
-                ))}
-                {error && <p role="alert">{labels.failed}</p>}
-                <button
-                  disabled={busy}
-                  className="w-full rounded-xl bg-primary p-3 font-bold text-primary-foreground"
-                >
-                  {busy ? "…" : labels.confirm}
-                </button>
-              </form>
-            </DialogContent>
-          </Dialog>
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/25 py-3 text-sm">
+          <div>
+            {labels.income}
+            <b className="block [overflow-wrap:anywhere]">
+              {money(totals.incomeCents)}
+            </b>
+          </div>
+          <div className="border-l border-white/25 pl-3">
+            {labels.expenses}
+            <b className="block [overflow-wrap:anywhere]">
+              {money(totals.spentCents)}
+            </b>
+          </div>
         </div>
-        {checked && (
-          <p className="text-xs text-white/90">
-            {labels.last} · {date(checked, true)}
-          </p>
-        )}
       </section>
       <section>
         <h2 className={header}>
@@ -265,11 +162,10 @@ export function CashView({
         </div>
       </section>
       {payday && (
-        <section>
-          <h2 className={header}>
-            {labels.until}
-            <span className={muted}>{date(payday)}</span>
-          </h2>
+        <details>
+          <summary className="cursor-pointer py-2 text-sm font-bold text-primary">
+            {labels.until} · {date(payday)}
+          </summary>
           <div className="divide-y rounded-2xl border px-3">
             {dues.map((d, i) => (
               <Link href={to("/recurring")} key={i} className={line}>
@@ -292,7 +188,7 @@ export function CashView({
               <span>{money(reserved)}</span>
             </div>
           </div>
-        </section>
+        </details>
       )}
     </div>
   );
