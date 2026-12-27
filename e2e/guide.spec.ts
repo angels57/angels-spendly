@@ -81,7 +81,9 @@ test("guía y tareas de la quincena", async ({ page }) => {
     await page.reload();
     const first = page.getByRole("checkbox").first();
     await expect(page.getByRole("checkbox")).toHaveCount(13);
-    await expect(page.getByText(/123.500/)).toBeVisible();
+    await expect(
+      page.getByText(/123.500/).filter({ visible: true }),
+    ).toBeVisible();
     await first.check();
     await expect(first).toBeEnabled();
     await page.reload();
