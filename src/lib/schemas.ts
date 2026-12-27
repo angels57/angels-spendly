@@ -35,7 +35,7 @@ export const categoryInputSchema = z.object({
   emoji: z.string().trim().refine(isSingleEmoji, "single_emoji"),
   color: z.string().regex(/^#[0-9a-f]{6}$/i),
   kind: z.enum(["expense", "income"]),
-  keywords: z.array(z.string().trim().toLowerCase().min(1).max(30)).max(50),
+  keywords: z.array(z.string().trim().toLowerCase().min(1).max(60)).max(50),
   /** Presupuesto mensual en centavos; null = sin presupuesto. */
   budgetCents: z.int().positive().max(9_999_999_999).nullable(),
 });

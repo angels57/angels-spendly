@@ -443,7 +443,7 @@ export function suggestKeywords(
 export function parseKeywords(text: string): string[] {
   return text
     .split(",")
-    .map((k) => k.trim().toLowerCase().slice(0, 30))
+    .map((k) => k.trim().toLowerCase().slice(0, 60))
     .filter(Boolean);
 }
 

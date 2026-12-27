@@ -608,7 +608,7 @@ export const en = {
       "Optional. You'll see how much you have left each month in Plan.",
     keywords: "Keywords",
     keywordsHint:
-      "If you type one in quick add, this category is picked. Type and press Enter or comma; tap one to remove it.",
+      "Enter a keyword or a rule like “breakfast → central cafe”. Quick add applies the label and category when you type the recipient. Press Enter or comma to save. Tap a rule to remove it.",
     create: "Create category",
     delete: "Delete category",
     deleted: (emoji: string, name: string) => `${emoji} ${name} deleted`,

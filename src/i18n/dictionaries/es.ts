@@ -614,7 +614,7 @@ export const es: Dictionary = {
     budgetHint: "Opcional. Verás cuánto te queda cada mes en Plan.",
     keywords: "Palabras clave",
     keywordsHint:
-      "Si escribes una en el quick add, se elige esta categoría. Escribe y pulsa Enter o coma; toca una para quitarla.",
+      "Escribe una palabra o una regla como «desayuno → café central». Al escribir el destinatario en el registro rápido se añaden el concepto y la categoría. Pulsa Enter o coma para guardar. Toca una regla para quitarla.",
     create: "Crear categoría",
     delete: "Eliminar categoría",
     deleted: (emoji: string, name: string) => `${emoji} ${name} eliminada`,

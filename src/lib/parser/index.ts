@@ -11,6 +11,7 @@ export type ParserCategory = {
 };
 
 export type ParsedExpense = {
+  ruleLabel?: string;
   amountCents: number | null;
   /** Moneda escrita ("usd", "€"…); null = la de la lista ("$", "pesos"). */
   currency: CurrencyCode | null;
@@ -42,6 +43,31 @@ const NOT_AMOUNT_AFTER = new RegExp(
 );
 const NOT_AMOUNT_BEFORE = /\b(?:hace|el|the)\s*$/i;
 
+// Reglas de la lista en formato "concepto → destinatario". Comparamos
+// palabras completas y ocultamos la llave antes de buscar el importe.
+function recipientRule(text: string, categories: ParserCategory[]) {
+  const tokens = [...text.matchAll(/[\p{L}\p{M}0-9]+/gu)];
+  for (const category of categories) {
+    for (const keyword of category.keywords) {
+      const [label, recipient, ...extra] = keyword
+        .split("→")
+        .map((s) => s.trim());
+      if (!label || !recipient || extra.length) continue;
+      const parts = wordsOf(recipient);
+      if (!parts.length) continue;
+      for (let i = 0; i <= tokens.length - parts.length; i++) {
+        if (!parts.every((word, j) => normalize(tokens[i + j][0]) === word))
+          continue;
+        const last = tokens[i + parts.length - 1];
+        return {
+          categoryId: category.id,
+          label: capitalize(label),
+          span: { start: tokens[i].index!, end: last.index! + last[0].length },
+        };
+      }
+    }
+  }
+}
 export function parseExpense(
   input: string,
   categories: ParserCategory[],
@@ -49,18 +75,28 @@ export function parseExpense(
   history?: CategoryHistory,
 ): ParsedExpense {
   const text = input.trim();
-  const amount = findAmount(text);
-  const masked = amount ? mask(text, amount.span) : text;
+  const rule = recipientRule(text, categories);
+  const searchable = rule ? mask(text, rule.span) : text;
+  const amount = findAmount(searchable);
+  const masked = amount ? mask(searchable, amount.span) : searchable;
   const date = findDate(masked, now);
   let rest = date ? mask(masked, date.span) : masked;
   rest = cleanNote(rest);
+  if (rule) {
+    const payee = text.slice(rule.span.start, rule.span.end);
+    const alreadyLabeled = normalize(rest).startsWith(normalize(rule.label));
+    rest = [alreadyLabeled ? null : rule.label, rest, payee]
+      .filter(Boolean)
+      .join(" · ");
+  }
 
   return {
     amountCents: amount?.cents ?? null,
     currency: amount?.currency ?? null,
     date: toISODate(date?.date ?? now),
-    categoryId: findCategory(rest, categories, history),
+    categoryId: rule?.categoryId ?? findCategory(rest, categories, history),
     note: capitalize(rest),
+    ...(rule ? { ruleLabel: rule.label } : {}),
   };
 }
 
@@ -210,7 +246,10 @@ function findCategory(
   // En orden de aparición: la primera palabra reconocida manda.
   for (const word of words) {
     for (const category of categories) {
-      const terms = [category.name, ...category.keywords].map(normalize);
+      const terms = [
+        category.name,
+        ...category.keywords.filter((k) => !k.includes("→")),
+      ].map(normalize);
       if (terms.some((term) => sameWord(word, term))) return category.id;
     }
   }
@@ -239,7 +278,7 @@ export type HistoryEntry = { note: string; categoryId: string };
 
 // Palabras que no dicen nada de la categoría.
 const STOPWORDS = new Set(
-  "a al con de del el en la las lo los mi mis para por un una y the and of for with".split(
+  "nequi daviplata qr a al con de del el en la las lo los mi mis para por un una y the and of for with".split(
     " ",
   ),
 );

@@ -112,13 +112,17 @@ export function QuickAdd({
     const amountCents = parsed.amountCents;
     const entry = entryCurrency;
     const typed = { text, pickedCategoryId, fromVoice };
+    const note =
+      parsed.ruleLabel && categoryId !== parsed.categoryId
+        ? parsed.note.replace(parsed.ruleLabel + " · ", "")
+        : parsed.note;
     const payload = {
       amountCents,
       currency: entry,
       kind: category?.kind ?? "expense",
       date: parsed.date,
       categoryId,
-      note: parsed.note,
+      note,
       source: fromVoice ? "voice" : "text",
     } as const;
     // Si se pierde la respuesta, repetir el mismo borrador conserva su UUID.
@@ -135,7 +139,7 @@ export function QuickAdd({
         currency: entry,
         kind: category?.kind ?? "expense",
         occurredOn: parsed.date,
-        note: parsed.note,
+        note,
         categoryId,
         category: category
           ? {
@@ -209,6 +213,11 @@ export function QuickAdd({
                   }).format(fromISODate(parsed.date))
                 : dayLabel(parsed.date, locale)}
             </span>
+            {parsed.ruleLabel && categoryId === parsed.categoryId && (
+              <span className="font-semibold text-primary">
+                {parsed.ruleLabel}
+              </span>
+            )}
             <label className="relative max-w-full">
               <span className="sr-only">{t.quickAdd.category}</span>
               <select

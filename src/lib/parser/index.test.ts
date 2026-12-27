@@ -272,3 +272,44 @@ it("distingue la prima del salario en el registro rápido", () => {
     "salary",
   );
 });
+
+describe("reglas de destinatario de la lista", () => {
+  const rules = [
+    {
+      id: "food",
+      name: "Comida",
+      keywords: ["desayuno → nequi 4321", "desayuno → ana maría pérez"],
+    },
+  ];
+  it("no interpreta la llave como importe", () => {
+    expect(parseExpense("Nequi …4321 3k", rules, NOW)).toMatchObject({
+      categoryId: "food",
+      amountCents: 300000,
+      note: "Desayuno · Nequi …4321",
+    });
+    expect(parseExpense("Nequi 4321", rules, NOW).amountCents).toBeNull();
+  });
+  it("admite mayúsculas, tildes y fechas", () => {
+    expect(parseExpense("6500 ANA MARIA PEREZ ayer", rules, NOW)).toMatchObject(
+      {
+        categoryId: "food",
+        amountCents: 650000,
+        date: "2026-10-24",
+        ruleLabel: "Desayuno",
+      },
+    );
+  });
+  it("evita coincidencias parciales y otras cuentas", () => {
+    const history = learnCategories([
+      { note: "Desayuno · Nequi 4321", categoryId: "food" },
+    ]);
+    for (const text of [
+      "Nequi 7654 5000",
+      "Nequi 43210 5000",
+      "4321",
+      "Ana María Perezosa 5000",
+    ])
+      expect(parseExpense(text, rules, NOW, history).categoryId).toBeNull();
+    expect(parseExpense("Nequi 4321 5000", [], NOW).ruleLabel).toBeUndefined();
+  });
+});
