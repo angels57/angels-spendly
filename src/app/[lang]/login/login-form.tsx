@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, Loader2, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +68,11 @@ function AuthForm({
   linkError: boolean;
 }) {
   const t = useT();
+  const emailInput = useRef<HTMLInputElement>(null);
+  // El navegador puede rellenar el correo antes de que React conecte los eventos.
+  useEffect(() => {
+    if (emailInput.current?.value) onEmailChange(emailInput.current.value);
+  }, [onEmailChange]);
   const [visible, setVisible] = useState(false);
   const title = {
     password: t.auth.passwordTitle,
@@ -141,7 +146,8 @@ function AuthForm({
           autoComplete="email"
           placeholder={t.auth.emailPlaceholder}
           required
-          value={email}
+          ref={emailInput}
+          defaultValue={email}
           onChange={(event) => onEmailChange(event.target.value)}
           className="h-11"
         />

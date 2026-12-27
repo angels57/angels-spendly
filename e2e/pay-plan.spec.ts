@@ -97,11 +97,25 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     if (error) throw error;
     await page.reload();
     await expect(panel.locator("strong")).toContainText("65.000");
+    await expect(panel).toContainText("Distribución del ingreso");
+    await expect(panel).toContainText("al día");
+    await expect(panel).toContainText("Sin registros previos");
+    await panel.getByText("Simular una compra").click();
+    const purchase = panel.getByLabel(/Importe de la compra/);
+    await purchase.fill("50.000");
+    await expect(panel.getByText(/Te quedarían/)).toContainText("15.000");
+    await purchase.fill("70000");
+    await expect(panel.getByText(/Te excederías/)).toContainText("5.000");
+    await purchase.fill("-25");
+    await expect(purchase).toHaveAttribute("aria-invalid", "true");
+    await panel.getByText("Simular una compra").click();
+    await panel.getByRole("link", { name: "Ahorro", exact: true }).click();
+    await expect(page.locator('input[name="savings"]:visible')).toBeFocused();
+    await page.getByRole("link", { name: "Cancelar" }).click();
+    await expect(panel.locator("strong")).toContainText("65.000");
     await page.goto("/es");
     await expect(
-      page
-        .locator('a[href="/es/plan"]')
-        .filter({ hasText: "Disponible para gustos" }),
+      page.getByRole("link", { name: /Disponible para gustos/ }),
     ).toContainText("65.000");
     await page.goto("/es/plan");
     const pockets = page
@@ -126,6 +140,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await sheet.getByLabel("Monto").fill("200000");
     await clickPocket("Guardar");
     await expect(pockets).toContainText("Meta alcanzada");
+    await pockets.getByText("Ver cálculo").click();
     await expect(pockets).toContainText("123.500");
     await clickPocket("Retirar");
     await sheet.getByLabel("Monto").fill("1300000");
@@ -157,7 +172,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
       occurred_on: past.toISOString().slice(0, 10),
     });
     if (previous.error) throw previous.error;
-    await page.getByRole("link", { name: "Progreso y cierres" }).click();
+    await page.getByRole("link", { name: "Informe quincenal" }).click();
     await expect(
       page.getByRole("heading", { name: "Informe quincenal" }),
     ).toBeVisible();
@@ -250,6 +265,10 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await page.getByRole("button", { name: "Quitar plan" }).click();
     await expect(setup).toBeVisible();
   } finally {
-    for (const id of ids) await admin.deleteUser(id);
+    for (const id of ids) {
+      await local.from("lists").delete().eq("owner_id", id).throwOnError();
+      const { error } = await admin.deleteUser(id);
+      if (error) throw error;
+    }
   }
 });

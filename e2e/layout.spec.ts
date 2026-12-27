@@ -70,6 +70,45 @@ test("shell, footer and touch targets", async ({ page }) => {
     await plan.click();
     await expect(plan).toHaveAttribute("aria-current", "page");
     await expect(page.getByLabel("Nuevo gasto")).toBeHidden();
+
+    const { data: list } = await local
+      .from("lists")
+      .select("id")
+      .eq("owner_id", data.user.id)
+      .single()
+      .throwOnError();
+    await local
+      .from("transactions")
+      .insert({
+        list_id: list.id,
+        created_by: data.user.id,
+        amount: 3200000,
+        currency: "COP",
+        kind: "income",
+        occurred_on: new Date().toLocaleDateString("sv-SE", {
+          timeZone: "America/Bogota",
+        }),
+      })
+      .throwOnError();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/en");
+    const amounts = page.locator("summary:visible strong");
+    await expect(amounts).toHaveText([/COP\s*3,200,000/, /COP\s*3,200,000/]);
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    for (const amount of await amounts.all()) {
+      expect(
+        await amount.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return new Set(
+            Array.from(range.getClientRects(), (r) => Math.round(r.top)),
+          ).size;
+        }),
+      ).toBe(1);
+    }
+    expect(
+      await page.locator("#app-scroll").evaluate((el) => el.scrollWidth),
+    ).toBeLessThanOrEqual(320);
   } finally {
     await local
       .from("lists")

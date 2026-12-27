@@ -21,10 +21,14 @@ type Amount = (typeof amounts)[number];
 type Preview = Awaited<ReturnType<typeof loadPreview>>;
 
 export function PlanEditor({
+  initialField,
+  initialPreview,
   plan,
   listId,
   currency,
 }: {
+  initialField?: Amount;
+  initialPreview: Preview;
   plan: Plan | null;
   listId: string;
   currency: string;
@@ -32,10 +36,12 @@ export function PlanEditor({
   const { pay: t, planDesign: d } = useT();
   const locale = useLocale(),
     to = useLocalHref();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(
+    initialPreview ? (initialField === "wants" ? 2 : 1) : 0,
+  );
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  const [preview, setPreview] = useState<Preview>(null);
+  const [preview, setPreview] = useState<Preview>(initialPreview);
   const [days, setDays] = useState({
     first_day: String(plan?.first_day ?? 15),
     second_day: String(plan?.second_day ?? 31),
@@ -52,8 +58,14 @@ export function PlanEditor({
   const title = useRef<HTMLHeadingElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
+  const requestedField = useRef(initialField);
   useEffect(() => {
-    title.current?.focus();
+    const field = requestedField.current;
+    requestedField.current = undefined;
+    const input =
+      field &&
+      form.current?.querySelector<HTMLInputElement>(`[name="${field}"]`);
+    (input || title.current)?.focus();
   }, [step]);
   const numbers = Object.fromEntries(
     amounts.map((k) => [k, toCents(draft[k])]),

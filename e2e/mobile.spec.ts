@@ -8,6 +8,7 @@ test.use({
   viewport: { width: 390, height: 844 },
   isMobile: true,
   hasTouch: true,
+  actionTimeout: 10000,
   serviceWorkers: "block",
 });
 
@@ -103,12 +104,14 @@ for (const lang of ["es", "en"] as const) {
       await button(t.voice.download).tap();
       await expect(page.getByText(t.voice.downloadFailed)).toBeVisible();
       await capture(page, "download");
+      await expect(button(t.voice.download)).toHaveCount(0);
       await dictate.tap();
       await button(t.voice.download).tap();
       await expect(page.getByText(t.voice.downloaded)).toBeVisible();
       await dictate.tap();
       await expect(page.getByText(t.voice.noMic)).toBeVisible();
       await capture(page, "mic");
+      await page.unrouteAll({ behavior: "wait" });
       await page.getByLabel(t.quickAdd.label).fill("Atlas 2500");
       // El servidor guarda pero se pierde la primera respuesta. El segundo
       // envío lleva exactamente la misma acción e identificador.
@@ -174,7 +177,21 @@ for (const lang of ["es", "en"] as const) {
         .getByRole("button", { name: t.transactionForm.delete })
         .tap();
       await expect(edited).toHaveCount(0);
+      // La animación de salida puede acabar antes de que se confirme el borrado.
+      const incomeCount = async () => {
+        const { count } = await local
+          .from("transactions")
+          .select("id", { head: true, count: "exact" })
+          .eq("created_by", data.user.id)
+          .eq("note", "Luna edit")
+          .eq("kind", "income")
+          .eq("amount", 25)
+          .throwOnError();
+        return count;
+      };
+      await expect.poll(incomeCount).toBe(0);
       await button(t.common.undo).tap();
+      await expect.poll(incomeCount).toBe(1);
       await expect(edited).toContainText(positive);
       await page.goto(`/${lang}`);
       await expect(edited).toContainText(positive);
@@ -187,6 +204,11 @@ for (const lang of ["es", "en"] as const) {
       );
       // El registro se simula, la escritura de preferencias pasa por la app y RLS.
       await page.addInitScript(() => {
+        // WebKit sin instalar la PWA puede omitir estas API por completo.
+        if (!("PushManager" in window))
+          Object.defineProperty(window, "PushManager", { value: class {} });
+        if (!("Notification" in window))
+          Object.defineProperty(window, "Notification", { value: class {} });
         Object.defineProperty(Notification, "permission", { value: "granted" });
         Object.defineProperty(navigator.serviceWorker, "getRegistration", {
           value: async () => ({

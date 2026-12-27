@@ -145,8 +145,8 @@ export async function MonthSummary({
         <details className="group mt-4 border-t border-white/25 pt-3">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
             <span className="sr-only">{t.homeDesign.breakdown}</span>
-            <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] divide-x divide-white/25 [overflow-wrap:anywhere]">
-              <span className="pr-2">
+            <span className="flex min-w-0 flex-1 flex-wrap gap-x-6 gap-y-2 overflow-hidden [overflow-wrap:anywhere]">
+              <span className="min-w-0 flex-auto">
                 <span className="block text-sm text-violet-100">
                   {t.homeDesign.income}
                 </span>
@@ -154,7 +154,7 @@ export async function MonthSummary({
                   {formatMoney(incomeCents, currency, locale)}
                 </strong>
               </span>
-              <span className="pl-3">
+              <span className="relative min-w-0 flex-auto before:absolute before:inset-y-0 before:-left-3 before:border-l before:border-white/25">
                 <span className="block text-sm text-violet-100">
                   {t.homeDesign.balance}
                 </span>

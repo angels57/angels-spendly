@@ -93,22 +93,32 @@ test("gasto mensual por categoría y presupuesto por moneda", async ({
         .throwOnError();
       await page.reload();
       await expect(
-        page.locator("header").getByText(currency, { exact: true }),
+        page.locator("header:visible").getByText(currency, { exact: true }),
       ).toBeVisible();
       if (currency === "USD") await expect(progress).toHaveCount(0);
       else await expect(progress).toHaveAttribute("aria-valuenow", "64");
     }
-    await page.getByText("Comida", { exact: true }).click();
+    await page.getByRole("button", { name: /Comida/ }).click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Eliminar categoría" })
       .click();
-    await expect(
-      page.getByText("Sin categoría", { exact: true }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Deshacer" }).click();
+    const undo = page.getByRole("button", { name: "Deshacer" });
+    await Promise.all([
+      expect(undo).toBeVisible(),
+      expect(
+        page
+          .getByText("Sin categoría", { exact: true })
+          .filter({ visible: true }),
+      ).toBeVisible(),
+    ]);
+    await undo.click();
     await expect(progress).toHaveAttribute("aria-valuenow", "64");
   } finally {
-    for (const id of ids) await admin.deleteUser(id);
+    for (const id of ids) {
+      await local.from("lists").delete().eq("owner_id", id).throwOnError();
+      const { error } = await admin.deleteUser(id);
+      if (error) throw error;
+    }
   }
 });

@@ -1,3 +1,4 @@
+import { PlanOverview } from "./plan-overview";
 import {
   getPayPlan,
   getSummary,
@@ -144,84 +145,20 @@ export async function PayPanel({
   ]);
   return (
     <>
-      <section className="space-y-3 rounded-2xl border bg-card p-4 text-sm shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-1">
+      {result && plan && period ? (
+        <PlanOverview {...{ plan, period, result, options, reason, today }} />
+      ) : (
+        <section className="space-y-3 rounded-2xl border bg-card p-4">
           <h2 className="font-bold">{t.title}</h2>
-          {period && (
-            <span className="text-muted-foreground">
-              {date(period.from)} – {date(period.end)}
-            </span>
-          )}
-        </div>
-        {result && plan && period ? (
-          <>
-            <div>
-              <div className="text-muted-foreground">
-                {result.remaining < 0 ? d.over : t.left}
-              </div>
-              <strong
-                className={
-                  result.remaining < 0
-                    ? "text-2xl text-destructive"
-                    : "text-2xl text-primary"
-                }
-              >
-                {result.remaining < 0 ? "+" : ""}
-                {money(Math.abs(result.remaining))}
-              </strong>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-                <div
-                  className={
-                    result.spent > plan.wants
-                      ? "h-full bg-destructive"
-                      : "h-full bg-primary"
-                  }
-                  style={{
-                    width:
-                      Math.min(
-                        100,
-                        (100 * result.spent) / Math.max(plan.wants, 1),
-                      ) + "%",
-                  }}
-                />
-              </div>
-              <div className="mt-2 flex flex-wrap justify-between gap-1 text-xs">
-                <span>
-                  {t.spent} {money(result.spent)} / {money(plan.wants)}
-                </span>
-                <span>
-                  {t.next} {date(period.to)}
-                </span>
-              </div>
-            </div>
-            {reason && <p>{reason}</p>}
-            <div className="flex justify-between gap-2 border-t pt-2">
-              <span>{d.buffer}</span>
-              <b>{money(result.buffer)}</b>
-            </div>
-            <details>
-              <summary className="min-h-11 cursor-pointer py-3 text-muted-foreground">
-                {t.details}
-              </summary>
-              <p className="my-2">{t.explanation}</p>
-              {result.caps.map((c) => (
-                <div key={c.id} className="flex justify-between gap-2">
-                  <span>{options.find((o) => o.id === c.id)?.name}</span>
-                  <span>{c.left === null ? t.noCap : money(c.left)}</span>
-                </div>
-              ))}
-            </details>
-          </>
-        ) : (
           <p className="text-muted-foreground">{plan ? t.invalid : t.intro}</p>
-        )}
-        <Link
-          href={to("/plan/edit")}
-          className="flex min-h-12 items-center justify-center rounded-xl bg-primary font-semibold text-primary-foreground"
-        >
-          {plan ? t.edit : t.setup}
-        </Link>
-      </section>
+          <Link
+            href={to("/plan/edit")}
+            className="flex min-h-12 items-center justify-center rounded-xl bg-primary font-semibold text-primary-foreground"
+          >
+            {plan ? t.edit : t.setup}
+          </Link>
+        </section>
+      )}
       <CreditPanel listId={listId} currency={currency} today={today} />
       {summary.error || debtPockets.error ? (
         <p role="alert">{pockets.loadError}</p>

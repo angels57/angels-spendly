@@ -25,7 +25,7 @@ export function Pockets({
   items: Pocket[];
   allocation: { planned: number; extra: number; buffer: number } | null;
 }) {
-  const t = useT().pockets,
+  const { pockets: t, planView: v } = useT(),
     locale = useLocale();
   const money = (n: number) => formatMoney(n, currency, locale);
   const status = savingsStatus(
@@ -188,12 +188,20 @@ export function Pockets({
             <span>{t.pending}</span>
             <b>{money(status.pending)}</b>
           </div>
-          <div className="flex flex-wrap justify-between gap-1">
-            <span>{t.free}</span>
-            <b className={status.free < 0 ? "text-destructive" : ""}>
-              {money(status.free)}
-            </b>
-          </div>
+          {allocation.planned > 0 && (
+            <div aria-hidden className="h-2 rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-primary"
+                style={{
+                  width:
+                    Math.min(
+                      100,
+                      Math.max(0, (status.net / allocation.planned) * 100),
+                    ) + "%",
+                }}
+              />
+            </div>
+          )}
           {items.some((p) => p.debt) && (
             <div className="flex flex-wrap justify-between gap-1">
               <span>{t.debt}</span>
@@ -205,7 +213,18 @@ export function Pockets({
               </b>
             </div>
           )}
-          <p className="text-muted-foreground">{t.note}</p>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-primary">
+              {v.calculation}
+            </summary>
+            <div className="flex flex-wrap justify-between gap-1">
+              <span>{t.free}</span>
+              <b className={status.free < 0 ? "text-destructive" : ""}>
+                {money(status.free)}
+              </b>
+            </div>
+            <p className="mt-1 text-muted-foreground">{t.note}</p>
+          </details>
         </div>
       )}
       {items.map((p) => (
@@ -276,7 +295,7 @@ export function Pockets({
           </details>
         </article>
       ))}
-      <p className="text-sm text-muted-foreground">{t.hint}</p>
+      <p className="text-sm text-muted-foreground">{v.virtual}</p>
 
       <Button
         type="button"
