@@ -118,6 +118,10 @@ export function CashView({
       </details>
     );
   }
+  const difference =
+    pay && anchor && anchor.date >= pay.from
+      ? Math.abs(pay.income - pay.expenses - totals.balanceCents)
+      : 0;
   const balances = (
     <section className="home-balances">
       <h2 className={header}>
@@ -134,6 +138,14 @@ export function CashView({
         <i className="ml-2 size-2 rounded-full bg-[#db9894]" />
         {labels.expenses}
       </div>
+      {difference > 0 && (wide || !hidden) && (
+        <details className="mt-3 border-t pt-2 text-sm">
+          <summary className="cursor-pointer py-2 font-semibold">
+            {labels.difference} · {money(difference)}
+          </summary>
+          <p className={muted}>{labels.explanation}</p>
+        </details>
+      )}
     </section>
   );
   const baseNote = (
