@@ -3,6 +3,46 @@
 // plurales serán funciones.
 
 export const en = {
+  report: {
+    trend: "Previous closing reports",
+    estimate: "Reference",
+    title: "Pay period report",
+    link: "Progress and closing reports",
+    close: "Closing report",
+    live: "In progress",
+    previous: "Previous period",
+    next: "Next period",
+    current: "Back to today",
+    through: "Through",
+    spent: "Actual spending",
+    budget: "Budget",
+    actual: "Actual",
+    delta: "Difference",
+    over: "Over budget",
+    remaining: "Unspent",
+    onPlan: "On budget",
+    net: "Net cash flow",
+    cash: "After setting money aside",
+    savings: "Net savings",
+    reserve: "Extra payment reserve",
+    other: "Unallocated",
+    missing: "Uncategorized",
+    reference:
+      "For reference only. No plan covers the entire period. The earliest available plan is used.",
+    detail: "View categories",
+    rule: "Expenses count on the payment date. A monthly installment may exceed one period’s allocation.",
+    excluded: "Excluded entries in other currencies",
+    earlier: "Spending in the previous full period",
+    noPlan: "Set up your plan to compare periods.",
+    fail: "Could not load the report.",
+    plannedCash: "Planned buffer",
+    noData: "No entries recorded this period.",
+    explanation:
+      "Income less spending, net savings and net reserves for extra payments. Withdrawals release money and transfers are not expenses.",
+    status: "Actual minus budget",
+    updated:
+      "Each closing report keeps the budget in effect at the end of the period. Corrections to transactions update actual amounts.",
+  },
   loan: {
     note: "Only confirmed principal reduces the balance. Check automatic payments against your statement.",
     amortized: "Principal repaid",

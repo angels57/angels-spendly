@@ -147,6 +147,46 @@ test("presupuesto quincenal móvil", async ({ page }) => {
       timeZone: "America/Bogota",
     });
     const base = { list_id: data!.id, currency: "COP" };
+    const past = new Date(today + "T12:00:00Z");
+    past.setUTCDate(past.getUTCDate() - 29);
+    const previous = await local.from("transactions").insert({
+      ...base,
+      category_id,
+      created_by: ids[0],
+      amount: 42000,
+      occurred_on: past.toISOString().slice(0, 10),
+    });
+    if (previous.error) throw previous.error;
+    await page.getByRole("link", { name: "Progreso y cierres" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Informe quincenal" }),
+    ).toBeVisible();
+    await expect(
+      page.locator("strong").filter({ hasText: "110.000" }),
+    ).toBeVisible();
+    await expect(page.getByText(/260.000/).first()).toBeVisible();
+    await expect(page.getByText(/150.000/).first()).toBeVisible();
+    await page.screenshot({ path: "/tmp/spendly-report.png" });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const scroll = document.getElementById("app-scroll")!;
+          return [
+            document.documentElement.scrollWidth - window.innerWidth,
+            scroll.scrollWidth - scroll.clientWidth,
+          ];
+        }),
+      )
+      .toEqual([0, 0]);
+    await page.getByRole("link", { name: "Quincena anterior" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Cierre quincenal" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Volver a hoy" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Informe quincenal" }),
+    ).toBeVisible();
+    await page.goto("/es/plan");
     const rule = await local.from("recurring_transactions").insert({
       ...base,
       id: ruleId,

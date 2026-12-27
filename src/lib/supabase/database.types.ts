@@ -76,6 +76,7 @@ export type Database = {
       }
       categories: {
         Row: {
+          report_group: string | null
           color: string
           created_at: string
           emoji: string
@@ -403,6 +404,21 @@ export type Database = {
           },
         ]
       }
+      plan_history: {
+        Row: { list_id: string; currency: string; effective_on: string; snapshot: Json }
+        Insert: { list_id: string; currency: string; effective_on: string; snapshot: Json }
+        Update: { list_id?: string; currency?: string; effective_on?: string; snapshot?: Json }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "plan_history_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "lists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -706,6 +722,10 @@ export type Database = {
           p_start: string
         }
         Returns: string
+      }
+      period_activity: {
+        Args: { p_list: string; p_currency: string; p_from: string; p_to: string }
+        Returns: Json
       }
       assign_credit: {
         Args: { p_list: string; p_currency: string; p_credit: string; p_tx: string; p_paid: number; p_capital: number; p_remove: boolean }

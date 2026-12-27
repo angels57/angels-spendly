@@ -28,7 +28,16 @@ async function PlanContent() {
   ]);
   return (
     <>
-      <h1 className="text-2xl font-bold">{t.planDesign.title}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold">{t.planDesign.title}</h1>
+        <Link
+          href={to("/plan/report")}
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-primary"
+        >
+          {t.report.link}
+          <ChevronRight aria-hidden className="size-4" />
+        </Link>
+      </div>
       <PayPanel
         listId={list.id}
         currency={list.currency}

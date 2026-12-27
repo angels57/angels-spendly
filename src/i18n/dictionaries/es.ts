@@ -1,6 +1,46 @@
 import type { Dictionary } from "./en";
 
 export const es: Dictionary = {
+  report: {
+    trend: "Cierres anteriores",
+    estimate: "Referencia",
+    title: "Informe quincenal",
+    link: "Progreso y cierres",
+    close: "Cierre quincenal",
+    live: "En curso",
+    previous: "Quincena anterior",
+    next: "Quincena siguiente",
+    current: "Volver a hoy",
+    through: "Hasta el",
+    spent: "Gastos reales",
+    budget: "Presupuesto",
+    actual: "Real",
+    delta: "Diferencia",
+    over: "Por encima",
+    remaining: "Sin gastar",
+    onPlan: "Dentro del presupuesto",
+    net: "Flujo neto",
+    cash: "Después de apartar dinero",
+    savings: "Ahorro neto",
+    reserve: "Reserva para abonos",
+    other: "Sin asignar",
+    missing: "Sin categoría",
+    reference:
+      "Comparación orientativa. No hay un plan guardado para toda esta quincena. Se usa el primero disponible.",
+    detail: "Ver categorías",
+    rule: "Los gastos se cuentan el día del pago. Una cuota mensual puede superar lo reservado en una sola quincena.",
+    excluded: "Movimientos en otra moneda excluidos",
+    earlier: "Gastos de la quincena anterior completa",
+    noPlan: "Configura tu plan para comparar las quincenas.",
+    fail: "No se pudo cargar el informe.",
+    plannedCash: "Margen previsto",
+    noData: "Sin movimientos registrados en este período.",
+    explanation:
+      "Ingresos menos gastos, ahorro neto y reserva neta para abonos. Los retiros liberan dinero y las transferencias no son gastos.",
+    status: "Real menos presupuesto",
+    updated:
+      "Cada cierre conserva el presupuesto vigente al terminar la quincena. Si corriges movimientos se actualizan los importes reales.",
+  },
   loan: {
     note: "El saldo descuenta solo capital confirmado. Las cuotas automáticas esperan el desglose del extracto.",
     amortized: "Capital abonado",

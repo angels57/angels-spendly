@@ -1,0 +1,337 @@
+import { connection } from "next/server";
+import { Suspense } from "react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react";
+import { getActiveList, getPayPlan } from "@/lib/data";
+import { getDictionary, getLocale, getLocalHref } from "@/i18n/server";
+import { dateLocale, fromISODate } from "@/lib/dates";
+import { userNow } from "@/lib/today";
+import { toISODate } from "@/lib/parser";
+import { createClient } from "@/lib/supabase/server";
+import { formatMoney } from "@/lib/money";
+import {
+  activitySchema,
+  expenseGroups,
+  periodAt,
+  summarize,
+} from "@/lib/period-report";
+import { Skeleton } from "@/components/ui/skeleton";
+
+type Params = { searchParams: Promise<{ period?: string }> };
+export default function ReportPage({ searchParams }: Params) {
+  return (
+    <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
+      <Report searchParams={searchParams} />
+    </Suspense>
+  );
+}
+async function Report({ searchParams }: Params) {
+  await connection();
+  const [list, now, t, locale, to, params, db] = await Promise.all([
+    getActiveList(),
+    userNow(),
+    getDictionary(),
+    getLocale(),
+    getLocalHref(),
+    searchParams,
+    createClient(),
+  ]);
+  const r = t.report;
+  const offset =
+    typeof params.period === "string" && /^\d{1,3}$/.test(params.period)
+      ? Math.min(240, Number(params.period))
+      : 0;
+  const today = toISODate(now);
+  const [active, history] = await Promise.all([
+    getPayPlan(list.id, list.currency),
+    db
+      .from("plan_history")
+      .select("effective_on,snapshot")
+      .eq("list_id", list.id)
+      .eq("currency", list.currency)
+      .order("effective_on", { ascending: false }),
+  ]);
+  const back = (
+    <Link
+      href={to("/plan")}
+      className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary"
+    >
+      <ArrowLeft size={17} />
+      {t.planDesign.title}
+    </Link>
+  );
+  const error = (
+    <>
+      {back}
+      <p role="alert">{r.fail}</p>
+    </>
+  );
+  if (active.error || history.error) return error;
+  if (!active.data)
+    return (
+      <>
+        {back}
+        <Link className="text-primary" href={to("/plan/edit")}>
+          {r.noPlan}
+        </Link>
+      </>
+    );
+  const period = periodAt(today, offset, active.data, history.data);
+  const planNow = active.data;
+  const previous = Array.from({ length: 3 }, (_, i) =>
+    periodAt(today, offset + i + 1, planNow, history.data),
+  );
+  const fetchActivity = async (range: typeof period) => {
+    const { data, error } = await db.rpc("period_activity", {
+      p_list: list.id,
+      p_currency: list.currency,
+      p_from: range.from,
+      p_to: range.until,
+    });
+    if (error) return null;
+    return activitySchema.safeParse(data).data;
+  };
+  const [activity, ...past] = await Promise.all(
+    [period, ...previous].map(fetchActivity),
+  );
+  if (!activity || past.some((a) => !a)) return error;
+  const trend = past.flatMap((a, i) => {
+    const range = previous[i];
+    if (
+      !a ||
+      !activity.earliest ||
+      activity.earliest > range.end ||
+      offset + i >= 240
+    )
+      return [];
+    const totals = summarize(range.plan, a);
+    return [
+      {
+        range,
+        index: offset + i + 1,
+        spent: totals.spent,
+        budget: totals.budget,
+      },
+    ];
+  });
+  const maxSpent = Math.max(
+    1,
+    ...trend.flatMap((item) => [item.spent, item.budget]),
+  );
+  const { plan } = period;
+  const { actual, groups, spent, budget, cash, plannedCash } = summarize(
+    plan,
+    activity,
+  );
+  const older =
+    !!activity.earliest && activity.earliest < period.from && offset < 240;
+  const date = (iso: string) =>
+    fromISODate(iso).toLocaleDateString(dateLocale(locale), {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  const money = (c: number) => formatMoney(c, list.currency, locale);
+  const signed = (c: number) => (c > 0 ? "+" : "") + money(c);
+  const link = (n: number) => to("/plan/report") + (n ? "?period=" + n : "");
+  const section = "space-y-3 rounded-2xl border bg-card p-4";
+  const nav =
+    "flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-primary";
+  return (
+    <div className="space-y-4 pb-5 text-sm tabular-nums">
+      {back}
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <h1 className="text-2xl font-bold">{offset ? r.close : r.title}</h1>
+        {offset ? (
+          <Link
+            className="inline-flex min-h-11 items-center font-semibold text-primary"
+            href={link(0)}
+          >
+            {r.current}
+          </Link>
+        ) : (
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+            {r.live}
+          </span>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        {older ? (
+          <Link className={nav} aria-label={r.previous} href={link(offset + 1)}>
+            <ChevronLeft />
+          </Link>
+        ) : (
+          <span className="size-11 shrink-0" />
+        )}
+        <div className="text-center font-bold">
+          {date(period.from)} – {date(period.scheduledEnd)}
+          {!offset && (
+            <p className="text-xs font-normal text-muted-foreground">
+              {r.through} {date(today)}
+            </p>
+          )}
+        </div>
+        {offset ? (
+          <Link className={nav} aria-label={r.next} href={link(offset - 1)}>
+            <ChevronRight />
+          </Link>
+        ) : (
+          <span className="size-11 shrink-0" />
+        )}
+      </div>
+      {period.reference && (
+        <p className="rounded-xl bg-muted p-3 text-xs">{r.reference}</p>
+      )}
+      <section className={section}>
+        <h2 className="font-semibold">{r.spent}</h2>
+        <div className="flex flex-wrap items-baseline gap-2">
+          <strong className="text-2xl">{money(spent)}</strong>
+          <span className="text-muted-foreground">/ {money(budget)}</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-primary/10">
+          <div
+            className={
+              spent > budget ? "h-full bg-destructive" : "h-full bg-primary"
+            }
+            style={{
+              width: Math.min(100, (100 * spent) / Math.max(1, budget)) + "%",
+            }}
+          />
+        </div>
+        <p
+          className={
+            spent > budget
+              ? "font-bold text-destructive"
+              : "font-bold text-primary"
+          }
+        >
+          {spent > budget ? r.over : r.remaining} ·{" "}
+          {money(Math.abs(budget - spent))}
+        </p>
+        {!groups.length && !activity.savings && !activity.reserve && (
+          <p>{r.noData}</p>
+        )}
+      </section>
+      <section className={section}>
+        <h2 className="font-bold">{r.status}</h2>
+        {(["income", ...expenseGroups, "savings"] as const).map((k) => {
+          const target = k === "other" ? 0 : plan[k],
+            value = actual[k],
+            delta = value - target;
+          if (k === "other" && !value) return null;
+          const negative =
+            k === "income" || k === "savings" ? delta < 0 : delta > 0;
+          const parts = groups.filter((g) => g.group === k);
+          return (
+            <div key={k} className="space-y-1 border-t pt-3">
+              <div className="flex flex-wrap justify-between gap-1 font-semibold">
+                <h3>
+                  {k === "other"
+                    ? r.other
+                    : k === "savings"
+                      ? r.savings
+                      : t.pay[k]}
+                </h3>
+                <span
+                  className={negative ? "text-destructive" : "text-primary"}
+                >
+                  {signed(delta)}
+                </span>
+              </div>
+              <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+                <span>
+                  {r.actual} · {money(value)}
+                </span>
+                <span>
+                  {r.budget} · {money(target)}
+                </span>
+              </div>
+              {parts.length > 0 && (
+                <details className="text-xs">
+                  <summary className="cursor-pointer py-2 text-primary">
+                    {r.detail}
+                  </summary>
+                  {parts.map((g, i) => (
+                    <div
+                      className="flex flex-wrap justify-between gap-1 py-1"
+                      key={i}
+                    >
+                      <span className="break-all">
+                        {g.name ?? r.missing} ({g.entries})
+                      </span>
+                      <span>{money(g.cents)}</span>
+                    </div>
+                  ))}
+                </details>
+              )}
+            </div>
+          );
+        })}
+        <p className="text-xs text-muted-foreground">{r.rule}</p>
+      </section>
+      <section className={section}>
+        <h2 className="font-bold">{r.net}</h2>
+        {(
+          [
+            [r.reserve, activity.reserve],
+            [r.plannedCash, plannedCash],
+            [r.cash, cash],
+            [r.delta, cash - plannedCash],
+          ] as const
+        ).map(([title, value]) => (
+          <div className="flex flex-wrap justify-between gap-1" key={title}>
+            <span>{title}</span>
+            <b>{money(value)}</b>
+          </div>
+        ))}
+        <p className="text-xs text-muted-foreground">{r.explanation}</p>
+      </section>
+      {trend.length > 0 && (
+        <section className={section}>
+          <h2 className="font-bold">{r.trend}</h2>
+          <p className="text-xs text-muted-foreground">
+            {r.spent} / {r.budget}
+          </p>
+          {trend.map((item) => (
+            <Link
+              key={item.index}
+              className="block space-y-2 py-1"
+              href={link(item.index)}
+            >
+              <div className="flex items-center justify-between gap-1 font-semibold">
+                <span>
+                  {date(item.range.from)} – {date(item.range.end)}
+                </span>
+                <ChevronRight size={16} />
+              </div>
+              <div className="relative h-2 rounded-full bg-muted">
+                <div
+                  className={
+                    item.spent > item.budget
+                      ? "h-full rounded-full bg-destructive"
+                      : "h-full rounded-full bg-primary"
+                  }
+                  style={{ width: (100 * item.spent) / maxSpent + "%" }}
+                />
+                <span
+                  className="absolute -top-1 h-4 w-0.5 bg-foreground"
+                  style={{ left: (100 * item.budget) / maxSpent + "%" }}
+                />
+              </div>
+              <div className="text-xs">
+                {money(item.spent)} / {money(item.budget)}
+                {item.range.reference ? " · " + r.estimate : ""}
+              </div>
+            </Link>
+          ))}
+        </section>
+      )}
+      {activity.foreignCount > 0 && (
+        <p>
+          {r.excluded} · {activity.foreignCount}
+        </p>
+      )}
+      <p className="text-xs text-muted-foreground">{r.updated}</p>
+    </div>
+  );
+}
