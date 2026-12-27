@@ -1,4 +1,3 @@
-import { HomeTasks } from "@/components/home-tasks";
 import { PayPanel } from "@/components/pay-panel";
 import { cashLabels } from "@/i18n/cash";
 import { Suspense } from "react";
@@ -131,11 +130,7 @@ async function Dashboard({
           </div>{" "}
         </Suspense>
       )}
-      {isCurrent && (
-        <Suspense fallback={null}>
-          <HomeTasks />
-        </Suspense>
-      )}
+
       {closing && (
         <MonthClosing
           month={lastMonth}

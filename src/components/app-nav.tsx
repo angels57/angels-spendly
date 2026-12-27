@@ -5,8 +5,16 @@ import Image from "next/image";
 import { responsive } from "@/i18n/responsive";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "./ui/dialog";
 import { useLayoutEffect } from "react";
 import {
+  Ellipsis,
   House,
   ArrowLeftRight,
   ChartPie,
@@ -45,10 +53,47 @@ export function AppNav() {
         <span>Spendly</span>
       </div>
       {LINKS.map(({ href, label, icon: Icon }) => {
+        if (!wide && label === "categories")
+          return (
+            <Dialog key={href}>
+              <DialogTrigger
+                className="more-trigger"
+                data-current={[
+                  "/categories",
+                  "/recurring",
+                  "/settings",
+                  "/plan/report",
+                ].includes(path)}
+              >
+                <Ellipsis size={22} />
+                {r.more}
+              </DialogTrigger>
+              <DialogContent>
+                <DialogTitle>{r.more}</DialogTitle>
+                {(
+                  [
+                    ["/categories", t.nav.categories, Shapes],
+                    ["/recurring", r.recurring, Repeat2],
+                    ["/plan/report", r.reports, ChartNoAxesCombined],
+                    ["/settings", t.common.settings, Settings],
+                  ] as const
+                ).map(([url, name, Symbol]) => (
+                  <DialogClose
+                    key={url}
+                    render={<Link href={localHref(url)} />}
+                    nativeButton={false}
+                    className="flex min-h-11 items-center gap-3 font-bold"
+                  >
+                    <Symbol size={20} className="text-primary" />
+                    {name}
+                  </DialogClose>
+                ))}
+              </DialogContent>
+            </Dialog>
+          );
         const active =
           path === href ||
-          (!wide && path === "/recurring" && href === "/transactions") ||
-          (path.startsWith(href + "/") && !(wide && path === "/plan/report"));
+          (path.startsWith(href + "/") && path !== "/plan/report");
         return (
           <Link
             key={href}

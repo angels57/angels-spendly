@@ -153,7 +153,24 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
     if (check.error) throw check.error;
     await page.reload();
     await expect(hero).toContainText("45.470");
-    await expect(hero).toContainText("55.470");
+    await page.getByText("Detalle del saldo", { exact: true }).click();
+    await expect(page.locator(".balance-more:visible")).toContainText("55.470");
+    await page.getByRole("button", { name: "Ocultar saldo" }).click();
+    await expect(hero).not.toContainText("45.470");
+    await page.getByRole("button", { name: "Mostrar saldo" }).click();
+    await expect(hero).toContainText("45.470");
+    await page.locator(".mobile-pay summary:visible").click();
+    await expect(page.locator(".mobile-pay:visible")).toContainText(
+      "Bicicleta",
+    );
+    await expect(page.locator(".mobile-action:visible")).toContainText(
+      "Revisar",
+    );
+    await page.getByRole("button", { name: "Más", exact: true }).click();
+    await page.getByRole("button", { name: "Categorías", exact: true }).click();
+    await expect(page).toHaveURL(/categories$/);
+    await page.goto("/es");
+    await expect(hero).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: "/private/tmp/spendly-check-home.png" });
 
@@ -193,9 +210,9 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
           await expect(
             page.locator(".home-feed .quick-dock:visible"),
           ).toHaveCount(width > 700 ? 1 : 0);
-          await expect(page.locator(".spendly-nav a:visible")).toHaveCount(
-            width > 700 ? 9 : 4,
-          );
+          await expect(
+            page.locator(".spendly-nav a:visible,.more-trigger:visible"),
+          ).toHaveCount(width > 700 ? 9 : 4);
           await page.screenshot({
             path: test.info().outputPath("inicio-" + width + ".png"),
           });

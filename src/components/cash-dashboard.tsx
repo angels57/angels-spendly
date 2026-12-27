@@ -1,3 +1,5 @@
+import { HomeTasks } from "./home-tasks";
+import { Suspense } from "react";
 import { homeSummary } from "@/lib/home-summary";
 import { cashLabels } from "@/i18n/cash";
 import { getSummary, getPayPlan, getCurrentUser } from "@/lib/data";
@@ -59,17 +61,30 @@ export async function CashDashboard({
     ? anchor.daviplata + anchor.nequi + anchor.cash - anchor.baseline
     : 0;
   totals.balanceCents += opening;
+  const savings = valid && p ? Math.max(0, valid.savings - p.savings) : 0;
   return (
-    <CashView
-      currency={list.currency}
-      today={today}
-      totals={totals}
-      anchor={anchor ? { date: anchor.confirmed_on, opening } : undefined}
-      month={summary(m, start)}
-      pay={p && period ? summary(p, period.from) : null}
-      payday={period?.to}
-      dues={dues?.data ?? []}
-      savings={valid && p ? Math.max(0, valid.savings - p.savings) : 0}
-    />
+    <>
+      <CashView
+        budget={
+          valid
+            ? valid.needs + valid.wants + valid.obligations + valid.extra
+            : 0
+        }
+        currency={list.currency}
+        today={today}
+        totals={totals}
+        anchor={anchor ? { date: anchor.confirmed_on, opening } : undefined}
+        month={summary(m, start)}
+        pay={p && period ? summary(p, period.from) : null}
+        payday={period?.to}
+        dues={dues?.data ?? []}
+        savings={savings}
+      />
+      {period && (
+        <Suspense fallback={null}>
+          <HomeTasks dues={dues?.data ?? []} savings={savings} />
+        </Suspense>
+      )}
+    </>
   );
 }

@@ -3,13 +3,22 @@ import { useWide } from "./quick-dock";
 import { responsive } from "@/i18n/responsive";
 import { cashLabels } from "@/i18n/cash";
 import Link from "next/link";
-import { Wallet, CalendarDays, CreditCard, PiggyBank } from "lucide-react";
+import { useState } from "react";
+import {
+  Eye,
+  EyeOff,
+  Wallet,
+  CalendarDays,
+  CreditCard,
+  PiggyBank,
+} from "lucide-react";
 import { useLocale, useLocalHref } from "@/i18n/provider";
 import { formatMoney } from "@/lib/money";
 import { fromISODate, dateLocale } from "@/lib/dates";
 
 type Summary = { income: number; expenses: number; from: string };
 type Props = {
+  budget: number;
   anchor?: { date: string; opening: number };
   currency: string;
   today: string;
@@ -21,6 +30,7 @@ type Props = {
   savings: number;
 };
 export function CashView({
+  budget,
   anchor,
   currency,
   today,
@@ -35,7 +45,12 @@ export function CashView({
   const locale = useLocale(),
     labels = cashLabels[locale],
     to = useLocalHref();
+  const [hidden, setHidden] = useState(false);
+  const r = responsive[locale];
+  const percent =
+    pay && budget ? Math.round((100 * pay.expenses) / budget) : null;
   const money = (n: number) => formatMoney(n, currency, locale);
+  const balanceMoney = (n: number) => (!wide && hidden ? "••••••" : money(n));
   const date = (s: string, year = false) =>
     fromISODate(s).toLocaleDateString(dateLocale(locale), {
       day: "numeric",
@@ -103,6 +118,37 @@ export function CashView({
       </details>
     );
   }
+  const balances = (
+    <section className="home-balances">
+      <h2 className={header}>
+        {labels.balances}
+        <span className={muted}>{date(today, true)}</span>
+      </h2>
+      <div className="grid grid-cols-2 items-start gap-2.5">
+        {card(labels.monthly, month)}
+        {card(labels.period, pay)}
+      </div>
+      <div className={"mt-2 flex items-center gap-1.5 " + muted}>
+        <i className="size-2 rounded-full bg-[#7356df]" />
+        {labels.income}
+        <i className="ml-2 size-2 rounded-full bg-[#db9894]" />
+        {labels.expenses}
+      </div>
+    </section>
+  );
+  const baseNote = (
+    <p className="text-[13px]">
+      {anchor ? (
+        <>
+          {labels.opening} {date(anchor.date, true)} · {money(anchor.opening)}
+        </>
+      ) : (
+        <>
+          {labels.historyTotal} · {currency}
+        </>
+      )}
+    </p>
+  );
   return (
     <div className="home-summary">
       <section className="home-hero relative overflow-hidden rounded-3xl bg-linear-to-br from-[#533dd1] to-[#6248d9] px-5 pt-5 pb-3 text-white">
@@ -125,61 +171,130 @@ export function CashView({
         <h2 className="flex items-center gap-2 text-sm font-bold">
           <Wallet size={18} />
           {labels.actual}
+          {!wide && (
+            <button
+              type="button"
+              aria-label={hidden ? r.show : r.hide}
+              className="absolute top-1 right-2 grid size-11 place-items-center"
+              onClick={() => setHidden(!hidden)}
+            >
+              {hidden ? <EyeOff size={19} /> : <Eye size={19} />}
+            </button>
+          )}
         </h2>
         <strong
           className="my-1 block text-[clamp(1.6rem,8vw,2.25rem)] leading-tight tracking-tight [overflow-wrap:anywhere]"
           aria-live="polite"
         >
-          {money(totals.balanceCents)}
+          {balanceMoney(totals.balanceCents)}
         </strong>
-        <p className="text-[13px]">
-          {anchor ? (
-            <>
-              {labels.opening} {date(anchor.date, true)} ·{" "}
-              {money(anchor.opening)}
-            </>
-          ) : (
-            <>
-              {labels.historyTotal} · {currency}
-            </>
-          )}
-        </p>
+        {(wide || (!pay && !hidden)) && baseNote}
         <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/25 py-3 text-sm">
           <div>
             {labels.income}
             <b className="block [overflow-wrap:anywhere]">
-              {money(totals.incomeCents)}
+              {balanceMoney(totals.incomeCents)}
             </b>
           </div>
           <div className="border-l border-white/25 pl-3">
             {labels.expenses}
             <b className="block [overflow-wrap:anywhere]">
-              {money(totals.spentCents)}
+              {balanceMoney(totals.spentCents)}
             </b>
           </div>
         </div>
       </section>
-      <section className="home-balances">
-        <h2 className={header}>
-          {labels.balances}
-          <span className={muted}>{date(today, true)}</span>
-        </h2>
-        <div className="grid grid-cols-2 items-start gap-2.5">
-          {card(labels.monthly, month)}
-          {card(labels.period, pay)}
-        </div>
-        <div className={"mt-2 flex items-center gap-1.5 " + muted}>
-          <i className="size-2 rounded-full bg-[#7356df]" />
-          {labels.income}
-          <i className="ml-2 size-2 rounded-full bg-[#db9894]" />
-          {labels.expenses}
-        </div>
-      </section>
-      {payday && (
+      {wide || !pay || !payday ? (
+        balances
+      ) : (
+        <>
+          <section className="mobile-period">
+            <h2 className={header}>
+              {r.period}
+              <span className={muted}>
+                {date(pay.from)} – {date(payday)}
+              </span>
+            </h2>
+            <details>
+              <summary className="cursor-pointer list-none text-sm font-semibold">
+                <span className="flex justify-between">
+                  {r.used}
+                  <b
+                    className={
+                      percent !== null && percent > 100
+                        ? "text-destructive"
+                        : "text-primary"
+                    }
+                  >
+                    {percent === null ? "—" : percent + " %"}
+                  </b>
+                </span>
+                <span className="mt-2 block h-2 overflow-hidden rounded-full bg-primary/10">
+                  <span
+                    className="block h-full rounded-full bg-primary"
+                    style={{ width: Math.min(100, percent ?? 0) + "%" }}
+                  />
+                </span>
+              </summary>
+              <div className="space-y-2 pt-3 text-sm">
+                <p>
+                  {r.spent} · {money(pay.expenses)}
+                </p>
+                <p>
+                  {r.planned} · {money(budget)}
+                </p>
+                <Link href={to("/plan")} className="font-bold text-primary">
+                  {r.plan} ›
+                </Link>
+              </div>
+            </details>
+          </section>
+          <details className="home-dues mobile-pay">
+            <summary>
+              <CalendarDays size={17} className="text-primary" />
+              {r.payments}
+              <b className="ml-auto">{money(reserved - savings)}</b>
+            </summary>
+            {dues.length ? (
+              dues.map((d, i) => (
+                <Link key={i} className={line} href={to("/recurring")}>
+                  <span>
+                    {d.label} · {date(d.day)}
+                  </span>
+                  <b className="ml-auto">{money(d.cents)}</b>
+                </Link>
+              ))
+            ) : (
+              <p className={line}>{r.none}</p>
+            )}
+          </details>
+          <details className="home-dues mobile-save">
+            <summary>
+              <PiggyBank size={17} className="text-primary" />
+              {r.save}
+              <b className="ml-auto">{money(savings)}</b>
+            </summary>
+            <Link href={to("/plan#goals")} className={line}>
+              {labels.savings} · {r.goals} ›
+            </Link>
+          </details>
+          <details className="balance-more">
+            <summary className="py-3 text-sm font-bold text-primary">
+              {r.detail}
+            </summary>
+            {!hidden && (
+              <>
+                {baseNote}
+                {balances}
+              </>
+            )}
+          </details>
+        </>
+      )}
+      {wide && payday && (
         <details className="home-dues" open={wide}>
           <summary className="cursor-pointer py-2 text-sm font-bold text-primary">
-            {!wide && <CalendarDays size={17} className="text-primary" />}
-            {wide ? labels.until : responsive[locale].upcoming}
+            {labels.until}
             <span className="ml-auto text-xs text-muted-foreground">
               {date(payday)}
             </span>

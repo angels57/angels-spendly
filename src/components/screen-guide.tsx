@@ -39,7 +39,7 @@ export function ScreenGuide() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-xl px-1 text-xs font-bold text-primary hover:bg-muted">
         <CircleHelp size={17} />
-        {t.help}
+        <span className="guide-name">{t.help}</span>
       </DialogTrigger>
       <DialogContent
         showCloseButton={false}

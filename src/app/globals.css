@@ -670,3 +670,116 @@ body:has(.spendly-shell) {
   background: var(--primary);
   border-radius: 1rem;
 }
+.mobile-action {
+  display: none;
+}
+@media (max-width: 700px) {
+  .shell-header .guide-name {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .shell-header button:has(.guide-name) {
+    width: 40px;
+  }
+  .wide-tasks {
+    display: none;
+  }
+  .home-hero {
+    padding: 14px 20px 3px;
+    line-height: 1.25;
+  }
+  .home-hero strong {
+    font-size: clamp(1.8rem, 9vw, 2.25rem);
+    font-weight: 900;
+  }
+  .home-hero b {
+    font-size: clamp(0.9rem, 4.4vw, 1.1rem);
+    font-weight: 850;
+  }
+  .home-hero > div {
+    margin-top: 12px;
+    padding-block: 9px;
+  }
+  .mobile-period {
+    line-height: 1.3;
+  }
+  .mobile-period h2 {
+    margin-bottom: 10px;
+    font-weight: 900;
+  }
+  .home-dues.mobile-pay {
+    margin-top: -10px;
+  }
+  .home-dues.mobile-save {
+    margin-top: -16px;
+  }
+  .mobile-pay summary,
+  .mobile-save summary {
+    min-height: 45px;
+    cursor: pointer;
+    font-weight: 800;
+  }
+  .mobile-pay summary b,
+  .mobile-save summary b {
+    font-size: clamp(0.86rem, 3.9vw, 1rem);
+    overflow-wrap: anywhere;
+  }
+  .mobile-save summary {
+    border: none;
+  }
+  .home-tasks.mobile-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: none;
+    padding: 13px 12px;
+    border-radius: 17px;
+    background: color-mix(in srgb, var(--primary) 8%, var(--background));
+    margin-top: -8px;
+  }
+  .mobile-action > span {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    width: 37px;
+    height: 37px;
+    flex: none;
+  }
+  .mobile-action svg,
+  .mobile-action small {
+    color: var(--primary);
+    flex: none;
+  }
+  .mobile-action > svg {
+    margin-left: auto;
+  }
+  .mobile-action small {
+    font-size: 12px;
+    font-weight: 750;
+  }
+  .mobile-action b {
+    display: block;
+    font-weight: 850;
+    overflow-wrap: anywhere;
+  }
+  .balance-more {
+    order: 4;
+  }
+  .more-trigger {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--muted-foreground);
+  }
+  .more-trigger[data-current="true"] {
+    color: var(--primary);
+  }
+}
