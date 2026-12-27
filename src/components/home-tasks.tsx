@@ -70,7 +70,7 @@ export async function HomeTasks({
     : action.type === "due"
       ? "/recurring"
       : action.type === "save"
-        ? "/plan#goals"
+        ? "/plan/savings"
         : action.type === "report"
           ? "/plan/report"
           : "/plan/tasks";

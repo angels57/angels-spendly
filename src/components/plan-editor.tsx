@@ -1,5 +1,6 @@
 "use client";
-import { useState, useRef, useTransition, useEffect } from "react";
+import { planNav } from "@/i18n/plan-nav";
+import { useCallback, useState, useRef, useTransition, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check } from "lucide-react";
 import { savePlan } from "@/app/[lang]/(app)/pay-plan";
@@ -36,6 +37,7 @@ export function PlanEditor({
   const { pay: t, planDesign: d } = useT();
   const locale = useLocale(),
     to = useLocalHref();
+  const n = planNav[locale];
   const [step, setStep] = useState(
     initialPreview ? (initialField === "wants" ? 2 : 1) : 0,
   );
@@ -82,6 +84,32 @@ export function PlanEditor({
     list_id: listId,
   };
   const left = margin(value);
+  const [refreshing, refresh] = useTransition();
+  const refreshCategories = useCallback(
+    () =>
+      refresh(async () => {
+        try {
+          const updated = await loadPreview(
+            listId,
+            currency,
+            Number(days.first_day),
+            Number(days.second_day),
+          );
+          if (updated) {
+            setPreview(updated);
+            setError("");
+          } else setError(d.changed);
+        } catch {
+          setError(t.loadError);
+        }
+      }),
+    [days, currency, listId, d.changed, t.loadError],
+  );
+  useEffect(() => {
+    if (step !== 2 || preview?.options.length || pending || refreshing) return;
+    window.addEventListener("focus", refreshCategories);
+    return () => window.removeEventListener("focus", refreshCategories);
+  }, [step, preview, pending, refreshing, refreshCategories]);
   const result =
     preview && selected.length
       ? available(value, preview.options, preview.rows, preview.month)
@@ -116,7 +144,7 @@ export function PlanEditor({
           return fail(t.invalid);
         }
         if (saved) {
-          window.location.replace(to("/plan"));
+          window.location.replace(to(input ? "/plan/budget" : "/plan"));
           return;
         }
       } catch {}
@@ -202,9 +230,12 @@ export function PlanEditor({
           variant="ghost"
           aria-label={d.back}
           className="size-11 justify-self-start"
-          disabled={pending}
+          disabled={pending || refreshing}
           onClick={() => {
-            if (!step) return window.location.replace(to("/plan"));
+            if (!step)
+              return window.location.replace(
+                to(plan ? "/plan/budget" : "/plan"),
+              );
             setError("");
             setStep(step - 1);
           }}
@@ -213,10 +244,13 @@ export function PlanEditor({
         </Button>
         <b>{t.title}</b>
         <a
-          href={to("/plan")}
+          aria-disabled={pending || refreshing}
+          style={{ opacity: pending ? 0.5 : 1 }}
+          href={to(plan ? "/plan/budget" : "/plan")}
           onClick={(e) => {
             e.preventDefault();
-            if (!pending) window.location.replace(to("/plan"));
+            if (!pending)
+              window.location.replace(to(plan ? "/plan/budget" : "/plan"));
           }}
           className="flex min-h-11 items-center justify-self-end text-sm text-muted-foreground"
         >
@@ -248,7 +282,7 @@ export function PlanEditor({
         </h1>
         {step === 2 && <p className="text-muted-foreground">{d.hint}</p>}
       </div>
-      <fieldset disabled={pending} className="min-w-0 space-y-4">
+      <fieldset disabled={pending || refreshing} className="min-w-0 space-y-4">
         {step === 0 && (
           <>
             <div className="grid grid-cols-2 gap-3">
@@ -279,6 +313,23 @@ export function PlanEditor({
             {field("savings", t.savings)}
             {field("extra", d.extra)}
             <p className="text-sm text-muted-foreground">{d.extraHint}</p>
+            <div
+              aria-live="polite"
+              className="space-y-1 rounded-2xl bg-muted p-3 text-sm"
+            >
+              <div className="plan-between">
+                {n.forecast}
+                <b>{money(numbers.income)}</b>
+              </div>
+              <div className="plan-between">
+                {n.allocated}
+                <b>{money(numbers.income - left - numbers.wants)}</b>
+              </div>
+              <div className="plan-between">
+                {left + numbers.wants < 0 ? n.excess : n.free}
+                <b>{money(Math.abs(left + numbers.wants))}</b>
+              </div>
+            </div>
           </>
         )}
         {step === 2 && preview && (
@@ -299,6 +350,13 @@ export function PlanEditor({
                   {t.empty}
                 </Link>
               )}
+              <button
+                type="button"
+                className="min-h-11 text-sm font-bold text-primary"
+                onClick={refreshCategories}
+              >
+                {refreshing ? n.loading : n.refresh}
+              </button>
               <div className="flex flex-wrap gap-2">
                 {preview.options.map((o) => (
                   <label
@@ -381,10 +439,16 @@ export function PlanEditor({
       <div className="mt-auto space-y-2">
         <Button
           type="submit"
-          disabled={pending}
+          disabled={pending || refreshing}
           className="h-14 w-full rounded-2xl text-base font-bold"
         >
-          {step === 2 ? (
+          {pending ? (
+            step === 0 ? (
+              n.loading
+            ) : (
+              n.saving
+            )
+          ) : step === 2 ? (
             <>
               <Check />
               {t.save}
@@ -398,7 +462,7 @@ export function PlanEditor({
             type="button"
             variant="ghost"
             className="w-full text-destructive"
-            disabled={pending}
+            disabled={pending || refreshing}
             onClick={() => {
               if (window.confirm(t.confirm)) persist(null);
             }}

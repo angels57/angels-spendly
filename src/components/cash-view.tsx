@@ -255,7 +255,10 @@ export function CashView({
                 <p>
                   {r.planned} · {money(budget)}
                 </p>
-                <Link href={to("/plan")} className="font-bold text-primary">
+                <Link
+                  href={to("/plan/budget")}
+                  className="font-bold text-primary"
+                >
                   {r.plan} ›
                 </Link>
               </div>
@@ -286,7 +289,7 @@ export function CashView({
               {r.save}
               <b className="ml-auto">{money(savings)}</b>
             </summary>
-            <Link href={to("/plan#goals")} className={line}>
+            <Link href={to("/plan/savings")} className={line}>
               {labels.savings} · {r.goals} ›
             </Link>
           </details>
@@ -321,7 +324,7 @@ export function CashView({
                 <b className="ml-auto shrink-0">{money(d.cents)}</b>
               </Link>
             ))}
-            <Link href={to("/plan")} className={line}>
+            <Link href={to("/plan/savings")} className={line}>
               <PiggyBank size={17} className="text-primary" />
               {labels.savings}
               <b className="ml-auto">{money(savings)}</b>

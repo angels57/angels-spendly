@@ -1,3 +1,4 @@
+import { planNav } from "@/i18n/plan-nav";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -94,7 +95,8 @@ async function Report({ searchParams }: Params) {
   const [activity, ...past] = await Promise.all(
     [period, ...previous].map(fetchActivity),
   );
-  if (!activity || past.some((a) => !a)) return error;
+  if (!activity) return error;
+  const n = planNav[locale];
   const trend = past.flatMap((a, i) => {
     const range = previous[i];
     if (
@@ -235,7 +237,17 @@ async function Report({ searchParams }: Params) {
                 <span
                   className={negative ? "text-destructive" : "text-primary"}
                 >
-                  {signed(delta)}
+                  {delta < 0
+                    ? (k === "income"
+                        ? n.income
+                        : k === "savings"
+                          ? n.missing
+                          : n.under) +
+                      " · " +
+                      money(-delta)
+                    : delta > 0 && k !== "income" && k !== "savings"
+                      ? n.over + " · " + money(delta)
+                      : signed(delta)}
                 </span>
               </div>
               <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
@@ -286,6 +298,14 @@ async function Report({ searchParams }: Params) {
         ))}
         <p className="text-xs text-muted-foreground">{r.explanation}</p>
       </section>
+      {past.some((a) => !a) && (
+        <p role="alert">
+          {n.partial}{" "}
+          <a className="font-bold text-primary" href={link(offset)}>
+            {n.retry}
+          </a>
+        </p>
+      )}
       {trend.length > 0 && (
         <section className={section}>
           <h2 className="font-bold">{r.trend}</h2>

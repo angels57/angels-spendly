@@ -1,4 +1,6 @@
 "use client";
+import { planNav } from "@/i18n/plan-nav";
+import { Bike, Landmark, Wallet, FileCheck2, ChevronRight } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useT, useLocale } from "@/i18n/provider";
 import { allocate } from "@/app/[lang]/(app)/credit";
@@ -32,109 +34,240 @@ export function CreditTracker({
       payments.filter((p) => p.credit === loan.name),
     ),
   }));
+  const n = planNav[locale];
+  const active = results.filter((r) => r.remaining > 0);
+  function openDetail(id: string) {
+    const target = document.getElementById(id) as HTMLDetailsElement | null;
+    if (!target) return;
+    const parent = target.parentElement?.closest("details");
+    if (parent) parent.open = true;
+    target.open = true;
+    target.scrollIntoView({ block: "center" });
+    target.querySelector("summary")?.focus({ preventScroll: true });
+  }
   return (
-    <section className="space-y-3 border-t px-1 pt-5 text-sm">
-      <h2 className="flex flex-wrap justify-between gap-2 text-lg font-extrabold">
-        <span>{t.pay.credits}</span>
-        <span>{money(results.reduce((s, r) => s + r.remaining, 0))}</span>
-      </h2>
-      <p className="text-sm text-muted-foreground">{l.note}</p>
+    <section className="space-y-4 text-sm">
+      <div className="plan-purple">
+        <div className="plan-line">
+          <Wallet size={18} />
+          {n.total}
+        </div>
+        <strong>{money(active.reduce((s, r) => s + r.remaining, 0))}</strong>
+        <div className="plan-dates">
+          {n.active} · {active.length}
+          <b>
+            {money(active.reduce((s, r) => s + toCents(r.loan.installment), 0))}{" "}
+            {n.monthly}
+          </b>
+        </div>
+      </div>
+      {results.flatMap((r) =>
+        r.rows
+          .filter((p) => p.capital === null)
+          .map((p) => (
+            <button
+              className="plan-call"
+              key={p.tx}
+              onClick={() => openDetail("pay-" + p.tx)}
+            >
+              <FileCheck2 />
+              <span>
+                <small>
+                  {r.loan.name} · {money(toCents(p.paid))} · {date(p.day)}
+                </small>
+                <b>{l.review}</b>
+              </span>
+              <ChevronRight className="ml-auto" />
+            </button>
+          )),
+      )}
+      <div className="plan-between">
+        <h2>{n.myCredits}</h2>
+        {active.length > 0 && (
+          <details className="loan-picker">
+            <summary className="cursor-pointer py-3 font-bold text-primary">
+              {l.link}
+            </summary>
+            {active.map(({ loan }) => (
+              <button
+                className="block min-h-11 w-full text-left font-semibold"
+                key={encodeURIComponent(loan.name)}
+                onClick={(e) => {
+                  e.currentTarget.closest("details")?.removeAttribute("open");
+                  openDetail("link-" + encodeURIComponent(loan.name));
+                }}
+              >
+                {loan.name} ›
+              </button>
+            ))}
+          </details>
+        )}
+      </div>
       {results.map(({ loan, remaining, pending, charges, rows }) => {
         const initial = toCents(loan.principal);
         const choices = payments
           .filter((p) => !p.credit && p.day >= loan.tracking_from)
           .reverse();
         return (
-          <article key={loan.name} className="space-y-2 border-t pt-3">
-            <div className="flex flex-wrap justify-between gap-1">
-              <h3 className="font-semibold">{loan.name}</h3>
-              <strong>{money(remaining)}</strong>
-            </div>
-            <progress
-              className="block h-2 w-full accent-primary"
-              aria-label={loan.name}
-              max={initial || 1}
-              value={Math.min(initial, initial - remaining)}
-            />
-            <div className="flex flex-wrap justify-between gap-1 text-sm text-muted-foreground">
-              <span>
-                {l.amortized} {money(initial - remaining)} / {money(initial)}
-              </span>
-              <span>
-                {l.costs} {money(charges)}
-              </span>
-            </div>
-            <div className="flex flex-wrap justify-between gap-1">
-              <span>
-                {money(toCents(loan.installment))} {t.pay.monthly}
-              </span>
-              {loan.next && (
-                <span>
-                  {l.next} {date(loan.next)}
+          <article key={loan.name} className="plan-box space-y-2">
+            <details className="loan-detail">
+              <summary className="cursor-pointer list-none">
+                <span className="plan-line">
+                  <i>
+                    {/bici|bike/i.test(loan.name) ? (
+                      <Bike size={20} />
+                    ) : (
+                      <Landmark size={20} />
+                    )}
+                  </i>
+                  <span
+                    role="heading"
+                    aria-level={3}
+                    className="text-base font-extrabold"
+                  >
+                    {loan.name}
+                  </span>
+                  <ChevronRight size={17} className="ml-auto" />
                 </span>
+                <span className="plan-between mt-2">
+                  {n.balance}
+                  <strong>{money(remaining)}</strong>
+                </span>
+                <small className="mt-1 block">
+                  {remaining > 0 ? (
+                    <>
+                      {money(toCents(loan.installment))} {t.pay.monthly}
+                      {loan.next && " · " + l.next + " " + date(loan.next)}
+                    </>
+                  ) : remaining < 0 ? (
+                    l.over
+                  ) : (
+                    l.finished
+                  )}
+                </small>
+              </summary>
+              <progress
+                className="block h-2 w-full accent-primary"
+                aria-label={loan.name}
+                max={initial || 1}
+                value={Math.min(initial, initial - remaining)}
+              />
+              <div className="flex flex-wrap justify-between gap-1 text-sm text-muted-foreground">
+                <span>
+                  {l.amortized} {money(initial - remaining)} / {money(initial)}
+                </span>
+                <span>
+                  {l.costs} {money(charges)}
+                </span>
+              </div>
+              {pending > 0 && (
+                <p className="rounded-lg bg-muted p-2 font-medium">
+                  {l.pending} ({pending}) ·{" "}
+                  {money(
+                    rows.reduce(
+                      (sum, r) =>
+                        r.capital === null ? sum + toCents(r.paid) : sum,
+                      0,
+                    ),
+                  )}
+                </p>
               )}
-            </div>
-            {pending > 0 && (
-              <p className="rounded-lg bg-muted p-2 font-medium">
-                {l.pending} ({pending}) ·{" "}
-                {money(
-                  rows.reduce(
-                    (sum, r) =>
-                      r.capital === null ? sum + toCents(r.paid) : sum,
-                    0,
-                  ),
-                )}
-              </p>
-            )}
-            {remaining <= 0 && (
-              <p className="text-sm font-semibold">
-                {remaining < 0 ? l.over : l.finished}
-              </p>
-            )}
-            {rows
-              .slice()
-              .reverse()
-              .map((p) => (
-                <details key={p.tx} className="rounded-xl bg-muted/50 p-2">
-                  <summary className="min-h-11 cursor-pointer py-3 text-sm">
-                    {date(p.day)} · {money(toCents(p.paid))} ·{" "}
-                    {p.capital === null
-                      ? l.review
-                      : l.capital + " " + money(toCents(p.capital))}
-                  </summary>
-                  <p className="my-2 text-sm wrap-anywhere">
-                    {p.note}
-                    {p.capital !== null &&
-                      " · " +
-                        l.costs +
-                        " " +
-                        money(toCents(p.paid) - toCents(p.capital))}
-                  </p>
-                  <PaymentEditor
-                    key={p.tx + String(p.capital)}
-                    loan={loan}
-                    payment={p}
-                    before={p.before}
-                    allowBalance={p.canReconcile}
-                  />
-                </details>
-              ))}
-            {remaining > 0 && (
-              <details>
-                <summary className="min-h-11 cursor-pointer py-3 font-medium text-primary">
-                  {l.link}
-                </summary>
-                <p className="my-2 text-sm text-muted-foreground">{l.hint}</p>
-                {choices.length ? (
-                  <ManualPayment loan={loan} choices={choices} />
+              {remaining <= 0 && (
+                <p className="text-sm font-semibold">
+                  {remaining < 0 ? l.over : l.finished}
+                </p>
+              )}
+              {[true, false].map((unconfirmed) => {
+                const entries = rows
+                  .filter((p) => (p.capital === null) === unconfirmed)
+                  .reverse()
+                  .map((p) => (
+                    <details
+                      id={"pay-" + p.tx}
+                      key={p.tx}
+                      className="rounded-xl bg-muted/50 p-2"
+                    >
+                      <summary className="min-h-11 cursor-pointer py-3 text-sm">
+                        {date(p.day)} · {money(toCents(p.paid))} ·{" "}
+                        {p.capital === null
+                          ? l.review
+                          : l.capital + " " + money(toCents(p.capital))}
+                      </summary>
+                      <p className="my-2 text-sm wrap-anywhere">
+                        {p.note}
+                        {p.capital !== null &&
+                          " · " +
+                            l.costs +
+                            " " +
+                            money(toCents(p.paid) - toCents(p.capital))}
+                      </p>
+                      <PaymentEditor
+                        key={p.tx + String(p.capital)}
+                        loan={loan}
+                        payment={p}
+                        before={p.before}
+                        allowBalance={p.canReconcile}
+                      />
+                    </details>
+                  ));
+                return !entries.length ? null : unconfirmed ? (
+                  <div key="pending">{entries}</div>
                 ) : (
-                  <p>{l.empty}</p>
-                )}
-              </details>
-            )}
+                  <details key="history">
+                    <summary className="cursor-pointer py-3 font-bold text-primary">
+                      {n.history} · {entries.length}
+                    </summary>
+                    {entries}
+                  </details>
+                );
+              })}
+              {remaining > 0 && (
+                <details id={"link-" + encodeURIComponent(loan.name)}>
+                  <summary className="min-h-11 cursor-pointer py-3 font-medium text-primary">
+                    {l.link}
+                  </summary>
+                  <p className="my-2 text-sm text-muted-foreground">{l.hint}</p>
+                  {choices.length ? (
+                    <ManualPayment loan={loan} choices={choices} />
+                  ) : (
+                    <p>{l.empty}</p>
+                  )}
+                </details>
+              )}
+            </details>
           </article>
         );
       })}
+      <details className="plan-history">
+        <summary className="cursor-pointer py-3 font-bold">{n.history}</summary>
+        {results
+          .flatMap(({ loan, rows }) =>
+            rows.map((p) => ({ ...p, name: loan.name })),
+          )
+          .sort((a, b) => b.day.localeCompare(a.day))
+          .map((p) => (
+            <button
+              key={p.tx}
+              className="plan-between min-h-12 w-full border-t text-left"
+              onClick={() => {
+                const target = document.getElementById("pay-" + p.tx);
+                if (target)
+                  target
+                    .closest("article")
+                    ?.querySelector("details")
+                    ?.setAttribute("open", "");
+                openDetail("pay-" + p.tx);
+              }}
+            >
+              <span>
+                {p.name} · {date(p.day)}
+              </span>
+              <b>{money(toCents(p.paid))}</b>
+            </button>
+          ))}
+        {!results.some((r) => r.rows.length) && <p>{n.noPayments}</p>}
+      </details>
+      <p className="text-muted-foreground">{l.note}</p>
     </section>
   );
 }

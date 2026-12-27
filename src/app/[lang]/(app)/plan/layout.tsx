@@ -1,7 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { splitLocale } from "@/i18n/config";
-import { TaskLink, ScreenGuide } from "@/components/screen-guide";
+import { ScreenGuide } from "@/components/screen-guide";
 export default function PlanLayout({
   children,
 }: {
@@ -10,7 +10,6 @@ export default function PlanLayout({
   const { path } = splitLocale(usePathname());
   return (
     <>
-      {path === "/plan" && <TaskLink />}
       {path === "/plan/edit" && (
         <div className="-mb-4 flex justify-end">
           <ScreenGuide />

@@ -199,6 +199,9 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
         "/plan",
         "/plan/tasks",
         "/plan/report",
+        "/plan/budget",
+        "/plan/credits",
+        "/plan/savings",
         "/plan/edit",
       ]) {
         await page.goto("/es" + route);

@@ -1,3 +1,18 @@
+import { planNav } from "@/i18n/plan-nav";
+import { guide } from "@/i18n/guide";
+import { Meter, PlanCard } from "./plan-card";
+import { savingsStatus } from "@/lib/pockets";
+import { currentTasks, taskProgress } from "@/lib/task-data";
+import { shift } from "@/lib/period-report";
+import {
+  ChartPie,
+  CreditCard,
+  PiggyBank,
+  ListChecks,
+  ChartNoAxesCombined,
+  SlidersHorizontal,
+  ArrowLeft,
+} from "lucide-react";
 import { PlanOverview } from "./plan-overview";
 import {
   getPayPlan,
@@ -24,6 +39,7 @@ export async function PayPanel({
   categories,
   month,
   compact = false,
+  screen = "hub",
 }: {
   listId: string;
   currency: string;
@@ -31,10 +47,15 @@ export async function PayPanel({
   categories: Category[];
   month: SummaryRow[];
   compact?: boolean;
+  screen?: "hub" | "budget" | "credits" | "savings";
 }) {
-  const { data: plan, error } = await getPayPlan(listId, currency);
+  const { data: plan, error } =
+    screen === "credits"
+      ? { data: null, error: null }
+      : await getPayPlan(listId, currency);
   const to = await getLocalHref();
-  const { pay: t, pockets, planDesign: d } = await getDictionary();
+  const dict = await getDictionary();
+  const { pay: t, pockets, planDesign: d } = dict;
   const locale = await getLocale();
   if (error)
     return (
@@ -42,7 +63,13 @@ export async function PayPanel({
         {t.loadError}{" "}
         <a
           className="inline-flex min-h-11 items-center text-primary"
-          href={to("/plan")}
+          href={to(
+            compact || screen === "budget"
+              ? "/plan/budget"
+              : screen === "hub"
+                ? "/plan"
+                : "/plan/" + screen,
+          )}
         >
           {d.retry}
         </a>
@@ -58,10 +85,12 @@ export async function PayPanel({
     plan.categories.every((id) => options.some((c) => c.id === id));
   const period = valid ? payPeriod(now, plan) : null;
   const today = toISODate(now);
+  const rows =
+    period && (compact || screen === "budget" || screen === "hub")
+      ? await getSummary(listId, { from: period.from, to: shift(today, 1) })
+      : [];
   const result =
-    period && plan
-      ? available(plan, categories, await getSummary(listId, period), month)
-      : null;
+    period && plan ? available(plan, categories, rows, month) : null;
   const date = (iso: string) =>
     fromISODate(iso).toLocaleDateString(dateLocale(locale), {
       day: "numeric",
@@ -82,7 +111,7 @@ export async function PayPanel({
     if (!result || !period)
       return (
         <Link
-          href={to("/plan")}
+          href={to("/plan/budget")}
           className="flex min-h-11 items-center font-semibold text-primary"
         >
           {t.invalid}
@@ -90,7 +119,7 @@ export async function PayPanel({
       );
     return (
       <Link
-        href={to("/plan")}
+        href={to("/plan/budget")}
         className="block space-y-2 border-b px-1 pb-4 text-sm"
       >
         <div className="flex flex-wrap items-center justify-between gap-1 font-bold">
@@ -128,6 +157,66 @@ export async function PayPanel({
       </Link>
     );
   }
+
+  const n = planNav[locale];
+  const heading = (key: "budget" | "credits" | "savings") => {
+    const Icon = { budget: ChartPie, credits: CreditCard, savings: PiggyBank }[
+      key
+    ];
+    return (
+      <div className="plan-heading">
+        <Link href={to("/plan")}>
+          <ArrowLeft size={19} />
+          {dict.nav.plan}
+        </Link>
+        <h1>{n[key]}</h1>
+        <Icon size={22} />
+      </div>
+    );
+  };
+  const setup = (
+    <section className="plan-box space-y-3">
+      <h2>{t.title}</h2>
+      <p>{plan ? t.invalid : n.setup}</p>
+      <Link
+        className="block rounded-xl bg-primary p-3 text-center font-bold text-primary-foreground"
+        href={to("/plan/edit")}
+      >
+        {plan ? t.edit : t.setup}
+      </Link>
+    </section>
+  );
+  const frame = (children: React.ReactNode) => (
+    <div className={"plan-page plan-" + screen}>{children}</div>
+  );
+  if (screen === "credits")
+    return frame(
+      <>
+        {heading(screen)}
+        <CreditPanel listId={listId} currency={currency} today={today} />
+      </>,
+    );
+  const spent = rows.reduce(
+    (s, r) =>
+      r.kind === "expense" && r.currency === currency ? s + r.amountCents : s,
+    0,
+  );
+  const budget = valid
+    ? plan.needs + plan.wants + plan.obligations + plan.extra
+    : 0;
+  if (screen === "budget")
+    return frame(
+      <>
+        {heading(screen)}
+        {result && plan && period ? (
+          <PlanOverview
+            {...{ plan, period, result, options, reason, today, spent, budget }}
+          />
+        ) : (
+          setup
+        )}
+      </>,
+    );
   const db = await createClient();
   const [debtPockets, summary] = await Promise.all([
     db
@@ -143,50 +232,129 @@ export async function PayPanel({
       p_to: period?.to ?? today,
     }),
   ]);
-  return (
-    <>
-      {result && plan && period ? (
-        <PlanOverview {...{ plan, period, result, options, reason, today }} />
-      ) : (
-        <section className="space-y-3 rounded-2xl border bg-card p-4">
-          <h2 className="font-bold">{t.title}</h2>
-          <p className="text-muted-foreground">{plan ? t.invalid : t.intro}</p>
-          <Link
-            href={to("/plan/edit")}
-            className="flex min-h-12 items-center justify-center rounded-xl bg-primary font-semibold text-primary-foreground"
-          >
-            {plan ? t.edit : t.setup}
-          </Link>
-        </section>
-      )}
-      <div id="credits">
-        <CreditPanel listId={listId} currency={currency} today={today} />
-      </div>
-      <div id="goals">
-        {" "}
-        {summary.error || debtPockets.error ? (
+
+  const items =
+    summary.data?.map((p) => ({
+      ...p,
+      debt: debtPockets.data?.some((d) => d.id === p.id),
+    })) ?? [];
+  const failed = summary.error || debtPockets.error;
+  const allocation = valid
+    ? { planned: plan.savings, extra: plan.extra, buffer: margin(plan) }
+    : null;
+  if (screen === "savings")
+    return frame(
+      <>
+        {heading(screen)}
+        {failed ? (
           <p role="alert">{pockets.loadError}</p>
         ) : (
           <Pockets
             key={listId + currency}
-            listId={listId}
-            currency={currency}
-            items={summary.data.map((p) => ({
-              ...p,
-              debt: debtPockets.data.some((d) => d.id === p.id),
-            }))}
-            allocation={
-              valid
-                ? {
-                    planned: plan.savings,
-                    extra: plan.extra,
-                    buffer: margin(plan),
-                  }
-                : null
-            }
+            {...{ listId, currency, items, allocation }}
           />
         )}
+      </>,
+    );
+  const status = savingsStatus(
+    items,
+    allocation?.planned ?? 0,
+    allocation?.buffer ?? 0,
+  );
+  const active = valid ? await currentTasks() : null;
+  const progress = active ? await taskProgress(active) : null;
+  const done = active?.tasks.filter(({ id }) => {
+    const e = progress?.evidence[id];
+    return progress?.checked.includes(id) || (e && e.value >= e.target);
+  }).length;
+  return frame(
+    <>
+      <div className="plan-between">
+        <h1>{dict.planView.title}</h1>
+        {period && (
+          <small>
+            {date(period.from)} – {date(period.end)}
+          </small>
+        )}
       </div>
-    </>
+      <div className="plan-choices">
+        {valid ? (
+          <PlanCard type="budget" href={to("/plan/budget")} title={n.budget}>
+            <div className="plan-between">
+              {n.spent}
+              <b>
+                {budget ? d.used(Math.round((100 * spent) / budget)) : n.na}
+              </b>
+            </div>
+            <Meter value={spent} target={budget} />
+            <small>
+              {money(spent)} {n.of} {money(budget)}
+            </small>
+          </PlanCard>
+        ) : (
+          setup
+        )}
+        <CreditPanel
+          compact
+          listId={listId}
+          currency={currency}
+          today={today}
+        />
+        <PlanCard type="savings" href={to("/plan/savings")} title={n.savings}>
+          {failed ? (
+            <p role="alert">{pockets.loadError}</p>
+          ) : allocation?.planned ? (
+            <>
+              <div className="plan-between">
+                {n.net}
+                <b>
+                  {Math.round((100 * status.net) / allocation.planned)} %{" "}
+                  {n.saved}
+                </b>
+              </div>
+              <Meter value={status.net} target={allocation.planned} />
+              <small>
+                {money(status.net)} {n.of} {money(allocation.planned)}
+              </small>
+            </>
+          ) : (
+            <div className="plan-between">
+              {n.stock}
+              <b>{money(status.balance)}</b>
+            </div>
+          )}
+        </PlanCard>
+      </div>
+      <div className="plan-links">
+        <Link href={to("/plan/tasks")}>
+          <ListChecks />
+          {guide[locale].tasks}
+          <b>{progress && done + " " + n.of + " " + active?.tasks.length}</b>
+          <ChevronRight />
+        </Link>
+        {valid && (
+          <Link href={to("/plan/report")}>
+            <ChartNoAxesCombined />
+            {dict.report.link}
+            <ChevronRight />
+          </Link>
+        )}
+        <details>
+          <summary>
+            <SlidersHorizontal />
+            {n.settings}
+            <ChevronRight />
+          </summary>
+          <Link href={to("/categories")}>
+            {n.caps}
+            <ChevronRight />
+          </Link>
+          <Link href={to("/settings#notifications")}>
+            {dict.notifications.title}
+            <ChevronRight />
+          </Link>
+        </details>
+      </div>
+    </>,
   );
 }

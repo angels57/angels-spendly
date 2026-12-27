@@ -15,7 +15,7 @@ export function PurchasePreview({
   remaining: number;
   categories: { name: string; id: string; left: number | null }[];
 }) {
-  const { planView: t } = useT();
+  const { planView: t, pay } = useT();
   const locale = useLocale();
   const [raw, setRaw] = useState("");
   const [id, setId] = useState(categories[0]?.id);
@@ -67,9 +67,10 @@ export function PurchasePreview({
         </label>
         <div aria-live="polite" className="font-bold wrap-anywhere">
           {raw && !amount && <p className="text-destructive">{t.invalid}</p>}
-          {amount !== null && (limit == null || amount <= limit) && (
+          {amount !== null && (
             <p className={after < 0 ? "text-destructive" : "text-primary"}>
-              {after < 0 ? t.excess : t.after} · {money(Math.abs(after))}
+              {pay.wants} · {after < 0 ? t.excess : t.after} ·{" "}
+              {money(Math.abs(after))}
             </p>
           )}
           {limit != null && (

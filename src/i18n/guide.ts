@@ -89,31 +89,62 @@ export const guide: Record<"es" | "en", Guide> = {
         ],
       },
       "/plan": {
-        title: "Cómo repartir cada cobro",
+        title: "Cómo usar Mi plan",
         steps: [
           [
-            "Ritmo diario",
-            "Simula una compra antes de pagar y revisa cuánto te quedaría por día hasta el próximo cobro. La simulación no registra el gasto.",
+            "Elige una sección",
+            "Presupuesto compara lo gastado con el plan. Créditos muestra el capital pendiente. Ahorros y metas reúne tus bolsillos.",
           ],
           [
-            "Mi quincena",
-            "Reserva primero cuotas y necesidades. Si una factura vence antes del próximo cobro, asegúrate de cubrirla completa. El dinero sin asignar es el margen previsto para imprevistos.",
+            "Revisa la quincena",
+            "Abre las tareas para ver qué falta. El informe compara el plan con los movimientos registrados.",
+          ],
+        ],
+      },
+      "/plan/credits": {
+        title: "Controla tus créditos",
+        steps: [
+          [
+            "Confirmar capital",
+            "Abre el pago pendiente e indica el capital o el saldo posterior según el extracto. Los intereses y seguros no reducen la deuda.",
           ],
           [
-            "Créditos",
-            "Abre cada cuota y confirma con el extracto el capital pagado o el saldo posterior. Los intereses y seguros no reducen el capital. Vincula los abonos extra al gasto ya registrado.",
+            "Vincular abonos",
+            "Busca el gasto ya registrado dentro del crédito. No registres la cuota dos veces.",
           ],
+        ],
+      },
+      "/plan/savings": {
+        title: "Ahorros y metas",
+        steps: [
           [
-            "Bolsillos y metas",
+            "Meta de la quincena",
             "Separa el dinero en tu banco y registra el aporte. El ahorro neto suma aportes y resta retiros. El saldo inicial no cuenta como ahorro nuevo.",
           ],
           [
-            "Reserva para abonos",
-            "Al pagar, retira lo apartado del bolsillo y registra el pago una sola vez. La reserva puede quedar en cero aunque hayas avanzado en tu deuda.",
+            "Meta del bolsillo",
+            "El total acumulado incluye tu saldo inicial. Los bolsillos son virtuales.",
           ],
           [
-            "Antes de cobrar",
-            "En Progreso y cierres compara los gastos y el ahorro con el plan. Conserva las reservas que necesites para el mes siguiente.",
+            "Reserva para abonos",
+            "Al pagar, retira lo apartado del bolsillo y registra el pago una sola vez.",
+          ],
+        ],
+      },
+      "/plan/budget": {
+        title: "Cómo repartir cada cobro",
+        steps: [
+          [
+            "Gastos de la quincena",
+            "Compara los gastos registrados con lo previsto para cuotas, necesidades, gustos y abonos extra. El ahorro se mide por separado.",
+          ],
+          [
+            "Cierre y cobro",
+            "El último día de la quincena es el anterior al próximo cobro. El dinero sin asignar es el margen previsto para imprevistos.",
+          ],
+          [
+            "Simular una compra",
+            "Revisa el límite de gustos de la quincena y el límite mensual de la categoría. La simulación no registra gastos.",
           ],
         ],
       },
@@ -288,31 +319,55 @@ export const guide: Record<"es" | "en", Guide> = {
         ],
       },
       "/plan": {
+        title: "Using My plan",
+        steps: [
+          [
+            "Choose a section",
+            "Review your budget, loan balances or savings goals.",
+          ],
+          [
+            "Check your progress",
+            "Open the checklist for next steps and the report to compare spending with your plan.",
+          ],
+        ],
+      },
+      "/plan/credits": {
+        title: "Track loans",
+        steps: [
+          [
+            "Confirm principal",
+            "Use the principal or balance after payment from your statement. Fees and interest do not reduce principal.",
+          ],
+          [
+            "Link a payment",
+            "Find the existing expense instead of recording it twice.",
+          ],
+        ],
+      },
+      "/plan/savings": {
+        title: "Savings and goals",
+        steps: [
+          [
+            "Period target",
+            "Move money at your bank and record your deposits. Withdrawals reduce net savings.",
+          ],
+          [
+            "Pocket goal",
+            "The full balance includes opening funds. Pockets are virtual.",
+          ],
+        ],
+      },
+      "/plan/budget": {
         title: "Divide your paycheck",
         steps: [
           [
-            "Daily pace",
-            "Preview a purchase to see how much you would have per day until payday. A preview does not record an expense.",
+            "Spending",
+            "Compare expenses with planned bills, needs, wants and extra payments. Savings are tracked separately.",
           ],
+          ["Closing", "The period ends the day before your next payday."],
           [
-            "Pay period",
-            "Reserve payments and essentials first. Cover bills that fall due before payday. Unallocated money is your planned buffer.",
-          ],
-          [
-            "Loans",
-            "Confirm principal or the balance after payment using your statement. Interest and fees do not pay down principal. Link extra payments to existing expenses.",
-          ],
-          [
-            "Pockets and goals",
-            "Move funds at your bank and record the deposit. Net savings exclude opening balances and subtract withdrawals.",
-          ],
-          [
-            "Payment reserve",
-            "Withdraw reserved funds when you pay and record the payment once. The pocket can be empty while your debt falls.",
-          ],
-          [
-            "Before payday",
-            "Review spending and savings in your closing report. Keep reserves needed next month.",
+            "Preview purchases",
+            "Compare the spending limit and monthly category cap without recording an expense.",
           ],
         ],
       },

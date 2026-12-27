@@ -16,16 +16,26 @@ export function payTasks(plan: Plan) {
       path: "/recurring",
     },
     { id: "needs", stage: "payday", amount: plan.needs, path: "/categories" },
-    { id: "savings", stage: "payday", amount: plan.savings, path: "/plan" },
-    { id: "extra", stage: "payday", amount: plan.extra, path: "/plan" },
+    {
+      id: "savings",
+      stage: "payday",
+      amount: plan.savings,
+      path: "/plan/savings",
+    },
+    { id: "extra", stage: "payday", amount: plan.extra, path: "/plan/credits" },
     { id: "wants", stage: "payday", amount: plan.wants, path: "/" },
-    { id: "buffer", stage: "payday", amount: margin(plan), path: "/plan" },
+    {
+      id: "buffer",
+      stage: "payday",
+      amount: margin(plan),
+      path: "/plan/budget",
+    },
     { id: "records", stage: "review", amount: null, path: "/transactions" },
     { id: "limits", stage: "review", amount: null, path: "/categories" },
     { id: "bank", stage: "review", amount: null, path: "/transactions" },
-    { id: "principal", stage: "closing", amount: null, path: "/plan" },
+    { id: "principal", stage: "closing", amount: null, path: "/plan/credits" },
     { id: "report", stage: "closing", amount: null, path: "/plan/report" },
-    { id: "surplus", stage: "closing", amount: null, path: "/plan" },
+    { id: "surplus", stage: "closing", amount: null, path: "/plan/savings" },
   ] as const;
   return tasks.filter(
     (t) =>

@@ -1,7 +1,8 @@
 "use client";
 import { useState, useTransition, useRef } from "react";
 import { z } from "zod";
-import { PiggyBank, ChevronDown } from "lucide-react";
+import { planNav } from "@/i18n/plan-nav";
+import { Pencil, Wallet, ShieldCheck, Plus, ChevronDown } from "lucide-react";
 import { useT, useLocale } from "@/i18n/provider";
 import { Button } from "./ui/button";
 import { Drawer, DrawerContent, DrawerTitle, DrawerHeader } from "./ui/drawer";
@@ -27,6 +28,7 @@ export function Pockets({
 }) {
   const { pockets: t, planView: v } = useT(),
     locale = useLocale();
+  const n = planNav[locale];
   const money = (n: number) => formatMoney(n, currency, locale);
   const status = savingsStatus(
     items,
@@ -168,24 +170,32 @@ export function Pockets({
     );
   }
   return (
-    <section className="space-y-3 border-t px-1 pt-5 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-extrabold">
-          <PiggyBank size={19} className="text-primary" />
-          {t.title}
-        </h2>
-        <b className="tabular-nums">{money(status.balance)}</b>
+    <section className="space-y-3 text-sm">
+      <div className="plan-purple">
+        <div className="plan-line">
+          <Wallet size={18} />
+          {n.stock}
+        </div>
+        <strong>{money(status.balance)}</strong>
+        {allocation && (
+          <div className="plan-dates">
+            {t.net}
+            <b>{money(status.net)}</b>
+          </div>
+        )}
       </div>
       {allocation && (
         <div className="space-y-2 text-sm">
           <div className="flex flex-wrap justify-between gap-1">
-            <span>{t.net}</span>
-            <b>
-              {money(status.net)} / {money(allocation.planned)}
+            <h2>{n.goal}</h2>
+            <b className="text-primary">
+              {allocation.planned
+                ? Math.round((100 * status.net) / allocation.planned) + " %"
+                : n.na}
             </b>
           </div>
           <div className="flex flex-wrap justify-between gap-1">
-            <span>{t.pending}</span>
+            <span>{n.pending}</span>
             <b>{money(status.pending)}</b>
           </div>
           {allocation.planned > 0 && (
@@ -202,6 +212,9 @@ export function Pockets({
               />
             </div>
           )}
+          <small className="block">
+            {money(status.net)} {n.of} {money(allocation.planned)}
+          </small>
           {items.some((p) => p.debt) && (
             <div className="flex flex-wrap justify-between gap-1">
               <span>{t.debt}</span>
@@ -227,14 +240,40 @@ export function Pockets({
           </details>
         </div>
       )}
+      <div className="plan-between">
+        <h2>{n.pockets}</h2>
+        <button
+          className="plan-line min-h-11 font-bold text-primary"
+          aria-label={t.create}
+          disabled={!!editor}
+          onClick={() => open("create")}
+        >
+          <Plus size={17} />
+          {n.create}
+        </button>
+      </div>
       {items.map((p) => (
-        <article key={p.id} className="space-y-2 border-t pt-3">
+        <article key={p.id} className="plan-box space-y-2">
           <div className="flex flex-wrap justify-between gap-2">
             <h3 className="font-bold wrap-anywhere">
-              <span aria-hidden>{p.debt ? "💳" : p.target ? "🎯" : "💰"} </span>
+              <ShieldCheck className="mr-2 inline text-primary" size={20} />
               {p.name}
             </h3>
-            <b>{money(p.balance)}</b>
+            <button
+              className="grid size-11 place-items-center text-primary"
+              aria-label={t.edit}
+              disabled={!!editor}
+              onClick={() => open("edit", p)}
+            >
+              <Pencil size={17} />
+            </button>
+          </div>
+          <div className="plan-between">
+            <b>
+              {money(p.balance)}
+              {p.target ? " " + n.of + " " + money(p.target) : ""}
+            </b>
+            {!!p.target && <b>{Math.round((100 * p.balance) / p.target)} %</b>}
           </div>
           {p.target !== null && (
             <>
@@ -246,21 +285,19 @@ export function Pockets({
               />
               <div className="flex flex-wrap justify-between gap-1 text-sm text-muted-foreground">
                 <span>
-                  {t.goal} {money(p.target)}
-                </span>
-                <span>
                   {p.balance >= p.target
                     ? t.done
-                    : t.left + " " + money(p.target - p.balance)}
+                    : n.left + " " + money(p.target - p.balance)}
                 </span>
               </div>
             </>
           )}
           <div className="flex flex-wrap gap-2">
-            {(["deposit", "withdraw", "edit"] as const).map((mode) => (
+            {(["deposit", "withdraw"] as const).map((mode) => (
               <Button
                 type="button"
                 key={mode}
+                className="min-h-11 flex-1"
                 variant={mode === "deposit" ? "default" : "outline"}
                 disabled={!!editor || (mode === "withdraw" && !p.balance)}
                 onClick={() => open(mode, p)}
@@ -297,15 +334,6 @@ export function Pockets({
       ))}
       <p className="text-sm text-muted-foreground">{v.virtual}</p>
 
-      <Button
-        type="button"
-        variant="outline"
-        disabled={!!editor}
-        className="w-full text-primary"
-        onClick={() => open("create")}
-      >
-        {t.create}
-      </Button>
       <Drawer
         open={!!editor}
         onOpenChange={(next) => {

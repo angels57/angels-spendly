@@ -1,3 +1,10 @@
+import Link from "next/link";
+import { PlanCard } from "./plan-card";
+import { planNav } from "@/i18n/plan-nav";
+import { amortize } from "@/lib/credits";
+import { formatMoney, toCents } from "@/lib/money";
+import { getLocalHref, getLocale } from "@/i18n/server";
+import { CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/i18n/server";
 import type { Payment } from "@/lib/credits";
@@ -7,10 +14,12 @@ export async function CreditPanel({
   listId,
   currency,
   today,
+  compact = false,
 }: {
   listId: string;
   currency: string;
   today: string;
+  compact?: boolean;
 }) {
   const db = await createClient();
   const errorMessage = <p role="alert">{(await getDictionary()).loan.error}</p>;
@@ -21,7 +30,26 @@ export async function CreditPanel({
     .eq("currency", currency)
     .order("name");
   if (plans.error) return errorMessage;
-  if (!plans.data.length) return null;
+  const locale = await getLocale(),
+    n = planNav[locale],
+    to = await getLocalHref();
+  const money = (v: number) => formatMoney(v, currency, locale);
+  if (!plans.data.length)
+    return compact ? (
+      <PlanCard href={to("/plan/credits")} type="credits" title={n.credits}>
+        <p>{n.empty}</p>
+      </PlanCard>
+    ) : (
+      <div className="plan-box">
+        <p>{n.empty}</p>
+        <Link
+          href={to("/recurring")}
+          className="block py-3 font-bold text-primary"
+        >
+          {n.manage} ›
+        </Link>
+      </div>
+    );
   const ids = plans.data.flatMap((p) => (p.rule_id ? [p.rule_id] : []));
   const rules = ids.length
     ? await db
@@ -56,6 +84,39 @@ export async function CreditPanel({
     if (error) return errorMessage;
     payments.push(...data);
     if (data.length < 500) break;
+  }
+  if (compact) {
+    const results = loans
+      .map((loan) => ({
+        ...loan,
+        remaining: amortize(
+          loan.principal,
+          payments.filter((p) => p.credit === loan.name),
+        ).remaining,
+      }))
+      .filter((l) => l.remaining > 0);
+    const due = results
+      .filter((l) => l.next)
+      .sort((a, b) => a.next!.localeCompare(b.next!))[0];
+    return (
+      <PlanCard href={to("/plan/credits")} type="credits" title={n.credits}>
+        <div className="plan-between">
+          {n.active} · {results.length}
+          <b>{money(results.reduce((s, l) => s + l.remaining, 0))}</b>
+        </div>
+        {due?.next && (
+          <small className="plan-between">
+            <CalendarDays size={16} />
+            {n.payment} ·{" "}
+            {new Date(due.next + "T12:00:00").toLocaleDateString(locale, {
+              day: "numeric",
+              month: "short",
+            })}
+            <b>{money(toCents(due.installment))}</b>
+          </small>
+        )}
+      </PlanCard>
+    );
   }
   return <CreditTracker loans={loans} payments={payments} />;
 }

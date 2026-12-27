@@ -73,12 +73,11 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     const category_id = await category.getAttribute("value");
     await category.check();
     await page.getByRole("button", { name: "Guardar plan" }).click();
-    const panel = page
-      .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Mi quincena" }) })
-      .last();
+    const panel = page.locator(".plan-budget:visible");
+    await expect(panel.getByText("Gastos de la quincena")).toBeVisible();
+    await panel.getByText("Ritmo de gastos en gustos").click();
     await expect(panel).toContainText("123.500");
-    await expect(panel.locator("strong")).toContainText("175.000");
+    await expect(panel.locator(".plan-tools strong")).toContainText("175.000");
     const { data } = await local
       .from("lists")
       .select("id")
@@ -96,7 +95,8 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     });
     if (error) throw error;
     await page.reload();
-    await expect(panel.locator("strong")).toContainText("65.000");
+    await expect(panel.locator(".plan-tools strong")).toContainText("65.000");
+    await expect(panel.locator(".plan-purple strong")).toContainText("110.000");
     await expect(panel).toContainText("Distribución del ingreso");
     await expect(panel).toContainText("al día");
     await expect(panel).toContainText("Sin registros previos");
@@ -112,15 +112,17 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await panel.getByRole("link", { name: "Ahorro", exact: true }).click();
     await expect(page.locator('input[name="savings"]:visible')).toBeFocused();
     await page.getByRole("link", { name: "Cancelar" }).click();
-    await expect(panel.locator("strong")).toContainText("65.000");
+    await expect(panel.locator(".plan-tools strong")).toContainText("65.000");
     await page.goto("/es");
     await expect(
       page.getByRole("link", { name: /Margen hasta el límite de gustos/ }),
     ).toContainText("65.000");
     await page.goto("/es/plan");
+    await expect(page.locator(".plan-choices a:visible")).toHaveCount(3);
+    await page.locator(".plan-choices a[href$=savings]").click();
     const pockets = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Bolsillos y metas" }) })
+      .filter({ has: page.getByRole("heading", { name: "Mis bolsillos" }) })
       .last();
     const sheet = page.getByRole("dialog");
     const clickPocket = (name: string) =>
@@ -151,7 +153,8 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await expect(pockets).toContainText("173.500");
     await page.reload();
     await expect(pockets).toContainText("1.150.000");
-    await expect(panel.locator("strong")).toContainText("65.000");
+    await page.goto("/es/plan/budget");
+    await expect(panel.locator(".plan-tools strong")).toContainText("65.000");
     const check = await local
       .from("transactions")
       .select("id")
@@ -172,6 +175,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
       occurred_on: past.toISOString().slice(0, 10),
     });
     if (previous.error) throw previous.error;
+    await page.goto("/es/plan");
     await page.getByRole("link", { name: "Informe quincenal" }).click();
     await expect(
       page.getByRole("heading", { name: "Informe quincenal" }),
@@ -229,12 +233,13 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     });
     if (payment.error) throw payment.error;
     await page.reload();
+    await page.locator(".plan-choices a[href$=credits]").click();
     const loan = page
       .locator("article")
       .filter({ has: page.getByRole("heading", { name: "Préstamo" }) })
       .last();
     await expect(loan.locator("strong")).toContainText("900.000");
-    await loan.getByText(/Confirmar capital/).click();
+    await page.locator(".plan-call:visible").click();
     await loan.getByLabel("Usar el saldo del extracto").check();
     await loan.getByLabel("Saldo justo después de este pago").fill("750000");
     await loan.getByRole("button", { name: "Guardar" }).click();
@@ -245,6 +250,17 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await expect(loan.locator("strong")).toContainText("640.000");
     await page.reload();
     await expect(loan.locator("strong")).toContainText("640.000");
+    await page.getByText("Historial de pagos", { exact: true }).click();
+    await page.locator(".plan-history button").first().click();
+    await expect(loan.locator("details[open]").first()).toBeVisible();
+    for (const route of ["credits", "budget", "savings", ""]) {
+      await page.goto("/es/plan" + (route ? "/" + route : ""));
+      await expect(page.locator(".plan-page:visible")).toBeVisible();
+      await page.screenshot({
+        path: test.info().outputPath((route || "hub") + ".png"),
+      });
+    }
+    await page.locator(".plan-choices a[href$=savings]").click();
     await clickPocket("Crear bolsillo");
     await sheet.getByLabel("Nombre del bolsillo").fill("Viaje");
     await clickPocket("Guardar");
@@ -260,6 +276,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await expect(
       pockets.getByRole("heading", { name: "Reserva" }),
     ).toBeVisible();
+    await page.goto("/es/plan/budget");
     await page.getByRole("link", { name: "Editar plan" }).click();
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "Quitar plan" }).click();

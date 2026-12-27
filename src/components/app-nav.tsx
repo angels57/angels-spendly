@@ -93,7 +93,9 @@ export function AppNav() {
           );
         const active =
           path === href ||
-          (path.startsWith(href + "/") && path !== "/plan/report");
+          (path.startsWith(href + "/") &&
+            path !== "/plan/report" &&
+            (!wide || !["/plan/savings", "/plan/credits"].includes(path)));
         return (
           <Link
             key={href}
@@ -111,8 +113,8 @@ export function AppNav() {
       })}
       {(
         [
-          ["/plan#goals", r.goals, Target],
-          ["/plan#credits", r.credits, CreditCard],
+          ["/plan/savings", r.goals, Target],
+          ["/plan/credits", r.credits, CreditCard],
           ["/recurring", r.recurring, Repeat2],
           ["/plan/report", r.reports, ChartNoAxesCombined],
           ["/settings", t.common.settings, Settings],
