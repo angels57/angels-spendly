@@ -44,7 +44,7 @@ test("guía y tareas de la quincena", async ({ page }) => {
     const help = page.getByRole("button", { name: "Guía", exact: true });
     await help.click();
     await expect(page.getByRole("dialog")).toContainText(
-      "¿Cuánto puedo gastar hoy?",
+      "¿Cómo va mi presupuesto?",
     );
     await page.getByRole("button", { name: "Cerrar guía" }).click();
     await page.goto("/es/plan");

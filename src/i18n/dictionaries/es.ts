@@ -95,7 +95,7 @@ export const es: Dictionary = {
   },
   planView: {
     title: "Mi plan",
-    until: "Disponible para gustos hasta el",
+    until: "Margen hasta el límite de gustos ·",
     steady: "Ritmo dentro del plan",
     fast: "Vas más rápido de lo previsto",
     empty: "Sin margen para gustos",
@@ -129,7 +129,7 @@ export const es: Dictionary = {
     title: "Plan",
     steps: "Cobros",
     commit: "Compromisos",
-    wants: "Gustos y disponible",
+    wants: "Límite de gustos",
     when: "¿Cuándo te pagan?",
     reserve: "¿Cuáles son tus compromisos?",
     personal: "¿Cuánto dejas para ti?",
@@ -143,8 +143,8 @@ export const es: Dictionary = {
     categories: "Categorías de gustos",
     select: "Elige solo las que salen de este monto.",
     over: "Excediste tu plan en",
-    until: "Disponible hasta el",
-    cap: "Los presupuestos mensuales de las categorías limitan tu disponible.",
+    until: "Margen hasta el límite ·",
+    cap: "Los presupuestos mensuales de las categorías reducen el margen.",
     monthly: "Ya te limita el tope mensual de gustos (dos quincenas).",
     back: "Atrás",
     next: "Continuar",
@@ -165,10 +165,10 @@ export const es: Dictionary = {
     reference:
       "Saldos iniciales declarados. Los pagos no actualizan estas cifras automáticamente.",
     title: "Mi quincena",
-    left: "Disponible para gustos",
+    left: "Margen hasta el límite de gustos",
     spent: "Gastado",
     next: "Próximo cobro",
-    capped: "El tope mensual reduce tu disponible.",
+    capped: "El tope mensual reduce el margen.",
     buffer: "Margen previsto aparte",
     details: "Categorías y saldo mensual",
     explanation:
@@ -353,7 +353,7 @@ export const es: Dictionary = {
   notifications: {
     smartPayPeriod: "Presupuesto quincenal",
     smartPayPeriodHint:
-      "Cuando quede un 20 % o menos para gustos y al agotar el disponible",
+      "Cuando quede un 20 % o menos para gustos y al alcanzar el límite",
     smartSavings: "Metas de ahorro",
     smartSavingsHint:
       "Si falta ahorrar un día antes del cobro y al alcanzar una meta",
@@ -390,7 +390,7 @@ export const es: Dictionary = {
     period_low: "Queda poco para gustos",
     lowBody: "Te quedan {amount} en esta quincena.",
     period_limit: "Límite de gustos alcanzado",
-    limitBody: "Agotaste el disponible. Revisa tu quincena.",
+    limitBody: "Agotaste el presupuesto de gustos. Revisa tu quincena.",
     overBody: "Superaste el límite por {amount}.",
     saving_gap: "Mañana empieza otra quincena",
     gapBody: "Faltan {amount} para completar tu ahorro quincenal.",

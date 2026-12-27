@@ -46,7 +46,7 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
     const help = page.getByRole("button", { name: "Guía", exact: true });
     await help.click();
     await expect(page.getByRole("dialog")).toContainText(
-      "¿Cuánto puedo gastar hoy?",
+      "¿Cómo va mi presupuesto?",
     );
     await page.getByRole("button", { name: "Cerrar guía" }).click();
     await page.goto("/es/plan");

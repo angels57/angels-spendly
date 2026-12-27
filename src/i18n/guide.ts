@@ -55,7 +55,7 @@ export const guide: Record<"es" | "en", Guide> = {
     },
     topics: {
       "/": {
-        title: "¿Cuánto puedo gastar hoy?",
+        title: "¿Cómo va mi presupuesto?",
         steps: [
           [
             "Mes y quincena",
@@ -254,7 +254,7 @@ export const guide: Record<"es" | "en", Guide> = {
     },
     topics: {
       "/": {
-        title: "How much can I spend today?",
+        title: "How is my budget tracking?",
         steps: [
           [
             "Month and pay period",

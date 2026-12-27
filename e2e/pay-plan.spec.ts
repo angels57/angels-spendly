@@ -115,7 +115,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await expect(panel.locator("strong")).toContainText("65.000");
     await page.goto("/es");
     await expect(
-      page.getByRole("link", { name: /Disponible para gustos/ }),
+      page.getByRole("link", { name: /Margen hasta el límite de gustos/ }),
     ).toContainText("65.000");
     await page.goto("/es/plan");
     const pockets = page

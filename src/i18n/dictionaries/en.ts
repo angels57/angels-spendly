@@ -96,7 +96,7 @@ export const en = {
   },
   planView: {
     title: "My plan",
-    until: "Fun money until",
+    until: "Remaining before the limit ·",
     steady: "On track",
     fast: "Spending faster than planned",
     empty: "No fun money left",
@@ -144,7 +144,7 @@ export const en = {
     categories: "Personal spending categories",
     select: "Choose only the categories that draw from this amount.",
     over: "You exceeded your plan by",
-    until: "Available until",
+    until: "Remaining before the limit ·",
     cap: "Monthly category budgets limit how much you can spend.",
     monthly: "Your monthly spending limit (two pay periods) now applies.",
     back: "Back",
@@ -165,7 +165,7 @@ export const en = {
     reference:
       "Opening balances as reported. Payments do not automatically update these figures.",
     title: "My pay period",
-    left: "Available for fun",
+    left: "Remaining before the spending limit",
     spent: "Spent",
     next: "Next payday",
     capped: "Monthly limits reduce your budget.",
