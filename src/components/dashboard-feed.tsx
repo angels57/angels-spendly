@@ -3,7 +3,7 @@
 import { useOptimistic, useRef } from "react";
 import { QuickAdd } from "@/components/quick-add";
 import { TransactionGroups } from "@/components/transaction-groups";
-import { QuickDock } from "@/components/quick-dock";
+import { QuickDock, useWide } from "@/components/quick-dock";
 import { CornerDownLeft } from "lucide-react";
 import Link from "next/link";
 import { useT, useLocalHref } from "@/i18n/provider";
@@ -40,6 +40,7 @@ export function DashboardFeed({
   month: string;
   spentThisMonth: Record<string, number>;
 }) {
+  const wide = useWide();
   const t = useT();
   const to = useLocalHref();
   const entry = useRef<{ fill: (value: string) => void }>(null);
@@ -53,7 +54,7 @@ export function DashboardFeed({
   );
 
   return (
-    <>
+    <div className="home-feed">
       {firstUse && !transactions.length ? (
         <section className="flex flex-1 flex-col items-center justify-center py-4 text-center">
           <svg
@@ -126,7 +127,12 @@ export function DashboardFeed({
           {transactions.length ? (
             <TransactionGroups
               recent
-              groups={[{ day: selectedMonth, items: transactions }]}
+              groups={[
+                {
+                  day: selectedMonth,
+                  items: transactions.slice(0, wide ? 7 : 3),
+                },
+              ]}
               categories={categories}
               currency={currency}
               today={today}
@@ -138,7 +144,7 @@ export function DashboardFeed({
           )}
         </div>
       )}
-      <QuickDock>
+      <QuickDock inline={wide}>
         <QuickAdd
           ref={entry}
           pastMonth={month !== selectedMonth}
@@ -152,6 +158,6 @@ export function DashboardFeed({
           }}
         />
       </QuickDock>
-    </>
+    </div>
   );
 }

@@ -159,29 +159,34 @@ export async function PayPanel({
           </Link>
         </section>
       )}
-      <CreditPanel listId={listId} currency={currency} today={today} />
-      {summary.error || debtPockets.error ? (
-        <p role="alert">{pockets.loadError}</p>
-      ) : (
-        <Pockets
-          key={listId + currency}
-          listId={listId}
-          currency={currency}
-          items={summary.data.map((p) => ({
-            ...p,
-            debt: debtPockets.data.some((d) => d.id === p.id),
-          }))}
-          allocation={
-            valid
-              ? {
-                  planned: plan.savings,
-                  extra: plan.extra,
-                  buffer: margin(plan),
-                }
-              : null
-          }
-        />
-      )}
+      <div id="credits">
+        <CreditPanel listId={listId} currency={currency} today={today} />
+      </div>
+      <div id="goals">
+        {" "}
+        {summary.error || debtPockets.error ? (
+          <p role="alert">{pockets.loadError}</p>
+        ) : (
+          <Pockets
+            key={listId + currency}
+            listId={listId}
+            currency={currency}
+            items={summary.data.map((p) => ({
+              ...p,
+              debt: debtPockets.data.some((d) => d.id === p.id),
+            }))}
+            allocation={
+              valid
+                ? {
+                    planned: plan.savings,
+                    extra: plan.extra,
+                    buffer: margin(plan),
+                  }
+                : null
+            }
+          />
+        )}
+      </div>
     </>
   );
 }

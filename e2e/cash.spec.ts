@@ -140,24 +140,79 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
     if (tx.error) throw tx.error;
     await page.reload();
     await expect(hero).toContainText("1.913.000");
-    const check = await local
-      .from("cash_checks")
-      .insert({
-        user_id: ids[0],
-        list_id: list.data!.id,
-        currency: "COP",
-        confirmed_on: today,
-        daviplata: 5547022,
-        nequi: 0,
-        cash: 0,
-        baseline: 0,
-      });
+    const check = await local.from("cash_checks").insert({
+      user_id: ids[0],
+      list_id: list.data!.id,
+      currency: "COP",
+      confirmed_on: today,
+      daviplata: 5547022,
+      nequi: 0,
+      cash: 0,
+      baseline: 0,
+    });
     if (check.error) throw check.error;
     await page.reload();
     await expect(hero).toContainText("45.470");
     await expect(hero).toContainText("55.470");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: "/private/tmp/spendly-check-home.png" });
+
+    const draft = page.locator(".quick-dock input:visible");
+    await draft.fill("Café 5000");
+    await page.setViewportSize({ width: 834, height: 1112 });
+    await expect(page.locator(".inline-dock input:visible")).toHaveValue(
+      "Café 5000",
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator(".dock-target input:visible")).toHaveValue(
+      "Café 5000",
+    );
+    for (const [width, height] of [
+      [390, 844],
+      [834, 1112],
+      [1440, 960],
+    ]) {
+      await page.setViewportSize({ width, height });
+      for (const route of [
+        "",
+        "/transactions",
+        "/categories",
+        "/recurring",
+        "/settings",
+        "/plan",
+        "/plan/tasks",
+        "/plan/report",
+        "/plan/edit",
+      ]) {
+        await page.goto("/es" + route);
+        const scroll = page.locator("#app-scroll:visible");
+        await expect(scroll.locator(".app-content")).not.toBeEmpty();
+        if (!route) {
+          await expect(hero).toBeVisible();
+          await expect(page.locator(".home-tasks:visible")).toBeVisible();
+          await expect(
+            page.locator(".home-feed .quick-dock:visible"),
+          ).toHaveCount(width > 700 ? 1 : 0);
+          await expect(page.locator(".spendly-nav a:visible")).toHaveCount(
+            width > 700 ? 9 : 4,
+          );
+          await page.screenshot({
+            path: test.info().outputPath("inicio-" + width + ".png"),
+          });
+        }
+        expect
+          .soft(
+            await scroll.evaluate((el) =>
+              Math.max(
+                el.scrollWidth - el.clientWidth,
+                document.documentElement.scrollWidth - innerWidth,
+              ),
+            ),
+            route + " " + width,
+          )
+          .toBe(0);
+      }
+    }
   } finally {
     for (const id of ids) await admin.deleteUser(id);
   }

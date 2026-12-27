@@ -1,9 +1,22 @@
 "use client";
 
+import { useWide } from "./quick-dock";
+import Image from "next/image";
+import { responsive } from "@/i18n/responsive";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect } from "react";
-import { House, ArrowLeftRight, ChartPie, Shapes } from "lucide-react";
+import {
+  House,
+  ArrowLeftRight,
+  ChartPie,
+  Shapes,
+  Settings,
+  Target,
+  CreditCard,
+  Repeat2,
+  ChartNoAxesCombined,
+} from "lucide-react";
 import { splitLocale } from "@/i18n/config";
 import { useLocalHref, useT } from "@/i18n/provider";
 
@@ -15,32 +28,63 @@ const LINKS = [
 ] as const;
 
 export function AppNav() {
+  const wide = useWide();
   const t = useT();
   const localHref = useLocalHref();
-  const { path } = splitLocale(usePathname());
+  const { path, locale } = splitLocale(usePathname());
+  const r = responsive[locale ?? "es"];
   useLayoutEffect(() => {
     if (!window.location.hash)
       document.getElementById("app-scroll")?.scrollTo(0, 0);
   }, [path]);
   if (path === "/plan/edit") return <span hidden data-plan-route />;
   return (
-    <nav aria-label={t.nav.label} className="spendly-nav">
+    <nav aria-label={t.nav.label} className="spendly-nav" data-page={path}>
+      <div className="nav-brand">
+        <Image src="/icons/icon-192.png" alt="" width={38} height={38} />
+        <span>Spendly</span>
+      </div>
       {LINKS.map(({ href, label, icon: Icon }) => {
         const active =
           path === href ||
-          (path === "/recurring" && href === "/transactions") ||
-          path.startsWith(href + "/");
+          (!wide && path === "/recurring" && href === "/transactions") ||
+          (path.startsWith(href + "/") && !(wide && path === "/plan/report"));
         return (
           <Link
             key={href}
+            title={t.nav[label]}
+            aria-label={t.nav[label]}
+            data-link={label}
             href={localHref(href)}
             aria-current={active ? "page" : undefined}
           >
             <Icon size={22} strokeWidth={active ? 2.25 : 1.8} aria-hidden />
             <span>{t.nav[label]}</span>
+            {label === "plan" && <span className="wide-plan">{r.plan}</span>}
           </Link>
         );
       })}
+      {(
+        [
+          ["/plan#goals", r.goals, Target],
+          ["/plan#credits", r.credits, CreditCard],
+          ["/recurring", r.recurring, Repeat2],
+          ["/plan/report", r.reports, ChartNoAxesCombined],
+          ["/settings", t.common.settings, Settings],
+        ] as const
+      ).map(([url, title, Icon]) => (
+        <Link
+          className="wide-link"
+          key={url}
+          title={title}
+          aria-label={title}
+          href={localHref(url)}
+          aria-current={wide && path === url ? "page" : undefined}
+        >
+          <Icon size={21} aria-hidden />
+          <span>{title}</span>
+        </Link>
+      ))}
     </nav>
   );
 }

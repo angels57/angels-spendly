@@ -1,4 +1,6 @@
 "use client";
+import { useWide } from "./quick-dock";
+import { responsive } from "@/i18n/responsive";
 import { cashLabels } from "@/i18n/cash";
 import Link from "next/link";
 import { Wallet, CalendarDays, CreditCard, PiggyBank } from "lucide-react";
@@ -29,6 +31,7 @@ export function CashView({
   dues,
   savings,
 }: Props) {
+  const wide = useWide();
   const locale = useLocale(),
     labels = cashLabels[locale],
     to = useLocalHref();
@@ -101,8 +104,8 @@ export function CashView({
     );
   }
   return (
-    <div className="space-y-4">
-      <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#533dd1] to-[#6248d9] px-5 pt-5 pb-3 text-white">
+    <div className="home-summary">
+      <section className="home-hero relative overflow-hidden rounded-3xl bg-linear-to-br from-[#533dd1] to-[#6248d9] px-5 pt-5 pb-3 text-white">
         <svg
           aria-hidden
           className="pointer-events-none absolute top-0 right-0"
@@ -156,7 +159,7 @@ export function CashView({
           </div>
         </div>
       </section>
-      <section>
+      <section className="home-balances">
         <h2 className={header}>
           {labels.balances}
           <span className={muted}>{date(today, true)}</span>
@@ -173,9 +176,13 @@ export function CashView({
         </div>
       </section>
       {payday && (
-        <details>
+        <details className="home-dues" open={wide}>
           <summary className="cursor-pointer py-2 text-sm font-bold text-primary">
-            {labels.until} · {date(payday)}
+            {!wide && <CalendarDays size={17} className="text-primary" />}
+            {wide ? labels.until : responsive[locale].upcoming}
+            <span className="ml-auto text-xs text-muted-foreground">
+              {date(payday)}
+            </span>
           </summary>
           <div className="divide-y rounded-2xl border px-3">
             {dues.map((d, i) => (

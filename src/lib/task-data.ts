@@ -27,3 +27,47 @@ export async function currentTasks() {
     tasks: payTasks(plan),
   };
 }
+
+import { shift, activitySchema } from "@/lib/period-report";
+import { taskEvidence } from "@/lib/pay-tasks";
+import { createClient } from "@/lib/supabase/server";
+export async function taskProgress(
+  active: NonNullable<Awaited<ReturnType<typeof currentTasks>>>,
+) {
+  const db = await createClient();
+  const args = {
+    p_list: active.scope.list_id,
+    p_currency: active.scope.currency,
+  };
+  const [manual, report, credits] = await Promise.all([
+    db.from("pay_tasks").select("task").match(active.scope),
+    db.rpc("period_activity", {
+      ...args,
+      p_from: active.period.from,
+      p_to: shift(active.today, 1),
+    }),
+    db
+      .rpc(
+        "credit_activity",
+        { ...args, p_today: active.today },
+        { count: "exact" },
+      )
+      .gte("day", active.period.from)
+      .not("credit", "is", null)
+      .select("credit,capital"),
+  ]);
+  const { data, error } = manual;
+  const activity = activitySchema.safeParse(report.data);
+  if (
+    error ||
+    report.error ||
+    !activity.success ||
+    credits.error ||
+    credits.count !== credits.data.length
+  )
+    return null;
+  return {
+    checked: data.map((row) => row.task),
+    evidence: taskEvidence(active.tasks, activity.data, credits.data),
+  };
+}

@@ -1,3 +1,4 @@
+import { HomeTasks } from "@/components/home-tasks";
 import { PayPanel } from "@/components/pay-panel";
 import { cashLabels } from "@/i18n/cash";
 import { Suspense } from "react";
@@ -27,7 +28,7 @@ import { totalsByCurrency } from "@/lib/money";
 import { toISODate } from "@/lib/parser";
 import { userNow } from "@/lib/today";
 
-const RECENT_LIMIT = 3;
+const RECENT_LIMIT = 7;
 /** Los primeros días del mes, el inicio muestra cómo cerró el anterior. */
 const CLOSING_DAYS = 5;
 
@@ -92,10 +93,10 @@ async function Dashboard({
     totalsByCurrency(rows, list.currency)[0].spentCents;
 
   return (
-    <>
+    <div className={isCurrent ? "home-layout" : "home-past"}>
       {isCurrent && <CashDashboard list={list} now={now} />}
       {isCurrent ? (
-        <details className="group">
+        <details className="home-history group">
           <summary className="cursor-pointer py-2 text-sm font-bold text-primary">
             {cashLabels[await getLocale()].history}
           </summary>
@@ -118,14 +119,21 @@ async function Dashboard({
       )}
       {isCurrent && (
         <Suspense fallback={null}>
-          <PayPanel
-            compact
-            listId={list.id}
-            currency={list.currency}
-            now={now}
-            categories={categories}
-            month={monthTransactions}
-          />
+          <div className="home-margin">
+            <PayPanel
+              compact
+              listId={list.id}
+              currency={list.currency}
+              now={now}
+              categories={categories}
+              month={monthTransactions}
+            />
+          </div>{" "}
+        </Suspense>
+      )}
+      {isCurrent && (
+        <Suspense fallback={null}>
+          <HomeTasks />
         </Suspense>
       )}
       {closing && (
@@ -151,6 +159,6 @@ async function Dashboard({
           expenses(currentTransactions ?? monthTransactions),
         )}
       />
-    </>
+    </div>
   );
 }
