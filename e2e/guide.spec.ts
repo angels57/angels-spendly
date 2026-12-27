@@ -1,0 +1,121 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+test("guía y tareas de la quincena", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const { API_URL, SERVICE_ROLE_KEY } = process.env;
+  if (
+    !API_URL ||
+    !/^http:\/\/(localhost|127\.0\.0\.1):\d+\/?$/.test(API_URL) ||
+    !SERVICE_ROLE_KEY
+  ) {
+    throw new Error(
+      "Se requieren API_URL local y SERVICE_ROLE_KEY de Supabase local",
+    );
+  }
+  const local = createClient(API_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (url, init) => fetch(url, { ...init, redirect: "error" }),
+    },
+  });
+  const { admin } = local.auth;
+  const ids: string[] = [];
+  async function login(target: Page) {
+    const email = `finance-${randomUUID()}@example.com`;
+    const password = `Qa1!${randomUUID()}`;
+    const { data, error } = await admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { locale: "es" },
+    });
+    if (error) throw error;
+    ids.push(data.user.id);
+    await target.goto("/es/login");
+    await target.locator('[name="email"]').fill(email);
+    await target.locator('[name="password"]').fill(password);
+    await target.locator('button[type="submit"]').click();
+    await expect(target).toHaveURL(/\/es\/?$/);
+  }
+  try {
+    await login(page);
+    const help = page.getByRole("button", { name: "Guía", exact: true });
+    await help.click();
+    await expect(page.getByRole("dialog")).toContainText(
+      "¿Cuánto puedo gastar hoy?",
+    );
+    await page.getByRole("button", { name: "Cerrar guía" }).click();
+    await page.goto("/es/plan");
+    await page.getByRole("link", { name: "Tareas de mi quincena" }).click();
+    await expect(
+      page.getByText("Configura tu plan para empezar"),
+    ).toBeVisible();
+    const list = await local
+      .from("lists")
+      .select("id")
+      .eq("owner_id", ids[0])
+      .single();
+    const category = await local
+      .from("categories")
+      .select("id")
+      .eq("list_id", list.data!.id)
+      .eq("kind", "expense")
+      .limit(1)
+      .single();
+    const { error } = await local.from("pay_plans").insert({
+      list_id: list.data!.id,
+      currency: "COP",
+      income: 160000000,
+      obligations: 38000000,
+      needs: 47150000,
+      wants: 17500000,
+      savings: 20000000,
+      extra: 25000000,
+      categories: [category.data!.id],
+      first_day: 15,
+      second_day: 31,
+    });
+    if (error) throw error;
+    await page.reload();
+    const first = page.getByRole("checkbox").first();
+    await expect(page.getByRole("checkbox")).toHaveCount(13);
+    await expect(page.getByText(/123.500/)).toBeVisible();
+    await first.check();
+    await expect(first).toBeEnabled();
+    await page.reload();
+    await expect(first).toBeChecked();
+    await expect(
+      page.getByRole("strong").filter({ hasText: "1 / 13" }),
+    ).toBeVisible();
+    await page.screenshot({ path: "/private/tmp/spendly-guide-test.png" });
+    await first.uncheck();
+    await expect(first).toBeEnabled();
+    await page.reload();
+    await expect(first).not.toBeChecked();
+    for (const path of [
+      "transactions",
+      "categories",
+      "plan",
+      "plan/edit",
+      "recurring",
+      "settings",
+      "plan/report",
+      "plan/tasks",
+    ]) {
+      await page.goto("/es/" + path);
+      await help.click({ timeout: 10000 });
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      ).toBe(0);
+    }
+  } finally {
+    for (const id of ids) await admin.deleteUser(id);
+  }
+});

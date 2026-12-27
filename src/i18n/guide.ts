@@ -1,0 +1,410 @@
+import type { Task, Stage } from "@/lib/pay-tasks";
+type Topic = { title: string; steps: [string, string][] };
+type Guide = {
+  help: string;
+  close: string;
+  tasks: string;
+  reset: string;
+  done: string;
+  failed: string;
+  setup: string;
+  open: string;
+  routine: string;
+  stages: Record<Stage, string>;
+  labels: Record<Task["id"], string>;
+  topics: Record<string, Topic>;
+};
+export const guide: Record<"es" | "en", Guide> = {
+  es: {
+    help: "Guía",
+    close: "Cerrar guía",
+    tasks: "Tareas de mi quincena",
+    reset:
+      "La lista se renueva en tu próximo cobro. Marcar una tarea solo guarda tu avance.",
+    done: "Lista completa. Comprueba el cierre antes del siguiente cobro.",
+    failed: "No se pudo guardar. Revisa la conexión y la quincena activa.",
+    setup: "Configura tu plan para empezar",
+    open: "Abrir",
+    routine:
+      "Cada día registra tus compras. Cada domingo revisa los topes y compara tus movimientos con el banco.",
+    stages: {
+      payday: "Al cobrar",
+      review: "Durante la quincena",
+      closing: "Antes del próximo cobro",
+    },
+    labels: {
+      income: "Verificar el ingreso en el banco",
+      obligations: "Reservar para las cuotas",
+      needs: "Separar el dinero de necesidades",
+      savings: "Transferir el ahorro y anotarlo en el bolsillo",
+      extra: "Apartar para abonos adicionales",
+      wants: "Revisar el límite de gustos",
+      buffer: "Dejar el margen sin comprometer",
+      records: "Revisar categorías y eliminar duplicados",
+      limits: "Comprobar los límites mensuales",
+      bank: "Conciliar los registros con el banco",
+      principal: "Revisar los pagos y confirmar el capital si corresponde",
+      report: "Comparar el gasto real con el plan",
+      surplus: "Decidir qué hacer con el sobrante o cubrir el faltante",
+    },
+    topics: {
+      "/": {
+        title: "¿Cuánto puedo gastar hoy?",
+        steps: [
+          [
+            "Mes y quincena",
+            "El total superior suma los gastos del mes elegido. En el mes actual, revisa el disponible para gustos antes de comprar. No representa tu saldo bancario.",
+          ],
+          [
+            "Hasta el próximo cobro",
+            "Si reservaste $175.000 y gastaste $140.000, quedan como máximo $35.000. Los límites mensuales de las categorías pueden reducir esa cifra.",
+          ],
+          [
+            "Al registrar una compra",
+            "Escribe el concepto y el monto, por ejemplo «Cine 25 mil». Comprueba la categoría y la fecha. Si ya agotaste los gustos, aplaza compras opcionales.",
+          ],
+        ],
+      },
+      "/transactions": {
+        title: "¿En qué se fue el dinero?",
+        steps: [
+          [
+            "Revisión diaria",
+            "Busca por nota o categoría y compara cada importe con el banco. Corrige fechas o categorías equivocadas antes del cierre.",
+          ],
+          [
+            "Evita duplicados",
+            "Comprueba si ya se registró la cuota o el sueldo recurrente. Si moviste dinero al fondo, anótalo en Bolsillos en lugar de crear un gasto.",
+          ],
+          [
+            "Cada domingo",
+            "Revisa los movimientos sin categoría y los cargos repetidos. Dos importes iguales pueden corresponder a pagos distintos.",
+          ],
+        ],
+      },
+      "/plan": {
+        title: "Cómo repartir cada cobro",
+        steps: [
+          [
+            "Ritmo diario",
+            "Simula una compra antes de pagar y revisa cuánto te quedaría por día hasta el próximo cobro. La simulación no registra el gasto.",
+          ],
+          [
+            "Mi quincena",
+            "Reserva primero cuotas y necesidades. Si una factura vence antes del próximo cobro, asegúrate de cubrirla completa. El dinero sin asignar es el margen previsto para imprevistos.",
+          ],
+          [
+            "Créditos",
+            "Abre cada cuota y confirma con el extracto el capital pagado o el saldo posterior. Los intereses y seguros no reducen el capital. Vincula los abonos extra al gasto ya registrado.",
+          ],
+          [
+            "Bolsillos y metas",
+            "Separa el dinero en tu banco y registra el aporte. El ahorro neto suma aportes y resta retiros. El saldo inicial no cuenta como ahorro nuevo.",
+          ],
+          [
+            "Reserva para abonos",
+            "Al pagar, retira lo apartado del bolsillo y registra el pago una sola vez. La reserva puede quedar en cero aunque hayas avanzado en tu deuda.",
+          ],
+          [
+            "Antes de cobrar",
+            "En Progreso y cierres compara los gastos y el ahorro con el plan. Conserva las reservas que necesites para el mes siguiente.",
+          ],
+        ],
+      },
+      "/plan/edit": {
+        title: "Configurar la quincena",
+        steps: [
+          [
+            "Cobros",
+            "Escribe el ingreso neto de un solo cobro y los dos días de pago. El día 31 se ajusta al final de cada mes.",
+          ],
+          [
+            "Compromisos",
+            "Divide los gastos mensuales entre los dos cobros y reserva con anticipación para los vencimientos. Separa el ahorro del abono extra.",
+          ],
+          [
+            "Gustos y margen",
+            "Selecciona solo las categorías que salen de gustos. Deja un margen para imprevistos y evita aumentar el límite para ocultar excesos.",
+          ],
+        ],
+      },
+      "/categories": {
+        title: "Controlar los límites mensuales",
+        steps: [
+          [
+            "Presupuesto por categoría",
+            "Configura el tope de todo el mes. Por ejemplo, con $300.000 de comida y $225.000 gastados quedan $75.000.",
+          ],
+          [
+            "Ritmo de gasto",
+            "Consumir el 75 % el día 10 deja menos margen que hacerlo el día 25. Al recibir otra quincena el límite mensual sigue vigente.",
+          ],
+          [
+            "Clasifica con intención",
+            "Usa Ocio para salidas, Compras para ropa y Comida para almuerzos. Evita acumular pagos distintos en Otros.",
+          ],
+        ],
+      },
+      "/recurring": {
+        title: "Revisar pagos programados",
+        steps: [
+          [
+            "Próxima fecha",
+            "Comprueba importe, frecuencia y fecha de vencimiento. Un recurrente crea un registro en Spendly, no una transferencia bancaria.",
+          ],
+          [
+            "El día del pago",
+            "Verifica el cargo real antes de añadirlo de nuevo. Al terminar un préstamo, confirma el saldo con el banco y finaliza la regla.",
+          ],
+        ],
+      },
+      "/settings": {
+        title: "Preparar tus recordatorios",
+        steps: [
+          [
+            "Avisos del presupuesto",
+            "Activa las notificaciones en cada dispositivo. Si queda el 20 % o menos para gustos, revisa cuántos días faltan para cobrar.",
+          ],
+          [
+            "Ahorro y créditos",
+            "Antes de cobrar confirma si puedes completar el aporte. Cuando llegue un aviso de cuota, verifica fondos y revisa el extracto después del pago.",
+          ],
+          [
+            "Privacidad y moneda",
+            "Oculta los montos en la pantalla de bloqueo si lo prefieres. Los totales del plan usan la moneda principal de tu lista.",
+          ],
+        ],
+      },
+      "/plan/report": {
+        title: "Leer el cierre quincenal",
+        steps: [
+          [
+            "Real menos presupuesto",
+            "Un valor positivo en gastos significa que superaste el límite. En ingresos o ahorro significa que superaste la meta. Abre cada grupo para ver sus categorías.",
+          ],
+          [
+            "Cuotas mensuales",
+            "Si apartas $380.000 por cobro y pagas $760.000 de una vez, compara ambas quincenas antes de concluir que gastaste de más.",
+          ],
+          [
+            "Flujo neto",
+            "Del ingreso se restan gastos, ahorro neto y reservas netas. El dinero sin asignar del plan es una previsión. Los gastos sin asignar son movimientos que no encajan en los grupos.",
+          ],
+          [
+            "Cierres anteriores",
+            "Usa las flechas para comparar períodos. Una comparación de referencia usa el primer plan disponible. Las correcciones posteriores actualizan los gastos.",
+          ],
+        ],
+      },
+      "/plan/tasks": {
+        title: "Seguir tus metas",
+        steps: [
+          [
+            "Al cobrar",
+            "Completa cada tarea cuando hayas hecho la acción real. Los importes se toman del plan vigente.",
+          ],
+          [
+            "Antes del cierre",
+            "Puedes desmarcar una tarea para corregirla. El siguiente cobro inicia otra lista y conserva los registros de las quincenas anteriores.",
+          ],
+        ],
+      },
+    },
+  },
+  en: {
+    help: "Guide",
+    close: "Close guide",
+    tasks: "Pay period checklist",
+    reset:
+      "A new list starts on payday. Checking a task only saves your progress.",
+    done: "Checklist complete. Review your closing report before payday.",
+    failed: "Could not save. Check your connection and the current pay period.",
+    setup: "Set up your plan to get started",
+    open: "Open",
+    routine:
+      "Log purchases daily. Each Sunday, check limits and reconcile entries with your bank.",
+    stages: {
+      payday: "On payday",
+      review: "During the pay period",
+      closing: "Before the next paycheck",
+    },
+    labels: {
+      income: "Verify the deposit with your bank",
+      obligations: "Reserve loan payments",
+      needs: "Set aside essentials",
+      savings: "Transfer savings and record the deposit in a pocket",
+      extra: "Reserve extra loan payments",
+      wants: "Check your fun money limit",
+      buffer: "Keep the buffer available",
+      records: "Review categories and remove duplicates",
+      limits: "Check monthly limits",
+      bank: "Reconcile entries with your bank",
+      principal: "Review payments and confirm principal if applicable",
+      report: "Compare actual spending against the plan",
+      surplus: "Allocate any surplus or cover a shortfall",
+    },
+    topics: {
+      "/": {
+        title: "How much can I spend today?",
+        steps: [
+          [
+            "Month and pay period",
+            "The top total covers the selected month. Check your current fun money before buying. Your bank balance may differ.",
+          ],
+          [
+            "Until payday",
+            "A 175 budget with 140 spent leaves at most 35. Monthly category caps can lower that amount.",
+          ],
+          [
+            "Log purchases",
+            "Enter the amount and description, then verify the category and date. Postpone optional purchases when the budget runs out.",
+          ],
+        ],
+      },
+      "/transactions": {
+        title: "Where did my money go?",
+        steps: [
+          [
+            "Daily check",
+            "Search notes and categories. Compare amounts and dates with your bank.",
+          ],
+          [
+            "Avoid duplicates",
+            "Check scheduled entries before adding a payment. Record savings in a pocket instead of entering an expense.",
+          ],
+          [
+            "Weekly review",
+            "Verify uncategorized entries and repeated charges before removing duplicates.",
+          ],
+        ],
+      },
+      "/plan": {
+        title: "Divide your paycheck",
+        steps: [
+          [
+            "Daily pace",
+            "Preview a purchase to see how much you would have per day until payday. A preview does not record an expense.",
+          ],
+          [
+            "Pay period",
+            "Reserve payments and essentials first. Cover bills that fall due before payday. Unallocated money is your planned buffer.",
+          ],
+          [
+            "Loans",
+            "Confirm principal or the balance after payment using your statement. Interest and fees do not pay down principal. Link extra payments to existing expenses.",
+          ],
+          [
+            "Pockets and goals",
+            "Move funds at your bank and record the deposit. Net savings exclude opening balances and subtract withdrawals.",
+          ],
+          [
+            "Payment reserve",
+            "Withdraw reserved funds when you pay and record the payment once. The pocket can be empty while your debt falls.",
+          ],
+          [
+            "Before payday",
+            "Review spending and savings in your closing report. Keep reserves needed next month.",
+          ],
+        ],
+      },
+      "/plan/edit": {
+        title: "Set up a pay period",
+        steps: [
+          [
+            "Paydays",
+            "Enter one net paycheck and both paydays. Day 31 adjusts to month end.",
+          ],
+          [
+            "Commitments",
+            "Split monthly expenses across both paychecks and fund upcoming bills in advance. Keep savings separate from extra payments.",
+          ],
+          [
+            "Fun money",
+            "Select only eligible categories. Keep a buffer for surprises and avoid raising limits to hide overspending.",
+          ],
+        ],
+      },
+      "/categories": {
+        title: "Manage monthly limits",
+        steps: [
+          [
+            "Monthly caps",
+            "With a monthly food budget of 300 and spending of 225, you have 75 left.",
+          ],
+          [
+            "Pace",
+            "Using 75% by the 10th leaves less room than by the 25th. Another paycheck does not reset monthly caps.",
+          ],
+          [
+            "Categories",
+            "Separate food, shopping and entertainment so your reports stay useful.",
+          ],
+        ],
+      },
+      "/recurring": {
+        title: "Check scheduled payments",
+        steps: [
+          [
+            "Next date",
+            "Check the amount, frequency and due date. Scheduling creates an entry in Spendly without moving bank funds.",
+          ],
+          [
+            "Payment day",
+            "Verify the bank charge before recording it again. After payoff, check the statement and end the rule.",
+          ],
+        ],
+      },
+      "/settings": {
+        title: "Set reminders",
+        steps: [
+          [
+            "Budget",
+            "Enable notifications on each device. When 20% or less remains, check the time to payday.",
+          ],
+          [
+            "Savings and loans",
+            "Check whether you can finish saving before payday. Reserve upcoming payments and review the statement afterward.",
+          ],
+          [
+            "Privacy",
+            "Hide amounts on the lock screen if needed. Plan totals use your list’s main currency.",
+          ],
+        ],
+      },
+      "/plan/report": {
+        title: "Read the closing report",
+        steps: [
+          [
+            "Actual minus budget",
+            "A positive expense difference means overspending. For income and savings it means beating your target. Expand groups to see categories.",
+          ],
+          [
+            "Monthly payments",
+            "If you reserve 380 twice and pay 760 once, compare both periods before judging the difference.",
+          ],
+          [
+            "Cash flow",
+            "Subtract expenses, net savings and net reserves from income. Unallocated expenses are different from your planned buffer.",
+          ],
+          [
+            "Previous reports",
+            "Use the arrows to compare periods. Reference reports use the first available plan. Corrections update actuals.",
+          ],
+        ],
+      },
+      "/plan/tasks": {
+        title: "Track your goals",
+        steps: [
+          [
+            "On payday",
+            "Check tasks after completing the real action. Amounts come from your active plan.",
+          ],
+          [
+            "Before closing",
+            "Uncheck incorrect entries. Each payday starts a new list and preserves prior records.",
+          ],
+        ],
+      },
+    },
+  },
+};

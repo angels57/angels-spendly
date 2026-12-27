@@ -1,0 +1,21 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(7);
+set local request.jwt.claim.sub='73000000-0000-4000-8000-000000000009';
+insert into auth.users(id,email) values(auth.uid(),'tasks@example.test');
+select set_config('test.list',(select id::text from public.lists where owner_id=auth.uid()),true);
+set local role authenticated;
+insert into public.pay_tasks(list_id,currency,period_start,task)
+values(current_setting('test.list')::uuid,'COP','2026-12-15','income');
+select is(count(*),1::bigint,'persists') from public.pay_tasks;
+select is(count(*),0::bigint,'next period starts empty') from public.pay_tasks where period_start='2026-12-31';
+select is(count(*),0::bigint,'no financial entry') from public.transactions where list_id=current_setting('test.list')::uuid;
+select throws_ok($$insert into public.pay_tasks(list_id,currency,period_start,task) values(current_setting('test.list')::uuid,'COP','2026-12-15','income')$$,'23505',null,'no duplicates');
+set local request.jwt.claim.sub='73000000-0000-4000-8000-000000000011';
+select is(count(*),0::bigint,'private checks') from public.pay_tasks;
+select throws_ok($$insert into public.pay_tasks(list_id,currency,period_start,task) values(current_setting('test.list')::uuid,'COP','2026-12-15','report')$$,'42501',null,'cannot check another list');
+set local request.jwt.claim.sub='73000000-0000-4000-8000-000000000009';
+delete from public.pay_tasks where task='income';
+select is(count(*),0::bigint,'uncheck') from public.pay_tasks;
+select * from finish();
+rollback;

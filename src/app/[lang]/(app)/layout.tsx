@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { ScreenGuide } from "@/components/screen-guide";
 import { Settings } from "lucide-react";
 import { AppNav } from "@/components/app-nav";
 import { DockProvider } from "@/components/quick-dock";
@@ -37,7 +38,7 @@ async function AppHeader() {
     getActiveList(),
   ]);
   return (
-    <header className="flex items-center gap-3">
+    <header className="flex items-center gap-2">
       <Image
         src="/icons/icon-192.png"
         alt=""
@@ -52,6 +53,7 @@ async function AppHeader() {
       <span className="text-xs font-bold tracking-wide text-muted-foreground">
         {list.currency}
       </span>
+      <ScreenGuide />
       <Link
         href={to("/settings")}
         aria-label={t.common.settings}

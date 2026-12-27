@@ -404,6 +404,21 @@ export type Database = {
           },
         ]
       }
+      pay_tasks: {
+        Row: { user_id: string; list_id: string; currency: string; period_start: string; task: string; checked_at: string }
+        Insert: { user_id?: string; list_id: string; currency: string; period_start: string; task: string; checked_at?: string }
+        Update: { user_id?: string; list_id?: string; currency?: string; period_start?: string; task?: string; checked_at?: string }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "pay_tasks_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "lists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plan_history: {
         Row: { list_id: string; currency: string; effective_on: string; snapshot: Json }
         Insert: { list_id: string; currency: string; effective_on: string; snapshot: Json }
