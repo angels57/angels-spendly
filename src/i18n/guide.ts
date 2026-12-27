@@ -59,11 +59,11 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Mes y quincena",
-            "El total superior suma los gastos del mes elegido. En el mes actual, revisa el disponible para gustos antes de comprar. No representa tu saldo bancario.",
+            "Toca cada balance para ver los ingresos y gastos desde el inicio del mes o de la quincena hasta hoy. Un balance negativo indica que gastaste más de lo que ingresó en ese período.",
           ],
           [
             "Hasta el próximo cobro",
-            "Si reservaste $175.000 y gastaste $140.000, quedan como máximo $35.000. Los límites mensuales de las categorías pueden reducir esa cifra.",
+            "Confirma tu dinero sin bolsillos. Se descuentan los gastos recurrentes pendientes antes del cobro, las cuotas que vencen ese día y lo que falta ahorrar. Revisa los saldos tras conciliar o pagar por adelantado.",
           ],
           [
             "Al registrar una compra",
@@ -258,11 +258,11 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Month and pay period",
-            "The top total covers the selected month. Check your current fun money before buying. Your bank balance may differ.",
+            "Tap either balance to see income minus expenses for the month or pay period through today.",
           ],
           [
             "Until payday",
-            "A 175 budget with 140 spent leaves at most 35. Monthly category caps can lower that amount.",
+            "Confirm funds excluding pockets. Reserves cover recurring expenses before payday, installments due on payday and remaining savings. Recheck after early payments.",
           ],
           [
             "Log purchases",

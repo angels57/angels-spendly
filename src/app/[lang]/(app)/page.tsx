@@ -1,7 +1,10 @@
+import { PayPanel } from "@/components/pay-panel";
+import { cashLabels } from "@/i18n/cash";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { DashboardSkeleton } from "@/components/skeletons";
-import { PayPanel } from "@/components/pay-panel";
+import { CashDashboard } from "@/components/cash-dashboard";
+import { getLocale } from "@/i18n/server";
 import { MonthClosing, MonthSummary } from "@/components/month-summary";
 import { DashboardFeed } from "@/components/dashboard-feed";
 import {
@@ -90,13 +93,29 @@ async function Dashboard({
 
   return (
     <>
-      <MonthSummary
-        transactions={monthTransactions}
-        categories={categories}
-        currency={list.currency}
-        month={month}
-        now={now}
-      />
+      {isCurrent && <CashDashboard list={list} now={now} />}
+      {isCurrent ? (
+        <details className="group">
+          <summary className="cursor-pointer py-2 text-sm font-bold text-primary">
+            {cashLabels[await getLocale()].history}
+          </summary>
+          <MonthSummary
+            transactions={monthTransactions}
+            categories={categories}
+            currency={list.currency}
+            month={month}
+            now={now}
+          />
+        </details>
+      ) : (
+        <MonthSummary
+          transactions={monthTransactions}
+          categories={categories}
+          currency={list.currency}
+          month={month}
+          now={now}
+        />
+      )}
       {isCurrent && (
         <Suspense fallback={null}>
           <PayPanel

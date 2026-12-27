@@ -1,0 +1,140 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+test("saldos privados y disponible en Inicio", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const { API_URL, SERVICE_ROLE_KEY } = process.env;
+  if (
+    !API_URL ||
+    !/^http:\/\/(localhost|127\.0\.0\.1):\d+\/?$/.test(API_URL) ||
+    !SERVICE_ROLE_KEY
+  ) {
+    throw new Error(
+      "Se requieren API_URL local y SERVICE_ROLE_KEY de Supabase local",
+    );
+  }
+  const local = createClient(API_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (url, init) => fetch(url, { ...init, redirect: "error" }),
+    },
+  });
+  const { admin } = local.auth;
+  const ids: string[] = [];
+  async function login(target: Page) {
+    const email = `finance-${randomUUID()}@example.com`;
+    const password = `Qa1!${randomUUID()}`;
+    const { data, error } = await admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { locale: "es" },
+    });
+    if (error) throw error;
+    ids.push(data.user.id);
+    await target.goto("/es/login");
+    await target.locator('[name="email"]').fill(email);
+    await target.locator('[name="password"]').fill(password);
+    await target.locator('button[type="submit"]').click();
+    await expect(target).toHaveURL(/\/es\/?$/);
+  }
+  try {
+    await login(page);
+    const help = page.getByRole("button", { name: "Guía", exact: true });
+    await help.click();
+    await expect(page.getByRole("dialog")).toContainText(
+      "¿Cuánto puedo gastar hoy?",
+    );
+    await page.getByRole("button", { name: "Cerrar guía" }).click();
+    await page.goto("/es/plan");
+    await page.getByRole("link", { name: "Tareas de mi quincena" }).click();
+    await expect(
+      page.getByText("Configura tu plan para empezar"),
+    ).toBeVisible();
+    const list = await local
+      .from("lists")
+      .select("id")
+      .eq("owner_id", ids[0])
+      .single();
+    const category = await local
+      .from("categories")
+      .select("id")
+      .eq("list_id", list.data!.id)
+      .eq("kind", "expense")
+      .limit(1)
+      .single();
+    const { error } = await local.from("pay_plans").insert({
+      list_id: list.data!.id,
+      currency: "COP",
+      income: 160000000,
+      obligations: 38000000,
+      needs: 47150000,
+      wants: 17500000,
+      savings: 20000000,
+      extra: 25000000,
+      categories: [category.data!.id],
+      first_day: 15,
+      second_day: 31,
+    });
+    if (error) throw error;
+
+    const today = await page.evaluate(() =>
+      new Date().toLocaleDateString("sv-SE"),
+    );
+    const rules = await local
+      .from("recurring_transactions")
+      .insert(
+        [1043000, 480000].map((amount, i) => ({
+          list_id: list.data!.id,
+          created_by: ids[0],
+          amount,
+          note: i ? "Bicicleta" : "Última cuota",
+          currency: "COP",
+          kind: "expense",
+          start_date: today,
+          next_run: today,
+          credit_reminder: true,
+        })),
+      );
+    if (rules.error) throw rules.error;
+    await page.goto("/es");
+    await page.getByRole("button", { name: "Ingresar saldos" }).click();
+    for (const [label, v] of [
+      ["DaviPlata", "1500000"],
+      ["Nequi", "300000"],
+      ["Efectivo", "123000"],
+    ])
+      await page.getByLabel(label, { exact: true }).fill(v);
+    await page.getByRole("button", { name: "Confirmar saldos" }).click();
+    const hero = page
+      .locator("section")
+      .filter({ hasText: "Disponible para gastar" })
+      .first();
+    await expect(hero).toContainText("1.923.000");
+    await page.reload();
+    await expect(hero).toContainText("200.000");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+    ).toBe(0);
+    const tx = await local.from("transactions").insert({
+      list_id: list.data!.id,
+      created_by: ids[0],
+      amount: 10000,
+      currency: "COP",
+      kind: "expense",
+      occurred_on: await page.evaluate(() =>
+        new Date().toLocaleDateString("sv-SE"),
+      ),
+    });
+    if (tx.error) throw tx.error;
+    await page.reload();
+    await expect(hero).toContainText("190.000");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: "/private/tmp/spendly-check-home.png" });
+  } finally {
+    for (const id of ids) await admin.deleteUser(id);
+  }
+});

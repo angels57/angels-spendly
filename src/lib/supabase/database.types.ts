@@ -34,6 +34,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      cash_checks: {
+        Row: { user_id:string;list_id:string;currency:string;confirmed_on:string;daviplata:number;nequi:number;cash:number;baseline:number }
+        Insert: Database["public"]["Tables"]["cash_checks"]["Row"]
+        Update: Partial<Database["public"]["Tables"]["cash_checks"]["Row"]>
+        Relationships: []
+      }
       budgets: {
         Row: {
           amount: number
@@ -666,6 +672,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      home_flow: {Args:{p_list:string;p_currency:string;p_today:string;p_from:string};Returns:number}
+      home_dues: {Args:{p_list:string;p_currency:string;p_payday:string};Returns:{day:string;label:string;cents:number}[]}
       clamp_month_day: {
         Args: { p_day: number; p_month: string }
         Returns: string
