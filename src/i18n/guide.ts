@@ -59,7 +59,7 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Mes y quincena",
-            "Toca cada resultado para ver los ingresos y gastos desde el inicio del mes o de la quincena hasta hoy. Un resultado negativo indica que gastaste más de lo que ingresó en ese período.",
+            "La tarjeta compara los gastos con todos los ingresos registrados en el mismo período y moneda, incluidas las primas. Abre Gastos del mes o Saldo actual para ver el detalle.",
           ],
           [
             "Hasta el próximo cobro",
@@ -289,7 +289,7 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Month and pay period",
-            "Tap either result to see income minus expenses for the month or pay period through today.",
+            "Spending is compared with all income in the same period and currency, including bonuses. Expand monthly spending or current balance for details.",
           ],
           [
             "Until payday",

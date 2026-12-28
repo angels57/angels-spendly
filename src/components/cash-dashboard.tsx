@@ -14,7 +14,9 @@ import { getLocale } from "@/i18n/server";
 export async function CashDashboard({
   list,
   now,
+  children,
 }: {
+  children: React.ReactNode;
   list: { id: string; currency: CurrencyCode };
   now: Date;
 }) {
@@ -33,7 +35,13 @@ export async function CashDashboard({
     .match({ user_id: user.id, list_id: list.id, currency: list.currency })
     .lte("confirmed_on", today)
     .maybeSingle();
-  if (anchorError) return <p role="alert">{cashLabels[locale].load}</p>;
+  if (anchorError)
+    return (
+      <>
+        <p role="alert">{cashLabels[locale].load}</p>
+        {children}
+      </>
+    );
   const valid = planSchema.safeParse(plan.data).data;
   const period = valid ? payPeriod(now, valid) : null;
   const activity = (from: string) =>
@@ -47,7 +55,12 @@ export async function CashDashboard({
   const m = activitySchema.safeParse(month.data).data,
     p = activitySchema.safeParse(pay?.data).data;
   if (plan.error || !m || dues?.error || (period && !p))
-    return <p role="alert">{cashLabels[locale].load}</p>;
+    return (
+      <>
+        <p role="alert">{cashLabels[locale].load}</p>
+        {children}
+      </>
+    );
   const summary = (a: typeof m, from: string) => ({
     from,
     income: a.rows.reduce((n, r) => n + (r.kind === "income" ? r.cents : 0), 0),
@@ -65,6 +78,7 @@ export async function CashDashboard({
   return (
     <>
       <CashView
+        history={children}
         budget={
           valid
             ? valid.needs + valid.wants + valid.obligations + valid.extra

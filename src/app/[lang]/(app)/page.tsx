@@ -1,10 +1,10 @@
 import { PayPanel } from "@/components/pay-panel";
-import { cashLabels } from "@/i18n/cash";
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { DashboardSkeleton } from "@/components/skeletons";
 import { CashDashboard } from "@/components/cash-dashboard";
-import { getLocale } from "@/i18n/server";
+
 import { MonthClosing, MonthSummary } from "@/components/month-summary";
 import { DashboardFeed } from "@/components/dashboard-feed";
 import {
@@ -93,12 +93,8 @@ async function Dashboard({
 
   return (
     <div className={isCurrent ? "home-layout" : "home-past"}>
-      {isCurrent && <CashDashboard list={list} now={now} />}
       {isCurrent ? (
-        <details className="home-history group">
-          <summary className="cursor-pointer py-2 text-sm font-bold text-primary">
-            {cashLabels[await getLocale()].history}
-          </summary>
+        <CashDashboard list={list} now={now}>
           <MonthSummary
             transactions={monthTransactions}
             categories={categories}
@@ -106,7 +102,7 @@ async function Dashboard({
             month={month}
             now={now}
           />
-        </details>
+        </CashDashboard>
       ) : (
         <MonthSummary
           transactions={monthTransactions}

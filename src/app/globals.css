@@ -409,15 +409,6 @@ body:has(.spendly-shell) {
   .home-feed {
     margin-top: -0.5rem;
   }
-  .home-hero {
-    padding: 14px 18px 3px;
-  }
-  .home-hero > div {
-    margin-top: 10px;
-  }
-  .home-balances details {
-    padding: 10px;
-  }
   .home-dues {
     margin-top: -0.5rem;
   }
@@ -517,26 +508,12 @@ body:has(.spendly-shell) {
   .home-layout > * {
     grid-column: 2;
   }
-  .home-summary > .home-hero,
-  .home-summary > .home-balances {
+  .home-summary > .spend-card {
     grid-column: 1/-1;
-  }
-  .home-hero {
-    padding: 24px 28px 12px;
-  }
-  .home-hero strong {
-    font-size: 2.75rem;
-  }
-  .home-hero b {
-    font-size: 1.2rem;
-  }
-  .home-hero svg[width="140"] {
-    transform-origin: top right;
-    transform: scale(1.65);
   }
   .home-layout > .home-feed {
     grid-column: 1;
-    grid-row: 3 / span 5;
+    grid-row: 2 / span 5;
   }
   .inline-dock {
     order: -1;
@@ -590,18 +567,8 @@ body:has(.spendly-shell) {
     grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
     gap: 32px;
   }
-  .home-summary > .home-hero {
-    grid-column: 1;
-  }
-  .home-summary > .home-balances {
-    grid-column: 2;
-    align-self: center;
-  }
   .home-layout > .home-feed {
     grid-row: 2 / span 5;
-  }
-  .home-balances details {
-    padding: 16px;
   }
   .spendly-shell:has([data-page="/settings"]) .app-content > div:first-child,
   .spendly-shell:has([data-page="/plan/tasks"]) .app-content,
@@ -687,22 +654,6 @@ body:has(.spendly-shell) {
   .wide-tasks {
     display: none;
   }
-  .home-hero {
-    padding: 14px 20px 3px;
-    line-height: 1.25;
-  }
-  .home-hero strong {
-    font-size: clamp(1.8rem, 9vw, 2.25rem);
-    font-weight: 900;
-  }
-  .home-hero b {
-    font-size: clamp(0.9rem, 4.4vw, 1.1rem);
-    font-weight: 850;
-  }
-  .home-hero > div {
-    margin-top: 12px;
-    padding-block: 9px;
-  }
   .mobile-period {
     line-height: 1.3;
   }
@@ -765,9 +716,6 @@ body:has(.spendly-shell) {
     display: block;
     font-weight: 850;
     overflow-wrap: anywhere;
-  }
-  .balance-more {
-    order: 4;
   }
   .more-trigger {
     display: flex;
@@ -1120,5 +1068,208 @@ body:has(.spendly-shell) {
   }
   .plan-budget .plan-heading {
     margin-bottom: 5px;
+  }
+}
+
+.spend-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  border-radius: 26px;
+  padding: 18px 30px 4px;
+  color: white;
+  background: linear-gradient(117deg, #4933b9, #5840c5);
+  font-size: 0.94rem;
+  font-weight: 650;
+}
+.spend-card > svg {
+  z-index: -1;
+  transform: scale(1.65);
+  transform-origin: top right;
+  opacity: 0.65;
+}
+.spend-card svg {
+  flex: none;
+}
+.spend-card :is(header, h2, summary, .spend-figures, .spend-link),
+.spend-card summary > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.spend-card header {
+  font-size: 0.875rem;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.spend-card h2,
+.spend-card summary > span {
+  font-size: 1.06rem;
+  font-weight: 850;
+}
+.spend-card header span {
+  margin-left: auto;
+}
+.spend-card header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  cursor: pointer;
+}
+.spend-card > strong {
+  display: block;
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.spend-card .outflow {
+  color: #ffc3c3;
+}
+.spend-card .positive {
+  color: #a1ffdf;
+}
+.spend-caption {
+  margin-top: 5px;
+  font-weight: 700;
+}
+.spend-figures {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 14px 0 18px;
+}
+.spend-figures b {
+  margin-left: 7px;
+  font-weight: 850;
+}
+.spend-card details,
+.spend-card .spend-link {
+  border-top: 1px solid #ffffff45;
+}
+.spend-card summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 15px 0;
+}
+.spend-card summary::-webkit-details-marker {
+  display: none;
+}
+.spend-card summary b {
+  margin-left: auto;
+  font-size: 1.34rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.spend-card summary small {
+  font-size: 0.875rem;
+  color: #eeeaff;
+}
+.spend-card summary > svg {
+  margin-left: 7px;
+}
+.spend-card details[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.spend-card .spend-link {
+  width: 100%;
+  min-height: 54px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 800;
+  text-align: left;
+}
+.spend-link svg:last-child,
+.spend-gap summary svg {
+  margin-left: auto;
+}
+.spend-card .spend-link:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.spend-gap p {
+  padding-bottom: 12px;
+}
+.spend-card :focus-visible {
+  outline-color: white;
+  outline-offset: -2px;
+}
+@media (max-width: 700px) {
+  .spend-card {
+    padding: 8px 18px 3px;
+    border-radius: 23px;
+    font-size: 0.8125rem;
+  }
+  .spend-card > svg {
+    transform: none;
+  }
+  .spend-card header {
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+  .spend-card h2,
+  .spend-card summary > span {
+    font-size: 0.92rem;
+    gap: 6px;
+  }
+  .spend-card > strong {
+    font-size: clamp(1.9rem, 9.5vw, 2.4rem);
+  }
+  .spend-card .spend-figures {
+    font-size: 0.76rem;
+    padding: 10px 0 13px;
+    align-items: start;
+  }
+  .spend-figures b {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 1rem;
+  }
+  .spend-card details:not(.spend-gap) > summary {
+    display: grid;
+    grid-template-columns: 1fr auto 17px;
+    gap: 2px 6px;
+    padding: 11px 0;
+  }
+  .spend-card summary small {
+    font-size: 0.75rem;
+    margin-left: 24px;
+  }
+  .spend-card summary b {
+    grid-column: 2;
+    grid-row: 1/3;
+    font-size: 1.1rem;
+    max-width: 40vw;
+  }
+  .spend-card details:not(.spend-gap) > summary > svg {
+    grid-column: 3;
+    grid-row: 1/3;
+    margin: 0;
+  }
+  .spend-card .spend-link {
+    font-size: 0.81rem;
+    min-height: 46px;
+  }
+}
+@media (max-width: 370px) {
+  .spend-card {
+    padding-inline: 12px;
+  }
+  .spend-card header span {
+    order: 3;
+    width: 100%;
+    margin: 0 0 4px;
+  }
+  .spend-card header button {
+    margin-left: auto;
+    margin-right: -6px;
+  }
+  .spend-card summary b {
+    font-size: 0.94rem;
+  }
+  .spend-card summary > span {
+    font-size: 0.82rem;
   }
 }

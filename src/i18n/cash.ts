@@ -6,7 +6,8 @@ export const cashLabels = {
     expenses: "Gastos",
     actual: "Saldo actual",
     historyTotal: "Todo el historial hasta hoy",
-    balances: "Resultados",
+    payExpenses: "Gastos de la quincena",
+    monthExpenses: "Gastos del mes",
     monthly: "Resultado del mes",
     period: "Resultado de la quincena",
     difference: "Diferencia por conciliar",
@@ -16,7 +17,7 @@ export const cashLabels = {
     savings: "Meta de ahorro",
     total: "Total por reservar",
     load: "No se pudieron cargar los saldos. Vuelve a abrir Inicio.",
-    history: "Ver gastos por categoría y meses anteriores",
+    history: "Categorías y meses anteriores",
   },
   en: {
     opening: "Opening balance on",
@@ -25,7 +26,8 @@ export const cashLabels = {
     expenses: "Expenses",
     actual: "Current balance",
     historyTotal: "All records through today",
-    balances: "Results",
+    payExpenses: "Pay period spending",
+    monthExpenses: "Monthly spending",
     monthly: "Monthly result",
     period: "Pay period result",
     difference: "Difference to reconcile",
@@ -38,3 +40,32 @@ export const cashLabels = {
     history: "View categories and previous months",
   },
 };
+
+export function spendingMessage(
+  expenses: number,
+  income: number,
+  locale: "es" | "en",
+  pay: boolean,
+) {
+  const es = locale === "es";
+  if (income <= 0)
+    return es
+      ? pay
+        ? "No hay ingresos registrados esta quincena."
+        : "No hay ingresos registrados este mes."
+      : pay
+        ? "No income recorded this pay period."
+        : "No income recorded this month.";
+  const value = new Intl.NumberFormat(es ? "es-CO" : "en-US", {
+    maximumFractionDigits: 1,
+  }).format((100 * expenses) / income);
+  return es
+    ? "Has gastado el " +
+        value +
+        " % de tus ingresos " +
+        (pay ? "de esta quincena." : "de este mes.")
+    : "You’ve spent " +
+        value +
+        "% of your income " +
+        (pay ? "this pay period." : "this month.");
+}

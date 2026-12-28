@@ -153,12 +153,26 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
     if (check.error) throw check.error;
     await page.reload();
     await expect(hero).toContainText("45.470");
-    await page.getByText("Detalle del saldo", { exact: true }).click();
-    await expect(page.locator(".balance-more:visible")).toContainText("55.470");
+    await expect(hero.getByText("Gastos de la quincena")).toBeVisible();
+    await expect(hero.locator(".spend-caption")).toContainText(
+      "No hay ingresos",
+    );
+    await hero.getByText("Gastos del mes", { exact: true }).click();
+    await expect(hero.getByText("Resultado del mes")).toBeVisible();
+    await hero.getByText("Saldo actual", { exact: true }).click();
+    await expect(page.locator(".spend-balance:visible")).toContainText(
+      "55.470",
+    );
     await page.getByRole("button", { name: "Ocultar saldo" }).click();
     await expect(hero).not.toContainText("45.470");
+    await expect(hero).not.toContainText("10.000");
     await page.getByRole("button", { name: "Mostrar saldo" }).click();
     await expect(hero).toContainText("45.470");
+    await hero
+      .getByRole("button", { name: "Categorías y meses anteriores" })
+      .click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.locator(".mobile-pay summary:visible").click();
     await expect(page.locator(".mobile-pay:visible")).toContainText(
       "Bicicleta",
@@ -169,8 +183,25 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
     await page.getByRole("button", { name: "Más", exact: true }).click();
     await page.getByRole("button", { name: "Categorías", exact: true }).click();
     await expect(page).toHaveURL(/categories$/);
+    await local
+      .from("transactions")
+      .insert(
+        [
+          { kind: "income", amount: 3321507 },
+          { kind: "expense", amount: 3219240 },
+        ].map((row) => ({
+          ...row,
+          list_id: list.data!.id,
+          created_by: ids[0],
+          currency: "COP",
+          occurred_on: today,
+        })),
+      )
+      .throwOnError();
     await page.goto("/es");
     await expect(hero).toBeVisible();
+    await expect(hero.locator(".spend-caption")).toContainText("97,2 %");
+    await expect(hero.locator("strong")).toContainText("3.229.240");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: "/private/tmp/spendly-check-home.png" });
 

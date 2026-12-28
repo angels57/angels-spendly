@@ -1,10 +1,15 @@
 "use client";
 import { useWide } from "./quick-dock";
 import { responsive } from "@/i18n/responsive";
-import { cashLabels } from "@/i18n/cash";
+import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "./ui/dialog";
+import { cashLabels, spendingMessage } from "@/i18n/cash";
 import Link from "next/link";
 import { useState } from "react";
 import {
+  ReceiptText,
+  Shapes,
+  ChevronDown,
+  ChevronRight,
   Eye,
   EyeOff,
   Wallet,
@@ -18,6 +23,7 @@ import { fromISODate, dateLocale } from "@/lib/dates";
 
 type Summary = { income: number; expenses: number; from: string };
 type Props = {
+  history: React.ReactNode;
   budget: number;
   anchor?: { date: string; opening: number };
   currency: string;
@@ -30,6 +36,7 @@ type Props = {
   savings: number;
 };
 export function CashView({
+  history,
   budget,
   anchor,
   currency,
@@ -50,7 +57,7 @@ export function CashView({
   const percent =
     pay && budget ? Math.round((100 * pay.expenses) / budget) : null;
   const money = (n: number) => formatMoney(n, currency, locale);
-  const balanceMoney = (n: number) => (!wide && hidden ? "••••••" : money(n));
+  const amount = (n: number) => (hidden ? "••••••" : money(n));
   const date = (s: string, year = false) =>
     fromISODate(s).toLocaleDateString(dateLocale(locale), {
       day: "numeric",
@@ -62,108 +69,48 @@ export function CashView({
   const line = "flex items-center gap-2 text-sm min-h-11";
   const header =
     "flex items-center justify-between gap-1 mb-2 font-extrabold text-lg";
-  function card(name: string, data: Summary | null) {
-    if (!data)
-      return (
-        <Link
-          className="flex items-center justify-center rounded-2xl bg-muted p-3 text-center text-sm font-bold text-primary"
-          href={to("/plan/edit")}
-        >
-          {labels.setup}
-        </Link>
-      );
-    const net = data.income - data.expenses;
-    return (
-      <details className="min-w-0 rounded-2xl bg-[#f5f4fb] p-3 dark:bg-muted">
-        <summary className="cursor-pointer list-none">
-          <span className="flex items-center gap-1.5 text-sm font-bold">
-            <CalendarDays className="size-4 text-primary" />
-            {name}
-          </span>
-          <strong
-            className={
-              "mt-2 block text-[clamp(1rem,5vw,1.35rem)] tracking-tight [overflow-wrap:anywhere] " +
-              (net < 0
-                ? "text-rose-700 dark:text-rose-300"
-                : net > 0
-                  ? "text-emerald-700 dark:text-emerald-300"
-                  : "")
-            }
-          >
-            {money(net)}
-          </strong>
-          <span className={muted}>
-            {date(data.from)} – {date(today)}
-          </span>
-          <span
-            aria-hidden
-            className="mt-3 flex h-1.5 gap-0.5 rounded-full bg-border"
-          >
-            <span
-              className="rounded-full bg-[#7356df]"
-              style={{ flex: data.income }}
-            />
-            <span
-              className="rounded-full bg-[#db9894]"
-              style={{ flex: data.expenses }}
-            />
-          </span>
-        </summary>
-        <div className="mt-3 text-xs [overflow-wrap:anywhere]">
-          {labels.income}
-          <b className="block">{money(data.income)}</b>
-          {labels.expenses}
-          <b className="block">{money(data.expenses)}</b>
-        </div>
-      </details>
-    );
-  }
+  const primary = pay ?? month;
+  const range = (start: string) =>
+    (start.slice(0, 7) === today.slice(0, 7) && locale === "es"
+      ? Number(start.slice(-2))
+      : date(start)) +
+    " – " +
+    date(today);
   const difference =
     pay && anchor && anchor.date >= pay.from
       ? Math.abs(pay.income - pay.expenses - totals.balanceCents)
       : 0;
-  const balances = (
-    <section className="home-balances">
-      <h2 className={header}>
-        {labels.balances}
-        <span className={muted}>{date(today, true)}</span>
-      </h2>
-      <div className="grid grid-cols-2 items-start gap-2.5">
-        {card(labels.monthly, month)}
-        {card(labels.period, pay)}
+  const figures = (data: Summary) => {
+    const result = data.income - data.expenses;
+    return (
+      <div className="spend-figures">
+        <span>
+          {labels.income}
+          <b>{amount(data.income)}</b>
+        </span>
+        <span>
+          {data === pay ? labels.period : labels.monthly}
+          <b
+            className={
+              hidden
+                ? ""
+                : result < 0
+                  ? "outflow"
+                  : result > 0
+                    ? "positive"
+                    : ""
+            }
+          >
+            {!hidden && result > 0 ? "+" : ""}
+            {amount(result)}
+          </b>
+        </span>
       </div>
-      <div className={"mt-2 flex items-center gap-1.5 " + muted}>
-        <i className="size-2 rounded-full bg-[#7356df]" />
-        {labels.income}
-        <i className="ml-2 size-2 rounded-full bg-[#db9894]" />
-        {labels.expenses}
-      </div>
-      {difference > 0 && (wide || !hidden) && (
-        <details className="mt-3 border-t pt-2 text-sm">
-          <summary className="cursor-pointer py-2 font-semibold">
-            {labels.difference} · {money(difference)}
-          </summary>
-          <p className={muted}>{labels.explanation}</p>
-        </details>
-      )}
-    </section>
-  );
-  const baseNote = (
-    <p className="text-[13px]">
-      {anchor ? (
-        <>
-          {labels.opening} {date(anchor.date, true)} · {money(anchor.opening)}
-        </>
-      ) : (
-        <>
-          {labels.historyTotal} · {currency}
-        </>
-      )}
-    </p>
-  );
+    );
+  };
   return (
     <div className="home-summary">
-      <section className="home-hero relative overflow-hidden rounded-3xl bg-linear-to-br from-[#533dd1] to-[#6248d9] px-5 pt-5 pb-3 text-white">
+      <section className="spend-card">
         <svg
           aria-hidden
           className="pointer-events-none absolute top-0 right-0"
@@ -180,45 +127,104 @@ export function CashView({
             />
           ))}
         </svg>
-        <h2 className="flex items-center gap-2 text-sm font-bold">
-          <Wallet size={18} />
-          {labels.actual}
-          {!wide && (
-            <button
-              type="button"
-              aria-label={hidden ? r.show : r.hide}
-              className="absolute top-1 right-2 grid size-11 place-items-center"
-              onClick={() => setHidden(!hidden)}
-            >
-              {hidden ? <EyeOff size={19} /> : <Eye size={19} />}
-            </button>
-          )}
-        </h2>
-        <strong
-          className="my-1 block text-[clamp(1.6rem,8vw,2.25rem)] leading-tight tracking-tight [overflow-wrap:anywhere]"
-          aria-live="polite"
-        >
-          {balanceMoney(totals.balanceCents)}
+        <header>
+          <h2>
+            <ReceiptText size={18} />
+            {pay ? labels.payExpenses : labels.monthExpenses}
+          </h2>
+          <span>{range(primary.from)}</span>
+          <button
+            type="button"
+            aria-label={hidden ? r.show : r.hide}
+            onClick={() => setHidden(!hidden)}
+          >
+            {hidden ? <EyeOff size={19} /> : <Eye size={19} />}
+          </button>
+        </header>
+        <strong className="outflow" aria-live="polite">
+          {amount(primary.expenses)}
         </strong>
-        {(wide || (!pay && !hidden)) && baseNote}
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/25 py-3 text-sm">
-          <div>
-            {labels.income}
-            <b className="block [overflow-wrap:anywhere]">
-              {balanceMoney(totals.incomeCents)}
+        {!hidden && (
+          <p className="spend-caption">
+            {spendingMessage(primary.expenses, primary.income, locale, !!pay)}
+          </p>
+        )}
+        {figures(primary)}
+        {pay ? (
+          <details>
+            <summary>
+              <span>
+                <CalendarDays size={18} />
+                {labels.monthExpenses}
+              </span>
+              <small>{range(month.from)}</small>
+              <b className="outflow">{amount(month.expenses)}</b>
+              <ChevronDown size={17} />
+            </summary>
+            {figures(month)}
+          </details>
+        ) : (
+          <Link className="spend-link" href={to("/plan/edit")}>
+            {labels.setup}
+            <ChevronRight size={17} />
+          </Link>
+        )}
+        <details className="spend-balance">
+          <summary>
+            <span>
+              <Wallet size={18} />
+              {labels.actual}
+            </span>
+            <small>{date(today, true)}</small>
+            <b className={totals.balanceCents < 0 && !hidden ? "outflow" : ""}>
+              {amount(totals.balanceCents)}
             </b>
+            <ChevronDown size={17} />
+          </summary>
+          <p>
+            {anchor ? (
+              <>
+                {labels.opening} {date(anchor.date, true)} ·{" "}
+                {amount(anchor.opening)}
+              </>
+            ) : (
+              labels.historyTotal
+            )}{" "}
+            · {currency}
+          </p>
+          <div className="spend-figures">
+            <span>
+              {labels.income}
+              <b>{amount(totals.incomeCents)}</b>
+            </span>
+            <span>
+              {labels.expenses}
+              <b className="outflow">{amount(totals.spentCents)}</b>
+            </span>
           </div>
-          <div className="border-l border-white/25 pl-3">
-            {labels.expenses}
-            <b className="block [overflow-wrap:anywhere]">
-              {balanceMoney(totals.spentCents)}
-            </b>
-          </div>
-        </div>
+          {difference > 0 && !hidden && (
+            <details className="spend-gap">
+              <summary>
+                {labels.difference} · {amount(difference)}
+                <ChevronDown size={16} />
+              </summary>
+              <p>{labels.explanation}</p>
+            </details>
+          )}
+        </details>
+        <Dialog>
+          <DialogTrigger className="spend-link" disabled={hidden}>
+            <Shapes size={17} />
+            {labels.history}
+            <ChevronRight size={17} />
+          </DialogTrigger>
+          <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-lg">
+            <DialogTitle className="pr-8">{labels.history}</DialogTitle>
+            {history}
+          </DialogContent>
+        </Dialog>
       </section>
-      {wide || !pay || !payday ? (
-        balances
-      ) : (
+      {!wide && pay && payday && (
         <>
           <section className="mobile-period">
             <h2 className={header}>
@@ -292,17 +298,6 @@ export function CashView({
             <Link href={to("/plan/savings")} className={line}>
               {labels.savings} · {r.goals} ›
             </Link>
-          </details>
-          <details className="balance-more">
-            <summary className="py-3 text-sm font-bold text-primary">
-              {r.detail}
-            </summary>
-            {!hidden && (
-              <>
-                {baseNote}
-                {balances}
-              </>
-            )}
           </details>
         </>
       )}
