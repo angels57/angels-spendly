@@ -1317,6 +1317,7 @@ body:has(.spendly-shell) {
 
 /* Home: one summary, one recommendation, three latest movements. */
 .spend-card {
+  width: 100%;
   position: relative;
   isolation: isolate;
   overflow: hidden;
