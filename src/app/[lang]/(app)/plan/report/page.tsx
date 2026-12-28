@@ -1,3 +1,4 @@
+import { workspaceText } from "@/i18n/workspace";
 import { planNav } from "@/i18n/plan-nav";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -140,7 +141,7 @@ async function Report({ searchParams }: Params) {
   const nav =
     "flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-primary";
   return (
-    <div className="space-y-4 pb-5 text-sm tabular-nums">
+    <div className="period-review space-y-4 pb-5 text-sm tabular-nums">
       {back}
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h1 className="text-2xl font-bold">{offset ? r.close : r.title}</h1>
@@ -216,6 +217,12 @@ async function Report({ searchParams }: Params) {
       </section>
       <section className={section}>
         <h2 className="font-bold">{r.status}</h2>
+        <div className="comparison-head">
+          <span>{t.transactionForm.category}</span>
+          <span>{r.budget}</span>
+          <span>{r.actual}</span>
+          <span>{workspaceText[locale].difference}</span>
+        </div>
         {(["income", ...expenseGroups, "savings"] as const).map((k) => {
           const target = k === "other" ? 0 : plan[k],
             value = actual[k],
@@ -225,7 +232,7 @@ async function Report({ searchParams }: Params) {
             k === "income" || k === "savings" ? delta < 0 : delta > 0;
           const parts = groups.filter((g) => g.group === k);
           return (
-            <div key={k} className="space-y-1 border-t pt-3">
+            <div key={k} className="comparison-row space-y-1 border-t pt-3">
               <div className="flex flex-wrap justify-between gap-1 font-semibold">
                 <h3>
                   {k === "other"
@@ -235,27 +242,37 @@ async function Report({ searchParams }: Params) {
                       : t.pay[k]}
                 </h3>
                 <span
-                  className={negative ? "text-destructive" : "text-primary"}
+                  className={
+                    k === "other"
+                      ? "text-muted-foreground"
+                      : negative
+                        ? "text-destructive"
+                        : "text-primary"
+                  }
                 >
-                  {delta < 0
-                    ? (k === "income"
-                        ? n.income
-                        : k === "savings"
-                          ? n.missing
-                          : n.under) +
-                      " · " +
-                      money(-delta)
-                    : delta > 0 && k !== "income" && k !== "savings"
-                      ? n.over + " · " + money(delta)
-                      : signed(delta)}
+                  {k === "other"
+                    ? workspaceText[locale].unallocated
+                    : delta < 0
+                      ? (k === "income"
+                          ? n.income
+                          : k === "savings"
+                            ? n.missing
+                            : n.under) +
+                        " · " +
+                        money(-delta)
+                      : delta > 0 && k !== "income" && k !== "savings"
+                        ? n.over + " · " + money(delta)
+                        : signed(delta)}
                 </span>
               </div>
               <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
                 <span>
-                  {r.actual} · {money(value)}
+                  <span>{r.actual} · </span>
+                  {money(value)}
                 </span>
                 <span>
-                  {r.budget} · {money(target)}
+                  <span>{r.budget} · </span>
+                  {k === "other" ? "—" : money(target)}
                 </span>
               </div>
               {parts.length > 0 && (

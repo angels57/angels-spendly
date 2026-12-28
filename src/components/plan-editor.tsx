@@ -210,6 +210,11 @@ export function PlanEditor({
             {currency}
           </span>
         </span>
+        {numbers[k] > 0 && (
+          <small className="block font-normal text-muted-foreground tabular-nums">
+            {money(numbers[k])}
+          </small>
+        )}
       </label>
     );
   }

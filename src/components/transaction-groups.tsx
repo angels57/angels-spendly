@@ -94,6 +94,12 @@ export function TransactionGroups({
   return (
     <>
       <section aria-label={t.nav.transactions} className="flex flex-col gap-5">
+        <div className="ledger-labels">
+          <span>{t.transactionForm.date}</span>
+          <span>{t.nav.transactions}</span>
+          <span>{t.transactionForm.category}</span>
+          <span>{t.transactionForm.amount}</span>
+        </div>
         {groups.map((group) => (
           <div key={group.day} className="flex flex-col gap-1">
             {!recent && (
@@ -153,7 +159,7 @@ export function TransactionGroups({
       </section>
 
       <Drawer open={editing !== null} onOpenChange={(open) => !open && close()}>
-        <DrawerContent className="mx-auto max-w-md">
+        <DrawerContent className="entry-panel mx-auto max-w-md">
           <DrawerHeader>
             <DrawerTitle className="text-lg font-bold">
               {t.transactionForm.editTitle}
@@ -218,12 +224,18 @@ function TransactionItem({
       disabled={!onSelect}
       aria-busy={tx.pending || undefined}
       className={cn(
-        "flex w-full pressable items-center gap-3 rounded-2xl bg-background px-1 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
+        "ledger-row flex w-full pressable items-center gap-3 rounded-2xl bg-background px-1 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
         recentDate && "px-0",
         tx.pending && "bg-primary/5 opacity-70 hover:bg-primary/5",
         confirmed && "animate-row-confirmed",
       )}
     >
+      <time className="ledger-date" dateTime={tx.occurredOn}>
+        {new Date(tx.occurredOn + "T12:00:00").toLocaleDateString(locale, {
+          day: "numeric",
+          month: "short",
+        })}
+      </time>
       <span
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-2xl text-lg",
@@ -261,15 +273,19 @@ function TransactionItem({
           </span>
         ) : (
           showCategory && (
-            <span className="text-xs text-muted-foreground">
+            <span className="ledger-sub text-xs text-muted-foreground">
               {tx.category?.name}
             </span>
           )
         )}
       </span>
+      <span className="ledger-category truncate">
+        {tx.category?.name ?? t.common.uncategorized}
+      </span>
       <span
         className={cn(
           "font-bold tabular-nums",
+          !income && "ledger-expense",
           recentDate &&
             "max-w-[54%] text-right font-extrabold [overflow-wrap:anywhere]",
           income && "text-emerald-700 dark:text-emerald-400",

@@ -144,6 +144,15 @@ export async function PlanOverview({
               </b>
             </div>
           </div>
+          <div className="plan-tools">
+            {" "}
+            <PurchasePreview
+              key={period.from + plan.currency}
+              currency={plan.currency}
+              remaining={result.remaining}
+              categories={categories}
+            />
+          </div>
         </div>
         <div>
           <div className="plan-between plan-sub">
@@ -198,12 +207,6 @@ export async function PlanOverview({
         </div>
       </div>
       <div className="plan-tools">
-        <PurchasePreview
-          key={period.from + plan.currency}
-          currency={plan.currency}
-          remaining={result.remaining}
-          categories={categories}
-        />
         <details className="group mb-2 border-t text-sm">
           <summary className="flex min-h-12 cursor-pointer items-center justify-between font-bold text-primary [&::-webkit-details-marker]:hidden">
             {n.caps}

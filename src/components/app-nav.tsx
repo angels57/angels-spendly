@@ -12,7 +12,7 @@ import {
   DialogTrigger,
   DialogClose,
 } from "./ui/dialog";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useState } from "react";
 import {
   Ellipsis,
   House,
@@ -20,8 +20,7 @@ import {
   ChartPie,
   Shapes,
   Settings,
-  Target,
-  CreditCard,
+  PanelLeft,
   Repeat2,
   ChartNoAxesCombined,
 } from "lucide-react";
@@ -36,6 +35,7 @@ const LINKS = [
 ] as const;
 
 export function AppNav() {
+  const [compact, setCompact] = useState(false);
   const wide = useWide();
   const t = useT();
   const localHref = useLocalHref();
@@ -47,12 +47,26 @@ export function AppNav() {
   }, [path]);
   if (path === "/plan/edit") return <span hidden data-plan-route />;
   return (
-    <nav aria-label={t.nav.label} className="spendly-nav" data-page={path}>
+    <nav
+      aria-label={t.nav.label}
+      className="spendly-nav"
+      data-compact={compact}
+      data-page={path}
+    >
       <div className="nav-brand">
         <Image src="/icons/icon-192.png" alt="" width={38} height={38} />
         <span>Spendly</span>
       </div>
+      <button
+        className="rail-toggle"
+        aria-expanded={!compact}
+        aria-label={t.nav.label}
+        onClick={() => setCompact(!compact)}
+      >
+        <PanelLeft size={20} />
+      </button>
       {LINKS.map(({ href, label, icon: Icon }) => {
+        if (wide && label === "categories") return null;
         if (!wide && label === "categories")
           return (
             <Dialog key={href}>
@@ -93,14 +107,13 @@ export function AppNav() {
           );
         const active =
           path === href ||
-          (path.startsWith(href + "/") &&
-            path !== "/plan/report" &&
-            (!wide || !["/plan/savings", "/plan/credits"].includes(path)));
+          (wide && label === "transactions" && path === "/categories") ||
+          (path.startsWith(href + "/") && path !== "/plan/report");
         return (
           <Link
             key={href}
             title={t.nav[label]}
-            aria-label={t.nav[label]}
+            aria-label={wide && label === "plan" ? r.plan : t.nav[label]}
             data-link={label}
             href={localHref(href)}
             aria-current={active ? "page" : undefined}
@@ -113,8 +126,6 @@ export function AppNav() {
       })}
       {(
         [
-          ["/plan/savings", r.goals, Target],
-          ["/plan/credits", r.credits, CreditCard],
           ["/recurring", r.recurring, Repeat2],
           ["/plan/report", r.reports, ChartNoAxesCombined],
           ["/settings", t.common.settings, Settings],

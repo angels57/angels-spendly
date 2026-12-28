@@ -11,14 +11,28 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getDictionary()).meta.recurring };
 }
 
-export default async function RecurringPage() {
+export default function RecurringPage(props: {
+  searchParams: Promise<{ from?: string }>;
+}) {
+  return (
+    <Suspense fallback={<ManagerSkeleton rows={3} />}>
+      <Content {...props} />
+    </Suspense>
+  );
+}
+async function Content({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string }>;
+}) {
+  const settings = (await searchParams).from === "settings";
   const [to, t] = await Promise.all([getLocalHref(), getDictionary()]);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-1">
         <Link
-          href={to("/transactions")}
-          aria-label={t.recurring.back}
+          href={to(settings ? "/settings" : "/transactions")}
+          aria-label={settings ? t.common.settings : t.recurring.back}
           className="rounded-full p-2 hover:bg-muted"
         >
           <ChevronLeft className="size-5" />

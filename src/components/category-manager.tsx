@@ -40,7 +40,8 @@ import {
   categoryInputSchema,
   type CategoryInput,
 } from "@/lib/schemas";
-import { useT, useLocale } from "@/i18n/provider";
+import Link from "next/link";
+import { useT, useLocale, useLocalHref } from "@/i18n/provider";
 import { toErrorCode } from "@/i18n/errors";
 import type { Dictionary } from "@/i18n/dictionaries";
 
@@ -60,6 +61,7 @@ export function CategoryManager({
   currency: CurrencyCode;
 }) {
   const t = useT();
+  const to = useLocalHref();
   const locale = useLocale();
   const [editing, setEditing] = useState<Editing | null>(null);
   // Solo una fila deslizada (abierta) a la vez.
@@ -98,7 +100,16 @@ export function CategoryManager({
   ];
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="category-page flex flex-col gap-6 pb-8">
+      <div className="desk-title">
+        <h2>{t.nav.categories}</h2>
+        <Link
+          className="text-sm text-primary"
+          href={to("/transactions?category=none")}
+        >
+          {t.common.uncategorized} →
+        </Link>
+      </div>
       <Button
         size="lg"
         className="h-11"

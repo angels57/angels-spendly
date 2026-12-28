@@ -276,6 +276,61 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await expect(
       pockets.getByRole("heading", { name: "Reserva" }),
     ).toBeVisible();
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page
+      .locator(".account-picker button")
+      .filter({ hasText: "Viaje" })
+      .click();
+    await expect(page.locator(".account-detail article:visible")).toHaveCount(
+      1,
+    );
+    await expect(page.locator(".account-detail article:visible")).toContainText(
+      "Viaje",
+    );
+    for (const route of [
+      "",
+      "transactions",
+      "plan",
+      "plan/budget",
+      "plan/credits",
+      "plan/savings",
+      "plan/tasks",
+      "plan/report",
+      "settings",
+      "categories",
+      "recurring",
+    ]) {
+      await page.goto("/es/" + route);
+      const ready: Record<string, string> = {
+        "": ".spend-card",
+        transactions: ".ledger",
+        "plan/tasks": "progress",
+        "plan/report": ".period-review",
+        settings: ".app-content section",
+        categories: ".category-page",
+        recurring: ".rules-page",
+      };
+      await expect(
+        page.locator((ready[route] ?? ".plan-page") + ":visible").first(),
+      ).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      await expect(page.locator("#app-scroll")).toBeVisible();
+      expect(
+        await page
+          .locator("#app-scroll")
+          .evaluate((el) => el.scrollWidth - el.clientWidth),
+        route,
+      ).toBeLessThanOrEqual(1);
+      await page.screenshot({
+        path: test
+          .info()
+          .outputPath(
+            "desktop-" + (route.replace("/", "-") || "home") + ".png",
+          ),
+      });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/es/plan/budget");
     await page.getByRole("link", { name: "Editar plan" }).click();
     page.once("dialog", (d) => d.accept());

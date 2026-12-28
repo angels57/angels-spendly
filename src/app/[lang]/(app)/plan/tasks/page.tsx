@@ -1,3 +1,4 @@
+import { workspaceText } from "@/i18n/workspace";
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -56,6 +57,14 @@ async function Content() {
   return (
     <>
       {heading}
+      {progress.unclassifiedIncome && (
+        <Link
+          className="block rounded-xl border p-3 text-sm font-bold text-primary"
+          href={to("/transactions?category=none")}
+        >
+          {workspaceText[locale].income}
+        </Link>
+      )}
       <TaskList
         key={JSON.stringify([active.scope, checked])}
         {...active}

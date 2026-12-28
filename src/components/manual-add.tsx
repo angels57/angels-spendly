@@ -33,7 +33,7 @@ export function ManualAdd({
         {t.transactionForm.addButton}
       </Button>
       <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent className="mx-auto max-w-md">
+        <DrawerContent className="entry-panel mx-auto max-w-md">
           <DrawerHeader>
             <DrawerTitle className="text-lg font-bold">
               {t.transactionForm.newTitle}

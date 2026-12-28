@@ -67,6 +67,9 @@ export async function taskProgress(
   )
     return null;
   return {
+    unclassifiedIncome: activity.data.rows.some(
+      (row) => row.kind === "income" && !row.category_id && row.cents > 0,
+    ),
     checked: data.map((row) => row.task),
     evidence: taskEvidence(active.tasks, activity.data, credits.data),
   };

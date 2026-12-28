@@ -93,7 +93,13 @@ async function TransactionsView({
   const filtered = Boolean(q || category);
 
   return (
-    <div className="flex flex-col gap-5 pb-8">
+    <div className="ledger flex flex-col gap-5 pb-8">
+      <div className="desk-title">
+        <h2>{t.nav.transactions}</h2>
+        <Link className="text-sm text-primary" href={to("/categories")}>
+          {t.nav.categories} →
+        </Link>
+      </div>
       <TransactionFilters
         // Al cambiar de mes o filtro desde fuera, el buscador se reinicia.
         key={`${monthParam(month)}|${category}`}
@@ -154,7 +160,7 @@ async function TransactionsView({
         </Link>
       )}
       <div className="flex flex-wrap gap-2">
-        <div className="grow">
+        <div className="grow lg:grow-0">
           <ManualAdd categories={categories} currency={list.currency} />
         </div>
         <Link

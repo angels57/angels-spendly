@@ -135,21 +135,31 @@ export function CashView({
           <span>{range(primary.from)}</span>
           <button
             type="button"
-            aria-label={hidden ? r.show : r.hide}
+            aria-label={
+              locale === "es"
+                ? hidden
+                  ? "Mostrar cifras de esta tarjeta"
+                  : "Ocultar cifras de esta tarjeta"
+                : hidden
+                  ? "Show figures on this card"
+                  : "Hide figures on this card"
+            }
             onClick={() => setHidden(!hidden)}
           >
             {hidden ? <EyeOff size={19} /> : <Eye size={19} />}
           </button>
         </header>
-        <strong className="outflow" aria-live="polite">
-          {amount(primary.expenses)}
-        </strong>
-        {!hidden && (
-          <p className="spend-caption">
-            {spendingMessage(primary.expenses, primary.income, locale, !!pay)}
-          </p>
-        )}
-        {figures(primary)}
+        <div className="spend-main">
+          <strong className="outflow" aria-live="polite">
+            {amount(primary.expenses)}
+          </strong>
+          {!hidden && (
+            <p className="spend-caption">
+              {spendingMessage(primary.expenses, primary.income, locale, !!pay)}
+            </p>
+          )}
+          {figures(primary)}
+        </div>
         {pay ? (
           <details>
             <summary>

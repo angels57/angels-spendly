@@ -55,11 +55,13 @@ export function RecurringManager({
   const [editing, setEditing] = useState<Editing | null>(null);
   const close = () => setEditing(null);
   const { fresh } = useArrivals(rules);
-  const active = rules.filter((r) => r.nextRun !== null);
+  const active = rules
+    .filter((r) => r.nextRun !== null)
+    .sort((a, b) => String(a.nextRun).localeCompare(String(b.nextRun)));
   const finished = rules.filter((r) => r.nextRun === null);
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="rules-page flex flex-col gap-6 pb-8">
       <p className="text-sm text-muted-foreground">{t.recurringForm.intro}</p>
       <Button
         size="lg"
@@ -104,7 +106,11 @@ export function RecurringManager({
                         {r.category?.emoji ?? "🔁"}
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate font-semibold">{r.note}</span>
+                        <span className="truncate font-semibold">
+                          {r.note?.trim() ||
+                            r.category?.name ||
+                            t.common.uncategorized}
+                        </span>
                         <span className="truncate text-xs text-muted-foreground">
                           {describeRecurrence(
                             r.frequency,

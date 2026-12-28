@@ -1,0 +1,22 @@
+export const releases = [
+  {
+    version: "0.2.0",
+    es: "Vista de escritorio, revisión de ingresos sin categoría e historial de versiones.",
+    en: "Desktop layout, uncategorized income review and version history.",
+  },
+  {
+    version: "0.1.0",
+    es: "Resumen unificado de gastos y porcentaje de ingresos consumidos.",
+    en: "Unified spending summary and share of income spent.",
+  },
+] as const;
+
+export function isNewer(candidate: string, installed: string) {
+  if (!/^\d+\.\d+\.\d+$/.test(candidate)) return false;
+  const current = installed.split(".").map(Number);
+  for (const [index, part] of candidate.split(".").entries()) {
+    const delta = Number(part) - current[index];
+    if (delta !== 0) return delta > 0;
+  }
+  return false;
+}

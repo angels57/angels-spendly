@@ -1,3 +1,4 @@
+import { VersionInfo } from "@/components/version-info";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -55,6 +56,16 @@ async function Settings() {
             </p>
           </div>
         </div>
+        <form action={signOut}>
+          <Button
+            type="submit"
+            variant="ghost"
+            className="h-11 w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+          >
+            <LogOut />
+            {t.settings.signOut}
+          </Button>
+        </form>
       </Section>
 
       <Section title={t.settings.preferences}>
@@ -73,7 +84,10 @@ async function Settings() {
           <span className="text-sm font-semibold">{t.settings.theme}</span>
           <ThemeSelect />
         </div>
-        <RowLink href={to("/recurring")} icon={<Repeat className="size-5" />}>
+        <RowLink
+          href={to("/recurring?from=settings")}
+          icon={<Repeat className="size-5" />}
+        >
           {t.settings.recurring}
         </RowLink>
       </Section>
@@ -109,18 +123,8 @@ async function Settings() {
           </span>
           <InstallRow />
         </div>
+        <VersionInfo />
       </Section>
-
-      <form action={signOut}>
-        <Button
-          type="submit"
-          variant="ghost"
-          className="h-11 w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
-        >
-          <LogOut />
-          {t.settings.signOut}
-        </Button>
-      </form>
     </div>
   );
 }

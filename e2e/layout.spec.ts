@@ -45,7 +45,7 @@ test("shell, footer and touch targets", async ({ page }) => {
     await expect(page).toHaveURL(/\/es\/?$/);
     const plan = page
       .getByRole("navigation")
-      .getByRole("link", { name: "Plan", exact: true });
+      .getByRole("link", { name: /^(Mi plan|Plan)$/ });
     await expect(plan).toBeVisible({ timeout: 6000 });
     for (const [width, height] of [
       [320, 568],
