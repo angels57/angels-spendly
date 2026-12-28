@@ -1,3 +1,4 @@
+import { urgent } from "./agenda";
 import { shift, type Activity } from "./period-report";
 import { isSalary } from "./pay-tasks";
 type Due = { day: string; cents: number; label: string };
@@ -27,6 +28,9 @@ export function recommend({
   const due = dues.reduce((s, d) => s + d.cents, 0);
   if (balance < due)
     return { kind: "shortfall", due, gap: due - balance } as const;
+  const batch = urgent(dues, today);
+  if (batch && dues.filter((d) => d.day === batch.day).length > 1)
+    return { kind: "batch", batch } as const;
   const credit = credits.find(
     (c) =>
       c.day <= shift(today, 7) &&

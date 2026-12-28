@@ -79,21 +79,32 @@ test("guía y tareas de la quincena", async ({ page }) => {
     });
     if (error) throw error;
     await page.reload();
-    const first = page.getByRole("checkbox").first();
-    await expect(page.getByRole("checkbox")).toHaveCount(13);
-    await expect(
-      page.getByText(/123.500/).filter({ visible: true }),
-    ).toBeVisible();
+    const first = page.locator(
+      '.v4-check input[aria-label="Registrar el sueldo de la quincena"]',
+    );
+    const show = async () => {
+      await expect(first).toHaveCount(1);
+      await first.evaluate((el) => {
+        const d = el.closest("details");
+        if (d) d.open = true;
+      });
+    };
+    await expect(page.locator(".v4-check input")).toHaveCount(13);
+    await expect(page.locator(".v4-check input:visible")).toHaveCount(3);
+    await show();
     await first.check();
     await expect(first).toBeEnabled();
+    await page.waitForTimeout(400);
     await page.reload();
+    await show();
     await expect(first).toBeChecked();
     await expect(
-      page.getByRole("strong").filter({ hasText: "1 / 13" }),
+      page.getByRole("strong").filter({ hasText: "1 de 13" }),
     ).toBeVisible();
     await page.screenshot({ path: "/private/tmp/spendly-guide-test.png" });
     await first.uncheck();
     await expect(first).toBeEnabled();
+    await page.waitForTimeout(400);
     await page.reload();
     await expect(first).not.toBeChecked();
     const salary = await local
@@ -139,9 +150,15 @@ test("guía y tareas de la quincena", async ({ page }) => {
       .eq("id", tx.data.id);
     if (update.error) throw update.error;
     await page.reload();
+    await show();
     await expect(first).toBeChecked();
     await expect(first).toBeDisabled();
-    await expect(page.getByText("Completada automáticamente")).toBeVisible();
+    await expect(
+      page
+        .locator(".v4-row")
+        .filter({ has: first })
+        .getByText("Completada automáticamente"),
+    ).toBeVisible();
     await local.from("transactions").delete().eq("id", tx.data.id);
     await page.reload();
     await expect(first).not.toBeChecked();

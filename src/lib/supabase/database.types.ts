@@ -601,6 +601,7 @@ export type Database = {
       }
       transactions: {
         Row: {
+          agenda_due: string | null
           amount: number
           category_id: string | null
           created_at: string
@@ -682,6 +683,7 @@ export type Database = {
         Args: { p_category_id: string }
         Returns: string
       }
+      agenda_link:{Args:{p_list:string;p_rule:string;p_due:string;p_tx:string};Returns:boolean}
       generate_recurring: {
         Args: { p_list_id?: string; p_until?: string }
         Returns: number

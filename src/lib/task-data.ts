@@ -66,11 +66,18 @@ export async function taskProgress(
     credits.count !== credits.data.length
   )
     return null;
+  const missing = activity.data.rows
+    .filter((r) => !r.category_id)
+    .reduce((s, r) => s + r.entries, 0);
+  const evidence = taskEvidence(active.tasks, activity.data, credits.data);
+  if (activity.data.rows.length)
+    evidence.records = { value: missing ? 0 : 1, target: 1 };
   return {
+    missing,
     unclassifiedIncome: activity.data.rows.some(
       (row) => row.kind === "income" && !row.category_id && row.cents > 0,
     ),
     checked: data.map((row) => row.task),
-    evidence: taskEvidence(active.tasks, activity.data, credits.data),
+    evidence,
   };
 }

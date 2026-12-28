@@ -65,6 +65,13 @@ export function adviceText(
             : "View transactions",
         a.due ? "/recurring" : "/transactions",
       );
+    case "batch":
+      return card(
+        (es ? "Reserva " : "Set aside ") + money(a.batch.cents),
+        date(a.batch.day) + " · " + a.batch.names,
+        es ? "Ver agenda" : "View calendar",
+        "/recurring",
+      );
     case "credit": {
       const c = a.credit,
         when =

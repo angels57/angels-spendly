@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Plus, Repeat, X } from "lucide-react";
+import { Repeat, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { SAVED_FEEDBACK_MS, pause, useArrivals } from "@/lib/motion";
@@ -41,11 +41,18 @@ import { toErrorCode } from "@/i18n/errors";
 
 type Editing = { mode: "new" } | { mode: "edit"; rule: RecurringRow };
 
+import { Agenda, type Entry } from "./agenda";
 export function RecurringManager({
+  back,
+  today,
+  entries,
   rules,
   categories,
   currency,
 }: {
+  back: string;
+  today: string;
+  entries: Entry[];
   rules: RecurringRow[];
   categories: Category[];
   currency: CurrencyCode;
@@ -62,91 +69,93 @@ export function RecurringManager({
 
   return (
     <div className="rules-page flex flex-col gap-6 pb-8">
-      <p className="text-sm text-muted-foreground">{t.recurringForm.intro}</p>
-      <Button
-        size="lg"
-        variant="outline"
-        className="h-11"
-        onClick={() => setEditing({ mode: "new" })}
-      >
-        <Plus />
-        {t.recurringForm.newButton}
-      </Button>
-
-      {[
-        { title: t.recurringForm.active, items: active },
-        { title: t.recurringForm.finished, items: finished },
-      ].map(
-        (section) =>
-          section.items.length > 0 && (
-            <section key={section.title} className="flex flex-col gap-1">
-              <h2 className="px-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-                {section.title}
-              </h2>
-              <ul>
-                {section.items.map((r) => (
-                  <li
-                    key={r.id}
-                    className={cn(
-                      "grid grid-rows-[1fr]",
-                      fresh.has(r.id) && "animate-row-in",
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setEditing({ mode: "edit", rule: r })}
-                      className="flex min-h-0 w-full pressable items-center gap-3 overflow-hidden rounded-2xl px-1 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+      <Agenda
+        {...{ rules, currency, today, entries, back }}
+        edit={(rule) =>
+          setEditing(rule ? { mode: "edit", rule } : { mode: "new" })
+        }
+      />
+      <details>
+        <summary className="cursor-pointer py-3 font-bold text-primary">
+          {t.recurring.title}
+        </summary>
+        <p>{t.recurringForm.intro}</p>
+        {[
+          { title: t.recurringForm.active, items: active },
+          { title: t.recurringForm.finished, items: finished },
+        ].map(
+          (section) =>
+            section.items.length > 0 && (
+              <section key={section.title} className="flex flex-col gap-1">
+                <h2 className="px-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+                  {section.title}
+                </h2>
+                <ul>
+                  {section.items.map((r) => (
+                    <li
+                      key={r.id}
+                      className={cn(
+                        "grid grid-rows-[1fr]",
+                        fresh.has(r.id) && "animate-row-in",
+                      )}
                     >
-                      <span
-                        className="flex size-10 shrink-0 items-center justify-center rounded-2xl text-lg"
-                        style={{
-                          background: r.category?.color ?? NO_CATEGORY_COLOR,
-                        }}
+                      <button
+                        type="button"
+                        onClick={() => setEditing({ mode: "edit", rule: r })}
+                        className="flex min-h-0 w-full pressable items-center gap-3 overflow-hidden rounded-2xl px-1 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
                       >
-                        {r.category?.emoji ?? "🔁"}
-                      </span>
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate font-semibold">
-                          {r.note?.trim() ||
-                            r.category?.name ||
-                            t.common.uncategorized}
+                        <span
+                          className="flex size-10 shrink-0 items-center justify-center rounded-2xl text-lg"
+                          style={{
+                            background: r.category?.color ?? NO_CATEGORY_COLOR,
+                          }}
+                        >
+                          {r.category?.emoji ?? "🔁"}
                         </span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          {describeRecurrence(
-                            r.frequency,
-                            r.startDate,
-                            locale,
-                            r,
-                          )}
-                          {r.nextRun
-                            ? t.recurringForm.next(dayLabel(r.nextRun, locale))
-                            : r.endDate &&
-                              t.recurringForm.ended(
-                                dayLabel(r.endDate, locale),
-                              )}
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="truncate font-semibold">
+                            {r.note?.trim() ||
+                              r.category?.name ||
+                              t.common.uncategorized}
+                          </span>
+                          <span className="truncate text-xs text-muted-foreground">
+                            {describeRecurrence(
+                              r.frequency,
+                              r.startDate,
+                              locale,
+                              r,
+                            )}
+                            {r.nextRun
+                              ? t.recurringForm.next(
+                                  dayLabel(r.nextRun, locale),
+                                )
+                              : r.endDate &&
+                                t.recurringForm.ended(
+                                  dayLabel(r.endDate, locale),
+                                )}
+                          </span>
                         </span>
-                      </span>
-                      <span
-                        className={`font-bold tabular-nums ${r.kind === "income" ? "text-emerald-600" : ""}`}
-                      >
-                        {r.kind === "income" ? "+" : "−"}
-                        {formatMoney(r.amountCents, r.currency, locale)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ),
-      )}
+                        <span
+                          className={`font-bold tabular-nums ${r.kind === "income" ? "text-emerald-600" : ""}`}
+                        >
+                          {r.kind === "income" ? "+" : "−"}
+                          {formatMoney(r.amountCents, r.currency, locale)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ),
+        )}
 
-      {rules.length === 0 && (
-        <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
-          <Repeat className="size-8" />
-          {t.recurringForm.empty}
-        </div>
-      )}
-
+        {rules.length === 0 && (
+          <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
+            <Repeat className="size-8" />
+            {t.recurringForm.empty}
+          </div>
+        )}
+      </details>
       <Drawer open={editing !== null} onOpenChange={(open) => !open && close()}>
         <DrawerContent className="mx-auto max-w-md">
           <DrawerHeader>

@@ -1,3 +1,7 @@
+import { dashboardData } from "@/components/cash-dashboard";
+import { getActiveList } from "@/lib/data";
+import { userNow } from "@/lib/today";
+import { urgent } from "@/lib/agenda";
 import { workspaceText } from "@/i18n/workspace";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -54,23 +58,30 @@ async function Content() {
       </>
     );
   const { checked, evidence } = progress;
+  const dashboard = await dashboardData(await getActiveList(), await userNow());
+  const batch = urgent(dashboard?.dues.data ?? [], active.today);
   return (
-    <>
-      {heading}
-      {progress.unclassifiedIncome && (
-        <Link
-          className="block rounded-xl border p-3 text-sm font-bold text-primary"
-          href={to("/transactions?category=none")}
-        >
-          {workspaceText[locale].income}
+    <div className="v4">
+      <div className="v4-title">
+        <Link href={to("/plan")} aria-label={t.nav.plan}>
+          <ArrowLeft />
         </Link>
-      )}
+        <h1>{g.tasks}</h1>
+      </div>
       <TaskList
+        batch={batch}
+        advice={dashboard?.advice}
+        missing={progress.missing}
         key={JSON.stringify([active.scope, checked])}
         {...active}
         evidence={evidence}
         initial={checked}
       />
-    </>
+      {progress.unclassifiedIncome && (
+        <Link href={to("/transactions?category=none")} className="v4-clear">
+          {workspaceText[locale].income}
+        </Link>
+      )}
+    </div>
   );
 }

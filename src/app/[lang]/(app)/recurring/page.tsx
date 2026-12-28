@@ -1,7 +1,10 @@
+import { userNow } from "@/lib/today";
+import { toISODate } from "@/lib/parser";
+import { shift } from "@/lib/period-report";
+import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+
 import { ManagerSkeleton } from "@/components/skeletons";
 import { RecurringManager } from "@/components/recurring-manager";
 import { getActiveList, getCategories, getRecurring } from "@/lib/data";
@@ -26,34 +29,31 @@ async function Content({
   searchParams: Promise<{ from?: string }>;
 }) {
   const settings = (await searchParams).from === "settings";
-  const [to, t] = await Promise.all([getLocalHref(), getDictionary()]);
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-1">
-        <Link
-          href={to(settings ? "/settings" : "/transactions")}
-          aria-label={settings ? t.common.settings : t.recurring.back}
-          className="rounded-full p-2 hover:bg-muted"
-        >
-          <ChevronLeft className="size-5" />
-        </Link>
-        <h2 className="text-lg font-extrabold">{t.recurring.title}</h2>
-      </div>
-      <Suspense fallback={<ManagerSkeleton rows={3} />}>
-        <Recurring />
-      </Suspense>
-    </div>
-  );
-}
-
-async function Recurring() {
+  const to = await getLocalHref();
+  const today = toISODate(await userNow());
+  const db = await createClient();
   const list = await getActiveList();
-  const [rules, categories] = await Promise.all([
+  const [rules, categories, entries] = await Promise.all([
     getRecurring(list.id),
     getCategories(list.id),
+    db
+      .from("transactions")
+      .select(
+        "id,amount,occurred_on,recurring_id,agenda_due,note,currency,source",
+      )
+      .eq("list_id", list.id)
+      .eq("kind", "expense")
+      .gte("occurred_on", shift(today, -366))
+      .lte("occurred_on", today)
+      .or("recurring_id.not.is.null,occurred_on.gte." + shift(today, -31))
+      .order("occurred_on", { ascending: false })
+      .throwOnError(),
   ]);
   return (
     <RecurringManager
+      back={to(settings ? "/settings" : "/transactions")}
+      today={today}
+      entries={entries.data}
       rules={rules}
       categories={categories}
       currency={list.currency}

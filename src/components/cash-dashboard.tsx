@@ -20,6 +20,50 @@ export async function CashDashboard({
   list: { id: string; currency: CurrencyCode };
   now: Date;
 }) {
+  const data = await dashboardData(list, now);
+  if (!data)
+    return (
+      <>
+        <p role="alert">{cashLabels[await getLocale()].load}</p>
+        {children}
+      </>
+    );
+  const {
+    advice,
+    period,
+    dues,
+    anchor,
+    opening,
+    totals,
+    today,
+    summary,
+    m,
+    start,
+    p,
+    savings,
+  } = data;
+  return (
+    <CashView
+      advice={advice}
+      end={period?.end}
+      history={children}
+      currency={list.currency}
+      today={today}
+      totals={totals}
+      anchor={anchor ? { date: anchor.confirmed_on, opening } : undefined}
+      month={summary(m, start)}
+      pay={p && period ? summary(p, period.from) : null}
+      payday={period?.to}
+      dues={dues?.data ?? []}
+      savings={savings}
+    />
+  );
+}
+
+export async function dashboardData(
+  list: { id: string; currency: CurrencyCode },
+  now: Date,
+) {
   const [db, plan, locale, user] = await Promise.all([
     createClient(),
     getPayPlan(list.id, list.currency),
@@ -35,13 +79,7 @@ export async function CashDashboard({
     .match({ user_id: user.id, list_id: list.id, currency: list.currency })
     .lte("confirmed_on", today)
     .maybeSingle();
-  if (anchorError)
-    return (
-      <>
-        <p role="alert">{cashLabels[locale].load}</p>
-        {children}
-      </>
-    );
+  if (anchorError) return null;
   const valid = planSchema.safeParse(plan.data).data;
   const period = valid ? payPeriod(now, valid) : null;
   const activity = (from: string) =>
@@ -76,12 +114,7 @@ export async function CashDashboard({
     loans.error ||
     (period && !p)
   )
-    return (
-      <>
-        <p role="alert">{cashLabels[locale].load}</p>
-        {children}
-      </>
-    );
+    return null;
   const summary = (a: typeof m, from: string) => ({
     from,
     income: a.rows.reduce((n, r) => n + (r.kind === "income" ? r.cents : 0), 0),
@@ -123,20 +156,18 @@ export async function CashDashboard({
     activity: p ?? m,
     plan: valid ?? null,
   });
-  return (
-    <CashView
-      advice={advice}
-      end={period?.end}
-      history={children}
-      currency={list.currency}
-      today={today}
-      totals={totals}
-      anchor={anchor ? { date: anchor.confirmed_on, opening } : undefined}
-      month={summary(m, start)}
-      pay={p && period ? summary(p, period.from) : null}
-      payday={period?.to}
-      dues={dues?.data ?? []}
-      savings={savings}
-    />
-  );
+  return {
+    advice,
+    period,
+    dues,
+    anchor,
+    opening,
+    totals,
+    today,
+    summary,
+    m,
+    start,
+    p,
+    savings,
+  };
 }

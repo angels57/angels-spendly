@@ -253,3 +253,18 @@ export async function restoreRecurring(
   refresh();
   return { ok: true };
 }
+
+export async function linkPayment(rule: string, due: string, tx: string) {
+  await getCurrentUser();
+  const list = await getActiveList(),
+    db = await createClient();
+  const { data, error } = await db.rpc("agenda_link", {
+    p_list: list.id,
+    p_rule: rule,
+    p_due: due,
+    p_tx: tx,
+  });
+  if (error || !data) return false;
+  refresh();
+  return true;
+}

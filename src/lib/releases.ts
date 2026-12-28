@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "0.4.0",
+    es: "Tareas inteligentes, agenda de pagos y vinculación de adelantos.",
+    en: "Smart tasks, payment calendar and matching early payments.",
+  },
+  {
     version: "0.3.0",
     es: "Inicio minimalista con gastos, saldo actual y una sugerencia personalizada según tus prioridades.",
     en: "A simpler home with spending, current balance and one prioritized suggestion.",

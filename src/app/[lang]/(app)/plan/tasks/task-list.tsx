@@ -1,19 +1,46 @@
 "use client";
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CheckCircle2 } from "lucide-react";
+import {
+  ChevronRight,
+  ListChecks,
+  CalendarDays,
+  Sparkles,
+  ArrowRight,
+  Landmark,
+  Tags,
+  PiggyBank,
+  CircleCheck,
+} from "lucide-react";
 import { guide } from "@/i18n/guide";
 import { useLocale, useLocalHref } from "@/i18n/provider";
 import { formatMoney } from "@/lib/money";
-import { stages, type Evidence } from "@/lib/pay-tasks";
+import { agenda } from "@/i18n/agenda";
+import type { urgent } from "@/lib/agenda";
+import { type Task, type Evidence } from "@/lib/pay-tasks";
 import type { currentTasks } from "@/lib/task-data";
 import { checkTask } from "./actions";
 
+import type { Advice } from "@/lib/home-assistant";
+import { adviceText } from "@/i18n/assistant";
 type Props = NonNullable<Awaited<ReturnType<typeof currentTasks>>> & {
+  advice?: Advice;
+  batch: ReturnType<typeof urgent>;
+  missing: number;
   evidence: Evidence;
   initial: string[];
 };
-export function TaskList({ scope, period, tasks, evidence, initial }: Props) {
+export function TaskList({
+  advice,
+  batch,
+  missing,
+  today,
+  scope,
+  period,
+  tasks,
+  evidence,
+  initial,
+}: Props) {
   const locale = useLocale(),
     to = useLocalHref(),
     g = guide[locale];
@@ -32,7 +59,6 @@ export function TaskList({ scope, period, tasks, evidence, initial }: Props) {
     new Date(iso + "T12:00:00").toLocaleDateString(locale, {
       day: "numeric",
       month: "short",
-      year: "numeric",
     });
   function toggle(task: string, value: boolean) {
     const previous = checked;
@@ -48,102 +74,191 @@ export function TaskList({ scope, period, tasks, evidence, initial }: Props) {
       setFailed(true);
     });
   }
+  const t = agenda[locale],
+    money = (n: number) => formatMoney(n, scope.currency, locale);
+  const tip =
+    advice && !["review", "done"].includes(advice.kind)
+      ? adviceText(advice, locale, today, money, date)
+      : null;
+  const complete = (x: Task) => automatic(x.id) || checked.includes(x.id);
+  const weight = (x: Task) =>
+    x.id === "obligations" && batch
+      ? 0
+      : x.id === "principal" && evidence.principal
+        ? 1
+        : x.id === "savings"
+          ? 2
+          : x.id === "records" && missing
+            ? 3
+            : x.stage === "closing" && today === period.end
+              ? 4
+              : 5;
+  const waiting = tasks
+    .filter((x) => !complete(x))
+    .sort((a, b) => weight(a) - weight(b));
+  const current = waiting.slice(0, 3),
+    later = waiting.slice(3),
+    finished = tasks.filter(complete);
+  const path = (x: Task) =>
+    x.id === "records" && missing
+      ? "/transactions?category=none"
+      : x.id === "wants"
+        ? "/plan/budget"
+        : x.path;
+  function row(x: Task) {
+    const id = x.id,
+      auto = automatic(id),
+      e = evidence[id],
+      ok = complete(x),
+      Icon = ok
+        ? CircleCheck
+        : id === "obligations"
+          ? Landmark
+          : id === "savings"
+            ? PiggyBank
+            : Tags;
+    const title =
+      id === "obligations" && batch && !ok
+        ? t.review
+        : id === "records" && missing
+          ? t.classify + " (" + missing + ")"
+          : id === "savings" && !ok
+            ? t.goal
+            : g.labels[id];
+    const sub = auto
+      ? g.auto
+      : ok
+        ? g.manual
+        : id === "obligations" && batch
+          ? batch.names + " · " + money(batch.cents)
+          : id === "records" && missing
+            ? t.unassigned
+            : id === "principal" && e
+              ? e.value + " / " + e.target
+              : e
+                ? t.missing + " " + money(e.target - e.value)
+                : x.amount
+                  ? money(x.amount)
+                  : g.stages[x.stage];
+    return (
+      <div className="v4-row" key={id}>
+        <label className="v4-check">
+          <input
+            type="checkbox"
+            aria-label={g.labels[id]}
+            checked={ok}
+            disabled={auto || pending}
+            onChange={() => toggle(id, !ok)}
+          />
+          <i
+            data-tone={
+              ok || id === "savings"
+                ? "green"
+                : id === "obligations"
+                  ? "rose"
+                  : "blue"
+            }
+          >
+            <Icon />
+          </i>
+        </label>
+        <Link className="v4-task" href={to(path(x))}>
+          <span>
+            {title}
+            <small>{sub}</small>
+          </span>
+          <ChevronRight />
+        </Link>
+      </div>
+    );
+  }
   return (
     <>
-      <section className="space-y-2 rounded-2xl bg-primary/10 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-1 text-sm font-semibold">
-          <span>
-            {date(period.from)} – {date(period.end)}
-          </span>
-          <strong aria-live="polite" className="text-lg text-primary">
-            {done} / {total}
+      <div className="v4-banner">
+        <div>
+          <label>
+            <ListChecks />
+            {t.progress}
+          </label>
+          <strong>
+            {done}{" "}
+            <small>
+              {t.of} {total} {t.tasks}
+            </small>
           </strong>
+          <progress value={done} max={total} aria-label={g.tasks} />
         </div>
-        <progress
-          aria-label={g.tasks}
-          className="block h-2 w-full accent-primary"
-          value={done}
-          max={total}
-        />
-        <p className="text-sm">{done === total ? g.done : g.reset}</p>
-      </section>
-      {failed && (
-        <p role="alert" className="text-sm text-destructive">
-          {g.failed}
-        </p>
-      )}
-      {stages.map((stage) => {
-        const rows = tasks.filter((t) => t.stage === stage);
-        return (
-          <section key={stage} className="space-y-2">
-            <h2 className="font-bold">{g.stages[stage]}</h2>
-            {stage === "review" && (
-              <p className="text-sm text-muted-foreground">{g.routine}</p>
-            )}
-            <div className="divide-y rounded-2xl border bg-card px-3">
-              {rows.map(({ id, amount, path }) => {
-                const e = evidence[id],
-                  auto = automatic(id),
-                  manual = checked.includes(id);
-                const complete = auto || manual;
-                const display = (n: number) =>
-                  id === "principal"
-                    ? String(n)
-                    : formatMoney(n, scope.currency, locale);
-                return (
-                  <div key={id} className="flex items-center gap-1">
-                    <label className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-3">
-                      <input
-                        type="checkbox"
-                        className="size-5 shrink-0 accent-primary"
-                        checked={complete}
-                        disabled={pending || auto}
-                        onChange={(e) => toggle(id, e.target.checked)}
-                      />
-                      <span className="min-w-0 text-sm">
-                        <span
-                          className={
-                            complete
-                              ? "text-muted-foreground line-through"
-                              : "font-semibold"
-                          }
-                        >
-                          {g.labels[id]}
-                        </span>
-                        {e ? (
-                          <span className="mt-1 block text-xs text-muted-foreground">
-                            <b className="block text-sm text-primary tabular-nums">
-                              {display(e.value)} / {display(e.target)}
-                            </b>
-                            {auto ? g.auto : manual ? g.manual : g.progress}
-                          </span>
-                        ) : (
-                          amount !== null && (
-                            <b className="mt-0.5 block text-primary tabular-nums">
-                              {formatMoney(amount, scope.currency, locale)}
-                            </b>
-                          )
-                        )}
-                      </span>
-                    </label>
-                    <Link
-                      aria-label={g.open + " · " + g.labels[id]}
-                      href={to(path)}
-                      className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted"
-                    >
-                      {complete ? (
-                        <CheckCircle2 className="size-5 text-primary" />
-                      ) : (
-                        <ArrowUpRight className="size-5" />
-                      )}
-                    </Link>
-                  </div>
-                );
-              })}
+        <div>
+          <label>
+            <CalendarDays />
+            {date(period.from)} – {date(period.end)}
+          </label>
+          <b>
+            {t.close} · {today === period.end ? t.today : date(period.end)}
+          </b>
+          <small>
+            {t.payday} · {date(period.to)}
+          </small>
+        </div>
+      </div>
+      {failed && <p role="alert">{g.failed}</p>}
+      <div className="v4-grid">
+        <div>
+          <h2>
+            {t.now}
+            <small>
+              {current.length} {t.tasks}
+            </small>
+          </h2>
+          {current.map(row)}
+          <details className="v4-fold">
+            <summary>
+              {t.later} · {later.length}
+            </summary>
+            {later.map(row)}
+          </details>
+          <details className="v4-fold">
+            <summary>
+              {t.done} · {finished.length}
+            </summary>
+            {finished.map(row)}
+          </details>
+        </div>
+        <div className="v4-side">
+          <article className="spend-advice">
+            <div>
+              <span>
+                <Sparkles />
+                {t.suggest}
+              </span>
+              <h2>
+                {tip?.title ??
+                  (batch
+                    ? t.reserve + " " + money(batch.cents)
+                    : current.length
+                      ? g.labels[current[0].id]
+                      : g.done)}
+              </h2>
+              <p>
+                {tip?.body ??
+                  (batch ? date(batch.day) + " · " + batch.names : t.hint)}
+              </p>
             </div>
-          </section>
-        );
-      })}
+            {(tip || batch || current.length > 0) && (
+              <Link
+                href={to(
+                  tip?.path ??
+                    (batch ? "/recurring?from=tasks" : path(current[0])),
+                )}
+              >
+                {tip?.cta ?? (batch ? t.open : t.continue)}
+                <ArrowRight size={17} />
+              </Link>
+            )}
+          </article>
+          <small>{g.reset}</small>
+        </div>
+      </div>
     </>
   );
 }

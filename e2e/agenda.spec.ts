@@ -1,0 +1,162 @@
+import { test, expect } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
+
+test("agenda and early settlement", async ({ page }) => {
+  const { API_URL, SERVICE_ROLE_KEY } = process.env;
+  if (
+    !API_URL ||
+    !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(API_URL) ||
+    !SERVICE_ROLE_KEY
+  )
+    throw Error("Local Supabase required");
+  const local = createClient(API_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const email = "layout-" + randomUUID() + "@example.com",
+    password = "Qa1!" + randomUUID();
+  const { data, error } = await local.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { locale: "es" },
+  });
+  if (error) throw error;
+  try {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/es/login");
+    await page.locator("#email").fill(email);
+    await page.locator("#password").fill(password);
+    await page.locator("button[type=submit]").click();
+    await expect(page).toHaveURL(/\/es\/?$/);
+
+    const list = (
+      await local
+        .from("lists")
+        .select("id")
+        .eq("owner_id", data.user.id)
+        .single()
+        .throwOnError()
+    ).data!;
+    const base = {
+      list_id: list.id,
+      currency: "COP",
+      created_by: data.user.id,
+    };
+    const cat = (
+      await local
+        .from("categories")
+        .select("id")
+        .eq("list_id", list.id)
+        .eq("kind", "expense")
+        .limit(1)
+        .single()
+        .throwOnError()
+    ).data!;
+    await local
+      .from("pay_plans")
+      .insert({
+        list_id: list.id,
+        currency: "COP",
+        income: 160000000,
+        obligations: 58000000,
+        needs: 20000000,
+        wants: 10000000,
+        savings: 5000000,
+        extra: 0,
+        categories: [cat.id],
+        first_day: 15,
+        second_day: 31,
+      })
+      .throwOnError();
+    const today = new Date().toLocaleDateString("sv-SE", {
+      timeZone: "America/Bogota",
+    });
+    const d = new Date(today + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() + 1);
+    const due = d.toISOString().slice(0, 10);
+    await local
+      .from("recurring_transactions")
+      .insert(
+        ["Caja Social", "Casa"].map((note, i) => ({
+          ...base,
+          note,
+          kind: "expense",
+          amount: i ? 300000 : 280000,
+          start_date: due,
+          next_run: due,
+        })),
+      )
+      .throwOnError();
+    await local
+      .from("transactions")
+      .insert([
+        {
+          ...base,
+          note: "Pago banco",
+          amount: 280000,
+          kind: "expense",
+          occurred_on: today,
+        },
+        {
+          ...base,
+          note: "Ingreso",
+          amount: 1500000,
+          kind: "income",
+          occurred_on: today,
+        },
+      ])
+      .throwOnError();
+    for (const route of ["plan/tasks", "recurring"]) {
+      await page.goto("/es/" + route);
+      await expect(page.locator(".v4-banner:visible")).toBeVisible();
+      for (const width of [390, 820, 1440]) {
+        await page.setViewportSize({
+          width,
+          height: width === 390 ? 844 : 950,
+        });
+        await page.waitForTimeout(290);
+        expect(
+          await page
+            .locator("#app-scroll")
+            .evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBe(0);
+        await page.screenshot({
+          path: test
+            .info()
+            .outputPath(
+              (route === "recurring" ? "agenda" : "tasks") + width + ".png",
+            ),
+        });
+      }
+    }
+    await page
+      .locator(".v4-row:visible")
+      .filter({ hasText: "Caja Social" })
+      .first()
+      .click();
+    page.once("dialog", (x) => x.accept());
+    await page.getByRole("button", { name: /Pago banco/ }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.locator(".v4-sum:visible")).toContainText("300.000");
+    const member = createClient(API_URL, process.env.PUBLISHABLE_KEY!);
+    await member.auth.signInWithPassword({ email, password });
+    await member
+      .rpc("generate_recurring", { p_list_id: list.id, p_until: due })
+      .throwOnError();
+    const tx = await local
+      .from("transactions")
+      .select("agenda_due,occurred_on")
+      .eq("list_id", list.id)
+      .eq("amount", 280000)
+      .throwOnError();
+    expect(tx.data).toEqual([{ agenda_due: due, occurred_on: today }]);
+  } finally {
+    await local
+      .from("lists")
+      .delete()
+      .eq("owner_id", data.user.id)
+      .throwOnError();
+    await local.auth.admin.deleteUser(data.user.id);
+  }
+});

@@ -1,6 +1,6 @@
 import type { Tables } from "./supabase/database.types";
 
-type Entry = Omit<Tables<"transactions">, "created_at">;
+type Entry = Omit<Tables<"transactions">, "created_at" | "agenda_due">;
 
 /** Una colisión de UUID solo confirma el reintento si coincide toda la operación. */
 export function sameTransaction(expected: Entry, saved: Entry) {
