@@ -1,5 +1,3 @@
-import { PayPanel } from "@/components/pay-panel";
-
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { DashboardSkeleton } from "@/components/skeletons";
@@ -27,7 +25,7 @@ import { totalsByCurrency } from "@/lib/money";
 import { toISODate } from "@/lib/parser";
 import { userNow } from "@/lib/today";
 
-const RECENT_LIMIT = 7;
+const RECENT_LIMIT = 3;
 /** Los primeros días del mes, el inicio muestra cómo cerró el anterior. */
 const CLOSING_DAYS = 5;
 
@@ -102,6 +100,16 @@ async function Dashboard({
             month={month}
             now={now}
           />
+          {closing && (
+            <MonthClosing
+              month={lastMonth}
+              previousMonth={monthBefore}
+              spentCents={spentIn(closing[0])}
+              previousSpentCents={spentIn(closing[1])}
+              currency={list.currency}
+              now={now}
+            />
+          )}
         </CashDashboard>
       ) : (
         <MonthSummary
@@ -109,31 +117,6 @@ async function Dashboard({
           categories={categories}
           currency={list.currency}
           month={month}
-          now={now}
-        />
-      )}
-      {isCurrent && (
-        <Suspense fallback={null}>
-          <div className="home-margin">
-            <PayPanel
-              compact
-              listId={list.id}
-              currency={list.currency}
-              now={now}
-              categories={categories}
-              month={monthTransactions}
-            />
-          </div>{" "}
-        </Suspense>
-      )}
-
-      {closing && (
-        <MonthClosing
-          month={lastMonth}
-          previousMonth={monthBefore}
-          spentCents={spentIn(closing[0])}
-          previousSpentCents={spentIn(closing[1])}
-          currency={list.currency}
           now={now}
         />
       )}

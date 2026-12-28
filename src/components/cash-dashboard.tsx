@@ -1,5 +1,5 @@
-import { HomeTasks } from "./home-tasks";
-import { Suspense } from "react";
+import { recommend } from "@/lib/home-assistant";
+import { toCents } from "@/lib/money";
 import { homeSummary } from "@/lib/home-summary";
 import { cashLabels } from "@/i18n/cash";
 import { getSummary, getPayPlan, getCurrentUser } from "@/lib/data";
@@ -46,15 +46,36 @@ export async function CashDashboard({
   const period = valid ? payPeriod(now, valid) : null;
   const activity = (from: string) =>
     db.rpc("period_activity", { ...args, p_from: from, p_to: shift(today, 1) });
-  const [history, month, pay, dues] = await Promise.all([
+  const until = period?.to ?? shift(today, 8);
+  const [history, month, pay, dues, rules, loans] = await Promise.all([
     getSummary(list.id, { from: anchor?.confirmed_on, to: shift(today, 1) }),
     activity(start),
     period ? activity(period.from) : null,
-    period ? db.rpc("home_dues", { ...args, p_payday: period.to }) : null,
+    db.rpc("home_dues", { ...args, p_payday: until }),
+    db
+      .from("recurring_transactions")
+      .select("id,amount,note,next_run,end_date,credit_reminder")
+      .eq("list_id", list.id)
+      .eq("currency", list.currency)
+      .eq("kind", "expense")
+      .lte("next_run", until)
+      .order("next_run"),
+    db
+      .from("credit_plans")
+      .select("name,rule_id")
+      .eq("list_id", list.id)
+      .eq("currency", list.currency),
   ]);
   const m = activitySchema.safeParse(month.data).data,
     p = activitySchema.safeParse(pay?.data).data;
-  if (plan.error || !m || dues?.error || (period && !p))
+  if (
+    plan.error ||
+    !m ||
+    dues?.error ||
+    rules.error ||
+    loans.error ||
+    (period && !p)
+  )
     return (
       <>
         <p role="alert">{cashLabels[locale].load}</p>
@@ -74,31 +95,48 @@ export async function CashDashboard({
     ? anchor.daviplata + anchor.nequi + anchor.cash - anchor.baseline
     : 0;
   totals.balanceCents += opening;
-  const savings = valid && p ? Math.max(0, valid.savings - p.savings) : 0;
+  const savings =
+    valid && valid.savings > 0 && p
+      ? Math.max(0, valid.savings - p.savings)
+      : 0;
+  const credits = (rules.data ?? []).flatMap((rule) => {
+    const loan = loans.data?.find((l) => l.rule_id === rule.id);
+    if (
+      (!loan && !rule.credit_reminder) ||
+      (rule.end_date && rule.next_run > rule.end_date)
+    )
+      return [];
+    return [
+      {
+        day: rule.next_run,
+        cents: toCents(rule.amount),
+        linked: !!loan,
+        label: loan?.name || rule.note?.trim() || cashLabels[locale].payment,
+      },
+    ];
+  });
+  const advice = recommend({
+    today,
+    balance: totals.balanceCents,
+    dues: dues.data,
+    credits,
+    activity: p ?? m,
+    plan: valid ?? null,
+  });
   return (
-    <>
-      <CashView
-        history={children}
-        budget={
-          valid
-            ? valid.needs + valid.wants + valid.obligations + valid.extra
-            : 0
-        }
-        currency={list.currency}
-        today={today}
-        totals={totals}
-        anchor={anchor ? { date: anchor.confirmed_on, opening } : undefined}
-        month={summary(m, start)}
-        pay={p && period ? summary(p, period.from) : null}
-        payday={period?.to}
-        dues={dues?.data ?? []}
-        savings={savings}
-      />
-      {period && (
-        <Suspense fallback={null}>
-          <HomeTasks dues={dues?.data ?? []} savings={savings} />
-        </Suspense>
-      )}
-    </>
+    <CashView
+      advice={advice}
+      end={period?.end}
+      history={children}
+      currency={list.currency}
+      today={today}
+      totals={totals}
+      anchor={anchor ? { date: anchor.confirmed_on, opening } : undefined}
+      month={summary(m, start)}
+      pay={p && period ? summary(p, period.from) : null}
+      payday={period?.to}
+      dues={dues?.data ?? []}
+      savings={savings}
+    />
   );
 }

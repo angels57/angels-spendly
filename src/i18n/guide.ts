@@ -59,11 +59,15 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Mes y quincena",
-            "La tarjeta compara los gastos con todos los ingresos registrados en el mismo período y moneda, incluidas las primas. Abre Gastos del mes o Saldo actual para ver el detalle.",
+            "La tarjeta compara los gastos con todos los ingresos registrados en el mismo período y moneda, incluidas las primas. Toca Saldo actual para ver el desglose y los meses anteriores.",
           ],
           [
             "Hasta el próximo cobro",
             "El saldo actual parte de la base indicada y suma los ingresos menos los gastos desde esa fecha. Sin una base, incluye todo el historial. Las reservas pendientes se muestran aparte y no reducen el saldo.",
+          ],
+          [
+            "Sugerencia de Spendly",
+            "Primero se revisan los pagos que no cubre el saldo y las cuotas cercanas. Luego se revisan gastos, ahorro y tareas. Las sugerencias no mueven dinero.",
           ],
           [
             "Al registrar una compra",
@@ -289,11 +293,15 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Month and pay period",
-            "Spending is compared with all income in the same period and currency, including bonuses. Expand monthly spending or current balance for details.",
+            "Spending is compared with all income in the same period and currency, including bonuses. Open Current balance for a breakdown and previous months.",
           ],
           [
             "Until payday",
             "Your balance includes the opening amount plus income minus expenses since that date. Without an opening amount it covers all records. Upcoming reserves are shown separately.",
+          ],
+          [
+            "Spendly suggests",
+            "Shortfalls and upcoming payments come first, followed by spending, savings and tasks. Suggestions never move money.",
           ],
           [
             "Log purchases",

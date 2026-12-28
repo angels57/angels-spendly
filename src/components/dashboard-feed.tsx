@@ -6,8 +6,8 @@ import { TransactionGroups } from "@/components/transaction-groups";
 import { QuickDock, useWide } from "@/components/quick-dock";
 import { CornerDownLeft } from "lucide-react";
 import Link from "next/link";
-import { responsive } from "@/i18n/responsive";
-import { useLocale, useT, useLocalHref } from "@/i18n/provider";
+
+import { useT, useLocalHref } from "@/i18n/provider";
 import type { Category, TransactionRow } from "@/lib/data";
 import type { CurrencyCode } from "@/lib/money";
 import type { CategoryHistory } from "@/lib/parser";
@@ -41,7 +41,6 @@ export function DashboardFeed({
   month: string;
   spentThisMonth: Record<string, number>;
 }) {
-  const locale = useLocale();
   const wide = useWide();
   const t = useT();
   const to = useLocalHref();
@@ -115,8 +114,8 @@ export function DashboardFeed({
       ) : (
         <div className="px-1">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[1.1875rem] font-extrabold tracking-tight">
-              {wide ? t.homeDesign.recent : responsive[locale].recent}
+            <h2 className="text-base font-extrabold tracking-tight sm:text-[1.1875rem]">
+              {t.homeDesign.recent}
             </h2>
             <Link
               className="flex min-h-11 shrink-0 items-center font-extrabold text-primary hover:underline"
@@ -132,7 +131,7 @@ export function DashboardFeed({
               groups={[
                 {
                   day: selectedMonth,
-                  items: transactions.slice(0, wide ? 7 : 3),
+                  items: transactions.slice(0, 3),
                 },
               ]}
               categories={categories}

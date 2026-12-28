@@ -1,0 +1,82 @@
+import { shift, type Activity } from "./period-report";
+import { isSalary } from "./pay-tasks";
+type Due = { day: string; cents: number; label: string };
+export type AdviceInput = {
+  balance: number;
+  today: string;
+  dues: Due[];
+  credits: (Due & { linked: boolean })[];
+  activity: Activity;
+  plan: {
+    wants: number;
+    savings: number;
+    categories: string[];
+    needs: number;
+    obligations: number;
+    extra: number;
+  } | null;
+};
+export function recommend({
+  balance,
+  today,
+  dues,
+  credits,
+  activity: a,
+  plan,
+}: AdviceInput) {
+  const due = dues.reduce((s, d) => s + d.cents, 0);
+  if (balance < due)
+    return { kind: "shortfall", due, gap: due - balance } as const;
+  const credit = credits.find(
+    (c) =>
+      c.day <= shift(today, 7) &&
+      dues.some((d) => d.day === c.day && d.cents === c.cents),
+  );
+  if (credit && balance >= credit.cents)
+    return { kind: "credit", credit, left: balance - credit.cents } as const;
+  const expenses = a.rows.filter((r) => r.kind === "expense");
+  const spent = expenses.reduce((s, r) => s + r.cents, 0);
+  const unclassified = a.rows.reduce(
+    (s, r) => s + (r.category_id ? 0 : r.entries),
+    0,
+  );
+  if (plan) {
+    const wants = expenses.reduce(
+      (s, r) =>
+        s +
+        (r.category_id &&
+        plan.categories.includes(r.category_id) &&
+        r.bucket !== "extra" &&
+        r.bucket !== "obligations"
+          ? r.cents
+          : 0),
+      0,
+    );
+    const budget = plan.needs + plan.wants + plan.obligations + plan.extra;
+    if (spent > budget)
+      return { kind: "over", excess: spent - budget } as const;
+    if (wants > 0 && wants >= plan.wants * 0.85)
+      return { kind: "limit", wants, limit: plan.wants } as const;
+    const missing = plan.savings - a.savings;
+    if (plan.savings > 0 && missing > 0)
+      return {
+        kind: "save",
+        missing,
+        covered: balance - due >= missing,
+      } as const;
+    if (
+      a.rows.some(
+        (r) => r.kind === "income" && isSalary(r.name) && r.cents > 0,
+      ) &&
+      spent === 0 &&
+      a.savings === 0
+    )
+      return { kind: "salary" } as const;
+  }
+  if (unclassified) return { kind: "classify", count: unclassified } as const;
+  if (!plan) return { kind: "setup" } as const;
+  if (plan.savings > 0 && a.savings >= plan.savings)
+    return { kind: "done" } as const;
+  return { kind: "review" } as const;
+}
+export type Advice = ReturnType<typeof recommend>;

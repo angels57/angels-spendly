@@ -157,29 +157,27 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
     await expect(hero.locator(".spend-caption")).toContainText(
       "No hay ingresos",
     );
-    await hero.getByText("Gastos del mes", { exact: true }).click();
-    await expect(hero.getByText("Resultado del mes")).toBeVisible();
+    const assistant = page.locator(".spend-advice:visible");
+    await expect(assistant).toHaveAttribute("data-advice", "shortfall");
     await hero.getByText("Saldo actual", { exact: true }).click();
-    await expect(page.locator(".spend-balance:visible")).toContainText(
+    const detail = page.getByRole("dialog");
+    for (const label of [
+      "Resultado del mes",
       "55.470",
-    );
-    await page.getByRole("button", { name: "Ocultar saldo" }).click();
-    await expect(hero).not.toContainText("45.470");
-    await expect(hero).not.toContainText("10.000");
-    await page.getByRole("button", { name: "Mostrar saldo" }).click();
-    await expect(hero).toContainText("45.470");
-    await hero
-      .getByRole("button", { name: "Categorías y meses anteriores" })
-      .click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await page.locator(".mobile-pay summary:visible").click();
-    await expect(page.locator(".mobile-pay:visible")).toContainText(
       "Bicicleta",
-    );
-    await expect(page.locator(".mobile-action:visible")).toContainText(
-      "Revisar",
-    );
+      "Categorías y meses anteriores",
+    ])
+      await expect(detail).toContainText(label);
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("button", { name: "Ocultar cifras de esta tarjeta" })
+      .click();
+    await expect(hero).not.toContainText("45.470");
+    await expect(assistant).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Mostrar cifras de esta tarjeta" })
+      .click();
+    await expect(hero).toContainText("45.470");
     await page.getByRole("button", { name: "Más", exact: true }).click();
     await page.getByRole("button", { name: "Categorías", exact: true }).click();
     await expect(page).toHaveURL(/categories$/);
@@ -240,13 +238,13 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
         await expect(scroll.locator(".app-content")).not.toBeEmpty();
         if (!route) {
           await expect(hero).toBeVisible();
-          await expect(page.locator(".home-tasks:visible")).toBeVisible();
+          await expect(page.locator(".spend-advice:visible")).toBeVisible();
           await expect(
             page.locator(".home-feed .quick-dock:visible"),
           ).toHaveCount(width > 700 ? 1 : 0);
           await expect(
             page.locator(".spendly-nav a:visible,.more-trigger:visible"),
-          ).toHaveCount(width > 700 ? 9 : 4);
+          ).toHaveCount(width > 700 ? 6 : 4);
           await page.screenshot({
             path: test.info().outputPath("inicio-" + width + ".png"),
           });

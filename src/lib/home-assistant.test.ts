@@ -1,0 +1,83 @@
+import { it, expect } from "vitest";
+import { recommend, type AdviceInput } from "./home-assistant";
+const credit = {
+  label: "Banco",
+  day: "2026-01-14",
+  cents: 28000000,
+  linked: true,
+};
+function state(): AdviceInput {
+  return {
+    today: "2026-01-13",
+    balance: 34947000,
+    dues: [credit],
+    credits: [credit],
+    plan: {
+      categories: ["fun"],
+      wants: 10000,
+      needs: 20000000,
+      obligations: 30000000,
+      extra: 0,
+      savings: 5000000,
+    },
+    activity: {
+      rows: [],
+      reserve: 0,
+      foreignCount: 0,
+      earliest: null,
+      savings: 0,
+    },
+  };
+}
+const expense = {
+  kind: "expense" as const,
+  bucket: null,
+  category_id: "fun",
+  name: "Cine",
+  entries: 1,
+  cents: 8500,
+};
+it("prioritizes all dues before a credit, then spending and saving", () => {
+  const s = state();
+  s.activity.rows = [expense];
+  expect(
+    recommend({ ...s, dues: [credit, { ...credit, cents: 7000000 }] }),
+  ).toMatchObject({ kind: "shortfall", gap: 53000 });
+  expect(recommend(s)).toMatchObject({ kind: "credit", left: 6947000 });
+  s.dues = [];
+  expect(recommend(s).kind).toBe("limit");
+  s.activity.rows = [{ ...expense, cents: 8499 }];
+  expect(recommend(s).kind).toBe("save");
+  s.activity.rows = [{ ...expense, cents: 60000000 }];
+  expect(recommend(s).kind).toBe("over");
+});
+it("keeps the current balance intact and checks upcoming commitments before savings", () => {
+  const s = state();
+  s.credits = [];
+  s.balance = credit.cents;
+  expect(recommend(s)).toMatchObject({ kind: "save", covered: false });
+  expect(s.balance).toBe(credit.cents);
+  expect(recommend({ ...s, balance: -1, dues: [] }).kind).toBe("shortfall");
+});
+it("counts only salary categories, not bonuses, then unclassified entries and completed goals", () => {
+  const s = state();
+  s.dues = [];
+  s.plan!.savings = 0;
+  s.activity.rows = [{ ...expense, kind: "income", name: "Nómina" }];
+  expect(recommend(s).kind).toBe("salary");
+  s.activity.rows[0].name = "Prima";
+  expect(recommend(s).kind).toBe("review");
+  s.plan!.savings = 500;
+  s.activity.savings = 500;
+  s.activity.rows.push({ ...expense, category_id: null, entries: 2 });
+  expect(recommend(s)).toMatchObject({ kind: "classify", count: 2 });
+  s.activity.rows.pop();
+  expect(recommend(s).kind).toBe("done");
+  s.plan = null;
+  expect(recommend(s).kind).toBe("setup");
+});
+it("ignores credits outside the upcoming week", () => {
+  const s = state();
+  s.today = "2026-01-05";
+  expect(recommend(s).kind).toBe("save");
+});

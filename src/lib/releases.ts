@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "0.3.0",
+    es: "Inicio minimalista con gastos, saldo actual y una sugerencia personalizada según tus prioridades.",
+    en: "A simpler home with spending, current balance and one prioritized suggestion.",
+  },
+  {
     version: "0.2.0",
     es: "Vista de escritorio, revisión de ingresos sin categoría e historial de versiones.",
     en: "Desktop layout, uncategorized income review and version history.",

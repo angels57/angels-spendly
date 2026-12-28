@@ -1,5 +1,6 @@
 export const cashLabels = {
   es: {
+    payment: "Cuota",
     opening: "Base del",
     setup: "Configurar quincena",
     income: "Ingresos",
@@ -20,6 +21,7 @@ export const cashLabels = {
     history: "Categorías y meses anteriores",
   },
   en: {
+    payment: "Payment",
     opening: "Opening balance on",
     setup: "Set up pay period",
     income: "Income",
@@ -60,12 +62,6 @@ export function spendingMessage(
     maximumFractionDigits: 1,
   }).format((100 * expenses) / income);
   return es
-    ? "Has gastado el " +
-        value +
-        " % de tus ingresos " +
-        (pay ? "de esta quincena." : "de este mes.")
-    : "You’ve spent " +
-        value +
-        "% of your income " +
-        (pay ? "this pay period." : "this month.");
+    ? "Has gastado el " + value + " % de tus ingresos."
+    : "You’ve spent " + value + "% of your income.";
 }

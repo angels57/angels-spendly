@@ -62,12 +62,7 @@ export function taskEvidence(
   };
   for (const row of activity.rows) {
     if (row.kind === "income") {
-      if (
-        /^(sueldo|salario|nómina|nomina|salary|paycheck|payroll)$/i.test(
-          row.name?.trim() ?? "",
-        )
-      )
-        totals.income += row.cents;
+      if (isSalary(row.name)) totals.income += row.cents;
     } else if (row.bucket === "obligations" || row.bucket === "extra")
       totals[row.bucket] += row.cents;
   }
@@ -89,4 +84,10 @@ export function taskEvidence(
       target: linked.length,
     };
   return result;
+}
+
+export function isSalary(name: string | null) {
+  return /^(sueldo|salario|nómina|nomina|salary|paycheck|payroll)$/i.test(
+    name?.trim() ?? "",
+  );
 }
