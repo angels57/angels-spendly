@@ -1,3 +1,6 @@
+import { savingsGap } from "@/lib/home-assistant";
+import { Overview, Suggestion } from "@/components/tracking";
+import { tracking } from "@/i18n/tracking";
 import { workspaceText } from "@/i18n/workspace";
 import { planNav } from "@/i18n/plan-nav";
 import { connection } from "next/server";
@@ -135,13 +138,17 @@ async function Report({ searchParams }: Params) {
       year: "numeric",
     });
   const money = (c: number) => formatMoney(c, list.currency, locale);
+  const c = tracking[locale],
+    gap = budget - spent;
+  const subtitle = gap > 0 ? c.below : gap < 0 ? c.above : c.equal;
+  const missing = savingsGap(plan.savings, actual.savings);
   const signed = (c: number) => (c > 0 ? "+" : "") + money(c);
   const link = (n: number) => to("/plan/report") + (n ? "?period=" + n : "");
   const section = "space-y-3 rounded-2xl border bg-card p-4";
   const nav =
     "flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-primary";
   return (
-    <div className="period-review space-y-4 pb-5 text-sm tabular-nums">
+    <div className="period-review tracking v4 space-y-4 pb-5 text-sm tabular-nums">
       {back}
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h1 className="text-2xl font-bold">{offset ? r.close : r.title}</h1>
@@ -185,119 +192,136 @@ async function Report({ searchParams }: Params) {
       {period.reference && (
         <p className="rounded-xl bg-muted p-3 text-xs">{r.reference}</p>
       )}
-      <section className={section}>
-        <h2 className="font-semibold">{r.spent}</h2>
-        <div className="flex flex-wrap items-baseline gap-2">
-          <strong className="text-2xl">{money(spent)}</strong>
-          <span className="text-muted-foreground">/ {money(budget)}</span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-primary/10">
-          <div
-            className={
-              spent > budget ? "h-full bg-destructive" : "h-full bg-primary"
+      <Overview
+        label={c.gap}
+        expense={gap < 0}
+        value={money(Math.abs(gap))}
+        note={subtitle}
+        metric={c.saved}
+        amount={
+          plan.savings
+            ? Math.round((actual.savings * 100) / plan.savings) + "%"
+            : n.na
+        }
+      />
+      <div className="v4-grid">
+        <aside className="v4-side">
+          <Suggestion
+            locale={locale}
+            title={
+              budget && gap
+                ? (gap > 0 ? c.less : c.more) +
+                  " · " +
+                  Intl.NumberFormat(locale, {
+                    style: "percent",
+                    maximumFractionDigits: 1,
+                  }).format(Math.abs(gap) / budget)
+                : subtitle
             }
-            style={{
-              width: Math.min(100, (100 * spent) / Math.max(1, budget)) + "%",
-            }}
+            detail={
+              missing > 0
+                ? c.missing + " " + money(missing)
+                : r.savings + " · " + money(actual.savings)
+            }
+            target={offset ? "#comparison" : to("/plan/tasks")}
+            action={offset ? c.check : c.close}
           />
-        </div>
-        <p
-          className={
-            spent > budget
-              ? "font-bold text-destructive"
-              : "font-bold text-primary"
-          }
-        >
-          {spent > budget ? r.over : r.remaining} ·{" "}
-          {money(Math.abs(budget - spent))}
-        </p>
-        {!groups.length && !activity.savings && !activity.reserve && (
-          <p>{r.noData}</p>
-        )}
-      </section>
-      <section className={section}>
-        <h2 className="font-bold">{r.status}</h2>
-        <div className="comparison-head">
-          <span>{t.transactionForm.category}</span>
-          <span>{r.budget}</span>
-          <span>{r.actual}</span>
-          <span>{workspaceText[locale].difference}</span>
-        </div>
-        {(["income", ...expenseGroups, "savings"] as const).map((k) => {
-          const target = k === "other" ? 0 : plan[k],
-            value = actual[k],
-            delta = value - target;
-          if (k === "other" && !value) return null;
-          const negative =
-            k === "income" || k === "savings" ? delta < 0 : delta > 0;
-          const parts = groups.filter((g) => g.group === k);
-          return (
-            <div key={k} className="comparison-row space-y-1 border-t pt-3">
-              <div className="flex flex-wrap justify-between gap-1 font-semibold">
-                <h3>
-                  {k === "other"
-                    ? r.other
-                    : k === "savings"
-                      ? r.savings
-                      : t.pay[k]}
-                </h3>
-                <span
-                  className={
-                    k === "other"
-                      ? "text-muted-foreground"
-                      : negative
-                        ? "text-destructive"
-                        : "text-primary"
-                  }
-                >
-                  {k === "other"
-                    ? workspaceText[locale].unallocated
-                    : delta < 0
-                      ? (k === "income"
-                          ? n.income
-                          : k === "savings"
-                            ? n.missing
-                            : n.under) +
-                        " · " +
-                        money(-delta)
-                      : delta > 0 && k !== "income" && k !== "savings"
-                        ? n.over + " · " + money(delta)
-                        : signed(delta)}
-                </span>
+          <div className="v4-full mt-5">
+            {r.spent} · {money(spent)} / {money(budget)}
+          </div>
+        </aside>
+        <section id="comparison" className="min-w-0 space-y-3">
+          {!groups.length && !activity.savings && !activity.reserve && (
+            <p>{r.noData}</p>
+          )}
+          <h2 className="font-bold">{c.comparison}</h2>
+          <div className="comparison-head">
+            <span>{t.transactionForm.category}</span>
+            <span>{r.budget}</span>
+            <span>{r.actual}</span>
+            <span>{workspaceText[locale].difference}</span>
+          </div>
+          {(["income", ...expenseGroups, "savings"] as const).map((k) => {
+            const target = k === "other" ? 0 : plan[k],
+              value = actual[k],
+              delta = value - target;
+            if (k === "other" && !value) return null;
+            const negative =
+              k === "income" || k === "savings" ? delta < 0 : delta > 0;
+            const parts = groups.filter((g) => g.group === k);
+            return (
+              <div key={k} className="comparison-row space-y-1 border-t pt-3">
+                <div className="flex flex-wrap justify-between gap-1 font-semibold">
+                  <h3>
+                    {k === "other"
+                      ? r.other
+                      : k === "savings"
+                        ? r.savings
+                        : t.pay[k]}
+                  </h3>
+                  <span
+                    className={
+                      k === "other"
+                        ? "text-muted-foreground"
+                        : negative
+                          ? "text-destructive"
+                          : "text-primary"
+                    }
+                  >
+                    {k === "other"
+                      ? workspaceText[locale].unallocated
+                      : delta < 0
+                        ? (k === "income"
+                            ? n.income
+                            : k === "savings"
+                              ? n.missing
+                              : n.under) +
+                          " · " +
+                          money(-delta)
+                        : delta > 0 && k !== "income" && k !== "savings"
+                          ? n.over + " · " + money(delta)
+                          : signed(delta)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+                  <span>
+                    <span>{r.actual} · </span>
+                    {money(value)}
+                  </span>
+                  <span>
+                    <span>{r.budget} · </span>
+                    {k === "other" ? "—" : money(target)}
+                  </span>
+                </div>
+                {parts.length > 0 && (
+                  <details className="text-xs">
+                    <summary className="cursor-pointer py-2 text-primary">
+                      {r.detail}
+                    </summary>
+                    {parts.map((g, i) => (
+                      <div
+                        className="flex flex-wrap justify-between gap-1 py-1"
+                        key={i}
+                      >
+                        <span className="break-all">
+                          {g.name ?? r.missing} ({g.entries})
+                        </span>
+                        <span>{money(g.cents)}</span>
+                      </div>
+                    ))}
+                  </details>
+                )}
               </div>
-              <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
-                <span>
-                  <span>{r.actual} · </span>
-                  {money(value)}
-                </span>
-                <span>
-                  <span>{r.budget} · </span>
-                  {k === "other" ? "—" : money(target)}
-                </span>
-              </div>
-              {parts.length > 0 && (
-                <details className="text-xs">
-                  <summary className="cursor-pointer py-2 text-primary">
-                    {r.detail}
-                  </summary>
-                  {parts.map((g, i) => (
-                    <div
-                      className="flex flex-wrap justify-between gap-1 py-1"
-                      key={i}
-                    >
-                      <span className="break-all">
-                        {g.name ?? r.missing} ({g.entries})
-                      </span>
-                      <span>{money(g.cents)}</span>
-                    </div>
-                  ))}
-                </details>
-              )}
-            </div>
-          );
-        })}
-        <p className="text-xs text-muted-foreground">{r.rule}</p>
-      </section>
+            );
+          })}
+          <div className="tracking-total border-t py-3">
+            {c.total}
+            <b>{money(budget)}</b>
+            <strong className="text-destructive">{money(spent)}</strong>
+          </div>
+          <p className="text-xs text-muted-foreground">{r.rule}</p>
+        </section>
+      </div>
       <section className={section}>
         <h2 className="font-bold">{r.net}</h2>
         {(

@@ -1,5 +1,10 @@
 import { it, expect } from "vitest";
-import { recommend, type AdviceInput } from "./home-assistant";
+import {
+  nearLimit,
+  savingsGap,
+  recommend,
+  type AdviceInput,
+} from "./home-assistant";
 const credit = {
   label: "Banco",
   day: "2026-01-14",
@@ -80,4 +85,15 @@ it("ignores credits outside the upcoming week", () => {
   const s = state();
   s.today = "2026-01-05";
   expect(recommend(s).kind).toBe("save");
+});
+it("uses the same warning threshold in the assistant and category view", () => {
+  expect(nearLimit(8499, 10000)).toBe(false);
+  expect(nearLimit(8500, 10000)).toBe(true);
+  expect(nearLimit(0, 0)).toBe(false);
+  expect(nearLimit(1, 0)).toBe(true);
+});
+it("distinguishes a withdrawal against a goal from having no goal", () => {
+  expect(savingsGap(10000, -500)).toBe(10500);
+  expect(savingsGap(0, -500)).toBe(0);
+  expect(savingsGap(10000, 12000)).toBe(0);
 });

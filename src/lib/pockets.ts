@@ -1,3 +1,4 @@
+import { savingsGap } from "./home-assistant";
 import type { Database } from "./supabase/database.types";
 export type Pocket = {
   debt?: boolean;
@@ -13,7 +14,7 @@ export function savingsStatus(
   return {
     balance,
     net,
-    pending: Math.max(0, planned - net),
+    pending: savingsGap(planned, net),
     free: buffer + planned - net,
   };
 }

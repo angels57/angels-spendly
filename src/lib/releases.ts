@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "0.5.0",
+    es: "Seguimiento por categoría, capital pendiente, metas de ahorro y cierre quincenal con sugerencias de Spendly.",
+    en: "Category tracking, principal reviews, savings goals and pay period reports with Spendly suggestions.",
+  },
+  {
     version: "0.4.0",
     es: "Tareas inteligentes, agenda de pagos y vinculación de adelantos.",
     en: "Smart tasks, payment calendar and matching early payments.",

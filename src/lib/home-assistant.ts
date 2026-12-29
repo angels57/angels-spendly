@@ -17,6 +17,12 @@ export type AdviceInput = {
     extra: number;
   } | null;
 };
+export function nearLimit(amount: number, limit: number) {
+  return amount > 0 && amount >= limit * 0.85;
+}
+export function savingsGap(target: number, net: number) {
+  return target > 0 ? Math.max(0, target - net) : 0;
+}
 export function recommend({
   balance,
   today,
@@ -59,9 +65,9 @@ export function recommend({
     const budget = plan.needs + plan.wants + plan.obligations + plan.extra;
     if (spent > budget)
       return { kind: "over", excess: spent - budget } as const;
-    if (wants > 0 && wants >= plan.wants * 0.85)
+    if (nearLimit(wants, plan.wants))
       return { kind: "limit", wants, limit: plan.wants } as const;
-    const missing = plan.savings - a.savings;
+    const missing = savingsGap(plan.savings, a.savings);
     if (plan.savings > 0 && missing > 0)
       return {
         kind: "save",

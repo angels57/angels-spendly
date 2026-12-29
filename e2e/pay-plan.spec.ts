@@ -96,7 +96,9 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     if (error) throw error;
     await page.reload();
     await expect(panel.locator(".plan-tools strong")).toContainText("65.000");
-    await expect(panel.locator(".plan-purple strong")).toContainText("110.000");
+    await expect(panel.locator(".tracking-banner strong")).toContainText(
+      "110.000",
+    );
     await expect(panel).toContainText("Distribución del ingreso");
     await expect(panel).toContainText("al día");
     await expect(panel).toContainText("Sin registros previos");
@@ -139,7 +141,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
       "value",
       "100000000",
     );
-    await clickPocket("Aportar");
+    await clickPocket("Revisar aporte");
     await sheet.getByLabel("Monto").fill("200000");
     await clickPocket("Guardar");
     await expect(pockets).toContainText("Meta alcanzada");
@@ -240,7 +242,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
       .filter({ has: page.getByRole("heading", { name: "Préstamo" }) })
       .last();
     await expect(loan.locator("strong")).toContainText("900.000");
-    await page.locator(".plan-call:visible").click();
+    await page.locator(".tracking .spend-advice button:visible").click();
     await loan.getByLabel("Usar el saldo del extracto").check();
     await loan.getByLabel("Saldo justo después de este pago").fill("750000");
     await loan.getByRole("button", { name: "Guardar" }).click();
@@ -279,16 +281,24 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     ).toBeVisible();
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page
-      .locator(".account-picker button")
-      .filter({ hasText: "Viaje" })
-      .click();
     await expect(page.locator(".account-detail article:visible")).toHaveCount(
-      1,
+      2,
     );
-    await expect(page.locator(".account-detail article:visible")).toContainText(
-      "Viaje",
-    );
+    for (const width of [390, 820, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const screen of ["budget", "credits", "savings", "report"]) {
+        await page.goto("/es/plan/" + screen);
+        await expect(page.locator(".tracking .spend-advice")).toBeVisible();
+        expect(
+          await page
+            .locator("#app-scroll")
+            .evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1);
+        await page.screenshot({
+          path: test.info().outputPath(screen + width + ".png"),
+        });
+      }
+    }
     for (const route of [
       "",
       "transactions",

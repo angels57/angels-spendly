@@ -169,7 +169,15 @@ export async function PayPanel({
           <ArrowLeft size={19} />
           {dict.nav.plan}
         </Link>
-        <h1>{n[key]}</h1>
+        <div className="flex-1">
+          <h1>{n[key]}</h1>
+          {period && (
+            <small>
+              {date(period.from)} – {date(period.end)} · {dict.report.through}{" "}
+              {date(today)}
+            </small>
+          )}
+        </div>
         <Icon size={22} />
       </div>
     );
