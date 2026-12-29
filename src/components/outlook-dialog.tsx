@@ -1,4 +1,7 @@
 "use client";
+import { Runway } from "./runway";
+import { runwayCopy } from "@/i18n/runway";
+import type { Upcoming } from "@/lib/outlook";
 import { useState } from "react";
 import { ChartNoAxesCombined, ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -11,12 +14,14 @@ import { formatMoney } from "@/lib/money";
 import { dateLocale, fromISODate } from "@/lib/dates";
 
 export function OutlookDialog({
+  dues,
   insights,
   currency,
   balance,
   savings,
   today,
 }: {
+  dues: Upcoming[];
   insights: Outlook | null;
   currency: string;
   balance: number;
@@ -26,6 +31,7 @@ export function OutlookDialog({
   const locale = useLocale(),
     t = copy[locale],
     to = useLocalHref();
+  const [timeline, setTimeline] = useState(false);
   const [question, setQuestion] = useState("");
   const amount = simulate(question, currency, locale);
   const money = (n: number) => formatMoney(n, currency, locale);
@@ -50,7 +56,10 @@ export function OutlookDialog({
   return (
     <Dialog
       onOpenChange={(open) => {
-        if (!open) setQuestion("");
+        if (!open) {
+          setQuestion("");
+          setTimeline(false);
+        }
       }}
     >
       <DialogTrigger className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-primary">
@@ -62,7 +71,35 @@ export function OutlookDialog({
         <DialogTitle className="pr-6 text-xl font-extrabold">
           {t.title}
         </DialogTitle>
-        {!insights ? (
+        {p && (
+          <div className="flex rounded-xl bg-muted p-1">
+            {([false, true] as const).map((value) => (
+              <button
+                type="button"
+                key={String(value)}
+                aria-pressed={timeline === value}
+                onClick={() => setTimeline(value)}
+                className="min-h-11 flex-1 cursor-pointer rounded-lg font-bold text-muted-foreground aria-pressed:bg-background aria-pressed:text-primary aria-pressed:shadow-sm"
+              >
+                {runwayCopy[locale][value ? "timeline" : "summary"]}
+              </button>
+            ))}
+          </div>
+        )}
+        {p && timeline ? (
+          <Runway
+            {...{
+              p,
+              dues,
+              question,
+              setQuestion,
+              balance,
+              currency,
+              today,
+              savings,
+            }}
+          />
+        ) : !insights ? (
           <p role="alert">{t.error}</p>
         ) : (
           <>

@@ -219,6 +219,7 @@ export function CashView({
             <h2>{tip.title}</h2>
             <p>{tip.body}</p>
             <OutlookDialog
+              dues={dues}
               insights={insights}
               currency={currency}
               balance={totals.balanceCents}

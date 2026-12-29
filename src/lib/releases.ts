@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "0.8.0",
+    es: "Pagos antes del cobro, primer faltante estimado y comparación al aplazar compras.",
+    en: "Bills before payday, first estimated shortfall and purchase deferral comparisons.",
+  },
+  {
     version: "0.7.0",
     es: "Límite diario, ajustes para proteger tu ahorro y cambios semanales por categoría.",
     en: "Daily limits, savings protection scenarios and weekly changes by category.",

@@ -307,6 +307,35 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
           await page.screenshot({
             path: test.info().outputPath("assistant" + width + ".png"),
           });
+          await dialog.getByRole("button", { name: "Hasta el cobro" }).click();
+          const optional = dialog.getByLabel("Compra opcional");
+          await expect(optional).toHaveValue("¿Puedo gastar $100.000?");
+          await expect(
+            dialog.getByText("Bicicleta", { exact: true }),
+          ).toBeVisible();
+          await expect(
+            dialog.getByText("Si esperas al próximo sueldo"),
+          ).toBeVisible();
+          await dialog.evaluate((el) => (el.scrollTop = 0));
+          expect(
+            await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+          ).toBeLessThanOrEqual(1);
+          await page.screenshot({
+            path: test.info().outputPath("plan" + width + ".png"),
+          });
+          await optional.fill("600000");
+          await expect(
+            dialog.getByText(/Primer faltante estimado/),
+          ).toBeVisible();
+          await dialog.getByText("Margen por día").click();
+          await optional.blur();
+          await dialog.evaluate((el) => (el.scrollTop = 0));
+          await page.screenshot({
+            path: test.info().outputPath("risk" + width + ".png"),
+          });
+          await dialog.getByRole("button", { name: "Quitar compra" }).click();
+          await expect(optional).toHaveValue("");
+          await dialog.getByRole("button", { name: "Resumen" }).click();
           await dialog.getByLabel("Simular una compra").fill("2000000");
           await expect(dialog.getByText(/Incluso pausando/)).toBeVisible();
           await dialog.getByText("Cómo se calcula").click();

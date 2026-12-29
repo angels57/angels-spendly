@@ -152,3 +152,34 @@ export function dailyPlan(
     cut: Math.min(p.trend, Math.max(0, p.trend - pool)),
   };
 }
+
+export type Upcoming = { label: string; day: string; cents: number };
+export function runway(
+  today: string,
+  balance: number,
+  savings: number,
+  dues: Upcoming[],
+  p: NonNullable<Outlook["projection"]>,
+  purchase: number,
+) {
+  let pending = 0;
+  const days = Array.from({ length: p.days }, (_, index) => {
+    const day = shift(today, index);
+    const bills = dues.filter(
+      (d) => d.day === day || (index === 0 && d.day < today),
+    );
+    const due = bills.reduce((n, d) => n + d.cents, 0);
+    pending += due;
+    // Use cumulative rounding so the final day ties to the period projection.
+    const trend =
+      p.days === 1 ? 0 : Math.round((p.trend * index) / (p.days - 1));
+    const close = balance - pending - trend - purchase;
+    return { day, bills, due, close, protectedBalance: close - savings };
+  });
+  return {
+    days,
+    first: days.find((d) => d.protectedBalance < 0),
+    last: days[days.length - 1],
+    payday: dues.filter((d) => d.day === p.payday),
+  };
+}

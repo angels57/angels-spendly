@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { outlook, simulate, dailyPlan } from "./outlook";
+import { outlook, simulate, dailyPlan, runway } from "./outlook";
 import { recommend } from "./home-assistant";
 const today = "2026-12-30";
 const day = {
@@ -147,4 +147,31 @@ it("explains changes by category and ignores income", () => {
   );
   expect(r.drivers.map((x) => x.delta)).toEqual([-4500, 2000]);
   expect(outlook(today, [day], 100, []).drivers).toEqual([]);
+});
+it("groups overdue bills today, excludes payday and reconciles rounded daily balances", () => {
+  const dues = ["2026-12-28", today, "2027-01-01", "2027-01-03"].map((day) => ({
+    day,
+    label: "Bill",
+    cents: 500,
+  }));
+  const p = outlook(
+    today,
+    [{ ...day, amount: 30.01 }],
+    6000,
+    dues,
+    context,
+  ).projection!;
+  const path = runway(today, 6000, 1000, dues, p, 1000);
+  expect(path.days[0].due).toBe(1000);
+  expect(path.payday).toHaveLength(1);
+  expect(path.first?.day).toBe("2027-01-02");
+  expect(path.last.protectedBalance).toBe(p.close - 2000);
+  expect(runway(today, 6000, 1000, dues, p, 0).first).toBeUndefined();
+});
+it("allows exact coverage on the last day without counting the next salary", () => {
+  const p = outlook("2027-01-02", [], 500, [], context).projection!;
+  expect(runway("2027-01-02", 500, 200, [], p, 300).first).toBeUndefined();
+  expect(
+    runway("2027-01-02", 500, 200, [], p, 301).first?.protectedBalance,
+  ).toBe(-1);
 });
