@@ -1,7 +1,10 @@
 export const tracking = {
   es: {
+    back: "Volver a Mi plan",
+    excess: "Exceso del presupuesto",
+    pending: "Falta aportar esta quincena",
     categories: "Gastos por categoría",
-    limit: "Límite restante",
+    limit: "Margen del presupuesto",
     review: "Revisar gastos",
     near: "Revisa esta categoría antes de gastar más",
     on: "Revisa el avance de tu quincena",
@@ -26,8 +29,11 @@ export const tracking = {
     unverified: "Saldos por verificar",
   },
   en: {
+    back: "Back to my plan",
+    excess: "Over budget",
+    pending: "Remaining contribution this period",
     categories: "Spending by category",
-    limit: "Remaining limit",
+    limit: "Budget margin",
     review: "Review expenses",
     near: "Check this category before spending more",
     on: "Review your pay period",

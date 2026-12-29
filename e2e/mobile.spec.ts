@@ -86,6 +86,13 @@ for (const lang of ["es", "en"] as const) {
       await expect(
         page.getByRole("heading", { name: t.homeDesign.first }),
       ).toBeVisible();
+      await expect(page.locator(".home-summary .spend-advice")).toHaveCount(0);
+      await entry.fill("Atlas");
+      await entry.press("Enter");
+      await expect(
+        page.locator(".quick-dock:visible [role=alert]"),
+      ).toContainText(t.quickAdd.missingAmount);
+      await entry.fill("");
       await capture(page, "first");
       await button(t.homeDesign.tryExample).tap();
       await expect(entry).toBeFocused();
@@ -116,18 +123,31 @@ for (const lang of ["es", "en"] as const) {
       // El servidor guarda pero se pierde la primera respuesta. El segundo
       // envío lleva exactamente la misma acción e identificador.
       let replayed = false;
+      let offline = true;
       await page.route(`**/${lang}**`, async (route) => {
         const request = route.request();
         if (
-          replayed ||
+          !offline ||
           request.method() !== "POST" ||
           !request.postData()?.includes("Atlas")
         )
           return route.fallback();
-        replayed = true;
-        await route.fetch();
-        await route.fulfill({ response: await route.fetch() });
+        if (!replayed) {
+          await route.fetch();
+          replayed = true;
+        }
+        await route.fulfill({
+          status: 503,
+          contentType: "text/plain",
+          body: "Service unavailable",
+        });
       });
+      await button(t.quickAdd.save).tap();
+      await expect(entry).toHaveValue("Atlas 2500");
+      await expect(
+        page.locator(".quick-dock:visible [role=alert]"),
+      ).toBeVisible();
+      offline = false;
       await button(t.quickAdd.save).tap();
       const row = page.getByRole("button", { name: /Atlas/i });
       await expect(row).toBeEnabled();

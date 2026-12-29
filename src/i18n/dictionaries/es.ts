@@ -26,7 +26,7 @@ export const es: Dictionary = {
     other: "Sin asignar",
     missing: "Sin categoría",
     reference:
-      "Comparación orientativa. No hay un plan guardado para toda esta quincena. Se usa el primero disponible.",
+      "Comparación orientativa con el primer plan disponible de la quincena.",
     detail: "Ver categorías",
     rule: "Los gastos se cuentan el día del pago. Una cuota mensual puede superar lo reservado en una sola quincena.",
     excluded: "Movimientos en otra moneda excluidos",
@@ -583,10 +583,9 @@ export const es: Dictionary = {
   },
   currency: {
     main: "Moneda principal",
-    mainHint:
-      "Los totales y presupuestos se calculan en esta moneda. Puedes anotar gastos en otras (por ejemplo «netflix 15 usd»): se muestran aparte.",
+    mainHint: "Los totales usan esta moneda. Las demás se muestran aparte.",
     budgetHint:
-      "Cada moneda tiene sus propios presupuestos. Al volver a una moneda recuperas los importes que guardaste, sin conversiones.",
+      "Cada moneda conserva sus presupuestos. Los importes no se convierten.",
     mainSet: (name: string) => `Moneda principal: ${name}`,
   },
   categories: {

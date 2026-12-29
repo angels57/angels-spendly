@@ -92,7 +92,7 @@ async function Dashboard({
   return (
     <div className={isCurrent ? "home-layout" : "home-past"}>
       {isCurrent ? (
-        <CashDashboard list={list} now={now}>
+        <CashDashboard firstUse={firstUse} list={list} now={now}>
           <MonthSummary
             transactions={monthTransactions}
             categories={categories}

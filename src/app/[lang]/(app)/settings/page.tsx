@@ -44,30 +44,6 @@ async function Settings() {
         {t.common.settings}
       </h2>
 
-      <Section title={t.settings.account}>
-        <div className="flex items-center gap-3 p-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg font-bold text-primary uppercase">
-            {user.email.charAt(0)}
-          </span>
-          <div className="min-w-0">
-            <p className="truncate font-semibold">{user.email}</p>
-            <p className="text-sm text-muted-foreground">
-              {t.settings.list(list.name)}
-            </p>
-          </div>
-        </div>
-        <form action={signOut}>
-          <Button
-            type="submit"
-            variant="ghost"
-            className="h-11 w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
-          >
-            <LogOut />
-            {t.settings.signOut}
-          </Button>
-        </form>
-      </Section>
-
       <Section title={t.settings.preferences}>
         <div className="p-4">
           <CurrencySettings
@@ -124,6 +100,29 @@ async function Settings() {
           <InstallRow />
         </div>
         <VersionInfo />
+      </Section>
+      <Section title={t.settings.account}>
+        <div className="flex items-center gap-3 p-4">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/15 text-lg font-bold text-primary uppercase">
+            {user.email.charAt(0)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{user.email}</p>
+            <p className="text-sm text-muted-foreground">
+              {t.settings.list(list.name)}
+            </p>
+          </div>
+        </div>
+        <form action={signOut}>
+          <Button
+            type="submit"
+            variant="ghost"
+            className="h-11 w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+          >
+            <LogOut />
+            {t.settings.signOut}
+          </Button>
+        </form>
       </Section>
     </div>
   );

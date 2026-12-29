@@ -73,7 +73,6 @@ export function AppNav() {
               <DialogTrigger
                 className="more-trigger"
                 data-current={[
-                  "/categories",
                   "/recurring",
                   "/settings",
                   "/plan/report",
@@ -107,7 +106,7 @@ export function AppNav() {
           );
         const active =
           path === href ||
-          (wide && label === "transactions" && path === "/categories") ||
+          (label === "transactions" && path === "/categories") ||
           (path.startsWith(href + "/") && path !== "/plan/report");
         return (
           <Link

@@ -296,9 +296,15 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
           await dialog
             .getByLabel("Simular una compra")
             .fill("¿Puedo gastar $100.000?");
+          const result = dialog.locator("section strong").first();
+          const projected = await result.innerText();
+          await expect(dialog.getByRole("status").first()).toBeVisible();
+          await expect(dialog.getByText("Saldo inmediato")).toBeHidden();
+          await dialog.getByText("Cómo se calcula").click();
           await expect(
             dialog.getByText("Saldo al cierre con la compra"),
           ).toBeVisible();
+          await dialog.getByText("Cómo se calcula").click();
           await expect(dialog.getByText("Comparar escenarios")).toBeVisible();
           await dialog.evaluate((el) => (el.scrollTop = 0));
           expect(
@@ -309,6 +315,7 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
           });
           await dialog.getByRole("button", { name: "Hasta el cobro" }).click();
           const optional = dialog.getByLabel("Compra opcional");
+          await expect(result).toHaveText(projected);
           await expect(optional).toHaveValue("¿Puedo gastar $100.000?");
           await expect(
             dialog.getByText("Bicicleta", { exact: true }),

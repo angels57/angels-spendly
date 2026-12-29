@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition, useRef } from "react";
-import { Overview, Suggestion } from "@/components/tracking";
+import { Overview } from "@/components/tracking";
 import { tracking } from "@/i18n/tracking";
 import { z } from "zod";
 import { planNav } from "@/i18n/plan-nav";
@@ -33,11 +33,6 @@ export function Pockets({
   const n = planNav[locale];
   const money = (n: number) => formatMoney(n, currency, locale);
   const c = tracking[locale];
-  const candidates = items.filter(
-    (p) => !p.debt && (!p.target || p.balance < p.target),
-  );
-  const goal =
-    candidates.find((p) => /emergenc|imprevist/i.test(p.name)) ?? candidates[0];
   const status = savingsStatus(
     items,
     allocation?.planned ?? 0,
@@ -196,36 +191,11 @@ export function Pockets({
               money(allocation.planned)
             : v.virtual
         }
-        metric={n.goal}
-        amount={
-          allocation?.planned
-            ? Math.round((100 * status.net) / allocation.planned) + "%"
-            : n.na
-        }
+        metric={allocation?.planned ? c.pending : n.goal}
+        amount={allocation?.planned ? money(status.pending) : n.na}
       />
       <div className="v4-grid">
-        <aside className="v4-side space-y-4">
-          <Suggestion
-            locale={locale}
-            title={
-              status.pending
-                ? c.missing + " " + money(status.pending)
-                : allocation?.planned
-                  ? c.done
-                  : c.goals
-            }
-            detail={
-              goal?.target
-                ? goal.name +
-                  " · " +
-                  n.left +
-                  " " +
-                  money(goal.target - goal.balance)
-                : (goal?.name ?? v.virtual)
-            }
-            action={goal ? c.deposit : n.create}
-            target={() => (goal ? open("deposit", goal) : open("create"))}
-          />
+        <aside className="pocket-calculation">
           {allocation && (
             <div className="space-y-2 text-sm">
               {items.some((p) => p.debt) && (

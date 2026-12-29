@@ -1,5 +1,5 @@
 import { savingsGap } from "@/lib/home-assistant";
-import { Overview, Suggestion } from "@/components/tracking";
+import { Overview } from "@/components/tracking";
 import { tracking } from "@/i18n/tracking";
 import { workspaceText } from "@/i18n/workspace";
 import { planNav } from "@/i18n/plan-nav";
@@ -56,13 +56,14 @@ async function Report({ searchParams }: Params) {
       .eq("currency", list.currency)
       .order("effective_on", { ascending: false }),
   ]);
+  const cBack = tracking[locale].back;
   const back = (
     <Link
       href={to("/plan")}
       className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary"
     >
       <ArrowLeft size={17} />
-      {t.planDesign.title}
+      {cBack}
     </Link>
   );
   const error = (
@@ -140,7 +141,12 @@ async function Report({ searchParams }: Params) {
   const money = (c: number) => formatMoney(c, list.currency, locale);
   const c = tracking[locale],
     gap = budget - spent;
-  const subtitle = gap > 0 ? c.below : gap < 0 ? c.above : c.equal;
+  const usage = budget
+    ? Intl.NumberFormat(locale, {
+        style: "percent",
+        maximumFractionDigits: 1,
+      }).format(spent / budget)
+    : null;
   const missing = savingsGap(plan.savings, actual.savings);
   const signed = (c: number) => (c > 0 ? "+" : "") + money(c);
   const link = (n: number) => to("/plan/report") + (n ? "?period=" + n : "");
@@ -189,46 +195,47 @@ async function Report({ searchParams }: Params) {
           <span className="size-11 shrink-0" />
         )}
       </div>
-      {period.reference && (
-        <p className="rounded-xl bg-muted p-3 text-xs">{r.reference}</p>
-      )}
+
       <Overview
-        label={c.gap}
-        expense={gap < 0}
-        value={money(Math.abs(gap))}
-        note={subtitle}
-        metric={c.saved}
-        amount={
-          plan.savings
-            ? Math.round((actual.savings * 100) / plan.savings) + "%"
-            : n.na
+        label={c.total}
+        expense
+        descriptionId={period.reference ? "report-reference" : undefined}
+        value={money(spent)}
+        note={
+          usage
+            ? usage + " " + n.of + " " + money(budget)
+            : r.budget + " · " + money(budget)
         }
+        metric={gap < 0 ? c.excess : gap === 0 ? c.equal : c.limit}
+        amount={money(Math.abs(gap))}
       />
+      {period.reference && (
+        <p id="report-reference" className="text-sm text-muted-foreground">
+          {r.reference}
+        </p>
+      )}
       <div className="v4-grid">
         <aside className="v4-side">
-          <Suggestion
-            locale={locale}
-            title={
-              budget && gap
-                ? (gap > 0 ? c.less : c.more) +
-                  " · " +
-                  Intl.NumberFormat(locale, {
-                    style: "percent",
-                    maximumFractionDigits: 1,
-                  }).format(Math.abs(gap) / budget)
-                : subtitle
-            }
-            detail={
-              missing > 0
-                ? c.missing + " " + money(missing)
-                : r.savings + " · " + money(actual.savings)
-            }
-            target={offset ? "#comparison" : to("/plan/tasks")}
-            action={offset ? c.check : c.close}
-          />
-          <div className="v4-full mt-5">
-            {r.spent} · {money(spent)} / {money(budget)}
-          </div>
+          <h2>
+            {c.saved} ·{" "}
+            {plan.savings
+              ? Math.round((actual.savings * 100) / plan.savings) + "%"
+              : n.na}
+          </h2>
+          <p className="mt-1 text-sm">
+            {missing > 0
+              ? c.missing + " " + money(missing)
+              : r.savings + " · " + money(actual.savings)}
+          </p>
+          {!offset && (
+            <Link
+              className="inline-flex min-h-11 items-center font-bold text-primary"
+              href={to("/plan/tasks")}
+            >
+              {c.close}
+              <ChevronRight size={16} />
+            </Link>
+          )}
         </aside>
         <section id="comparison" className="min-w-0 space-y-3">
           {!groups.length && !activity.savings && !activity.reserve && (

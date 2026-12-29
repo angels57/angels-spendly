@@ -9,7 +9,13 @@ import { Dialog, DialogTrigger, DialogContent, DialogTitle } from "./ui/dialog";
 import { Input } from "./ui/input";
 import { copy } from "@/i18n/outlook";
 import { useLocale, useLocalHref } from "@/i18n/provider";
-import { dailyPlan, simulate, type Outlook } from "@/lib/outlook";
+import { shift } from "@/lib/period-report";
+import {
+  closingMargin,
+  dailyPlan,
+  simulate,
+  type Outlook,
+} from "@/lib/outlook";
 import { formatMoney } from "@/lib/money";
 import { dateLocale, fromISODate } from "@/lib/dates";
 
@@ -43,7 +49,7 @@ export function OutlookDialog({
   const row = (label: string, n: number) => (
     <div className="flex flex-wrap justify-between gap-x-2 py-1">
       <span>{label}</span>
-      <b className={n < 0 ? "text-destructive" : ""}>{money(n)}</b>
+      <b className={n < 0 ? "text-[#ffe0d2]" : ""}>{money(n)}</b>
     </div>
   );
   const p = insights?.projection,
@@ -52,6 +58,8 @@ export function OutlookDialog({
     idea = insights?.opportunity;
   const base = p && dailyPlan(p, savings, 0, currency);
   const scenario = p && dailyPlan(p, savings, amount ?? 0, currency);
+  const margin = p ? closingMargin(p.close, savings, amount ?? 0) : 0;
+  const over = !!p && p.margin < (amount ?? 0);
   const delta = week && previous ? week.expense - previous.expense : 0;
   return (
     <Dialog
@@ -105,23 +113,35 @@ export function OutlookDialog({
           <>
             {p ? (
               <section className="rounded-2xl bg-gradient-to-br from-[#523cc5] to-[#6549d7] p-4 text-white sm:p-5">
-                <h3>
-                  {t.before} {date(p.payday)}
-                </h3>
-                <strong className="text-3xl font-extrabold">
-                  {money(p.close)}
-                </strong>
-                {base && (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-white/30 pt-3">
-                    <span>{t.daily}</span>
-                    <b className="text-lg">{money(base.daily)}</b>
-                  </div>
-                )}
-                {(p.margin < 0 || p.close < 0) && (
-                  <p className="mt-2 font-bold text-[#ffe0d2]">
-                    {p.margin < 0 ? t.alert : t.negative}
+                <div role="status">
+                  {amount && (
+                    <p className="mb-3 border-b border-white/30 pb-3 text-base font-extrabold">
+                      {over || margin < 0 ? t.risk : t.ok}
+                    </p>
+                  )}
+                  <h3>
+                    {t.closing} · {date(shift(p.payday, -1))}
+                    {amount ? " · " + t.withPurchase : ""}
+                  </h3>
+                  <strong className="text-3xl font-extrabold">
+                    {money(margin)}
+                  </strong>
+                  <p className="mt-1 text-sm">
+                    {t.reserved} {money(savings)}
                   </p>
-                )}
+                  {scenario && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-white/30 pt-2">
+                      <span>{amount ? t.newDaily : t.daily}</span>
+                      <b className="text-lg">{money(scenario.daily)}</b>
+                    </div>
+                  )}
+                  {(over || margin < 0) && (
+                    <p className="font-bold text-[#ffe0d2]">
+                      {over ? t.alert : t.risk}
+                    </p>
+                  )}
+                  {p.limited && <p className="text-xs">{t.limited}</p>}
+                </div>
                 <details>
                   <summary className="cursor-pointer py-2 font-bold text-white/90">
                     {t.explain}
@@ -130,12 +150,16 @@ export function OutlookDialog({
                     <p>
                       {t.days} · {p.days}
                     </p>
+                    {row(t.now, balance - (amount ?? 0))}
+                    {amount
+                      ? row(t.after, p.close - amount)
+                      : row(t.before + " " + date(p.payday), p.close)}
                     {row(t.reserve, savings)}
                     {row(t.due, p.due)}
                     {row(t.trend, p.trend)}
                     <div className="flex flex-wrap justify-between gap-1">
                       {t.margin}
-                      <b>{money(p.margin)}</b>
+                      <b>{money(p.margin - (amount ?? 0))}</b>
                     </div>
                   </div>
                   <p className="mt-2 text-xs text-white/90">
@@ -151,7 +175,11 @@ export function OutlookDialog({
                 {t.setup}
               </Link>
             )}
-            <div className="grid min-w-0 gap-5 sm:grid-cols-2">
+            <div
+              className={
+                "grid min-w-0 gap-4 " + (!amount || !p ? "sm:grid-cols-2" : "")
+              }
+            >
               <section className="min-w-0">
                 <label className="grid gap-2 font-bold">
                   {t.ask}
@@ -165,46 +193,27 @@ export function OutlookDialog({
                   />
                 </label>
                 <div aria-live="polite" className="mt-2 text-sm">
-                  {amount ? (
-                    <>
-                      {row(t.now, balance - amount)}
-                      {p && (
-                        <>
-                          {row(t.after, p.close - amount)}
-                          {row(t.margin, p.margin - amount)}
-                          {savings > 0 &&
-                            row(t.goal, p.close - amount - savings)}
-                          <p className="mt-1 font-bold">
-                            {Math.min(p.close - savings, p.margin, balance) <
-                            amount
-                              ? t.risk
-                              : t.ok}
-                          </p>
-                        </>
-                      )}
-                    </>
-                  ) : (
-                    question && <p>{t.invalid}</p>
-                  )}
+                  {!amount && question && <p>{t.invalid}</p>}
+                  {amount && !p && row(t.now, balance - amount)}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{t.note}</p>
                 {scenario &&
                   base &&
                   (!question || amount) &&
                   Boolean(amount || scenario.cut || scenario.gap) && (
-                    <div
-                      className="mt-3 rounded-xl bg-primary/8 p-3"
-                      aria-live="polite"
-                    >
-                      <h3 className="font-bold text-primary">
-                        {amount ? t.compare : t.adjust}
-                      </h3>
+                    <div className="mt-2">
+                      {!amount && (
+                        <h3 className="font-bold text-primary">{t.adjust}</h3>
+                      )}
                       {amount && (
-                        <>
-                          <p className="mt-1">{t.daily}</p>
+                        <details>
+                          <summary className="min-h-11 cursor-pointer py-3 font-bold text-primary">
+                            {t.compare}
+                          </summary>
+                          <p>{t.daily}</p>
                           {row(t.base, base.daily)}
                           {row(t.scenario, scenario.daily)}
-                        </>
+                        </details>
                       )}
                       {scenario.gap ? (
                         <>
@@ -227,14 +236,10 @@ export function OutlookDialog({
                         <p>
                           {t.reduce} <b>{money(scenario.cut)}</b>.
                         </p>
-                      ) : (
-                        <p>
-                          {t.days} · {p?.days}
-                        </p>
-                      )}
+                      ) : null}
                     </div>
                   )}
-                {p && (
+                {p && !amount && (
                   <div className="mt-4 border-t pt-3">
                     <h3 className="font-bold">{t.save}</h3>
                     {idea ? (
@@ -252,7 +257,7 @@ export function OutlookDialog({
                   </div>
                 )}
               </section>
-              {week && previous && (
+              {(!amount || !p) && week && previous && (
                 <section className="min-w-0 border-t pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
                   <h3 className="font-bold">{t.week}</h3>
                   <small>

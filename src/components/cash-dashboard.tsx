@@ -13,10 +13,12 @@ import { CashView } from "./cash-view";
 import { getLocale } from "@/i18n/server";
 
 export async function CashDashboard({
+  firstUse,
   list,
   now,
   children,
 }: {
+  firstUse: boolean;
   children: React.ReactNode;
   list: { id: string; currency: CurrencyCode };
   now: Date;
@@ -45,6 +47,7 @@ export async function CashDashboard({
   } = data;
   return (
     <CashView
+      firstUse={firstUse}
       insights={data.insights}
       advice={advice}
       end={period?.end}

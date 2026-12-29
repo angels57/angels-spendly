@@ -238,38 +238,40 @@ export async function PlanOverview({
           </div>
         </div>
         <aside className="v4-side">
-          <Suggestion
-            locale={locale}
-            title={
-              risk?.key === "other"
-                ? workspaceText[locale].unallocated
-                : risk
-                  ? risk.name +
-                    " · " +
-                    (risk.amount > risk.limit ? d.over : copy.near)
-                  : copy.on
-            }
-            detail={
-              risk?.key === "other"
-                ? money(risk.amount)
-                : risk
-                  ? money(Math.abs(risk.limit - risk.amount)) +
-                    " · " +
-                    (risk.amount > risk.limit ? d.over : copy.limit)
-                  : n.close +
-                    " · " +
-                    date(period.end) +
-                    " · " +
-                    t.next +
-                    " " +
-                    date(period.to)
-            }
-            action={copy.review}
-            target={to(
-              risk?.key === "other" ? "/transactions" : "/plan/report",
-            )}
-          />
-          <details open className="tracking-split">
+          {risk && (
+            <Suggestion
+              locale={locale}
+              title={
+                risk?.key === "other"
+                  ? workspaceText[locale].unallocated
+                  : risk
+                    ? risk.name +
+                      " · " +
+                      (risk.amount > risk.limit ? d.over : copy.near)
+                    : copy.on
+              }
+              detail={
+                risk?.key === "other"
+                  ? money(risk.amount)
+                  : risk
+                    ? money(Math.abs(risk.limit - risk.amount)) +
+                      " · " +
+                      (risk.amount > risk.limit ? d.over : copy.limit)
+                    : n.close +
+                      " · " +
+                      date(period.end) +
+                      " · " +
+                      t.next +
+                      " " +
+                      date(period.to)
+              }
+              action={copy.review}
+              target={to(
+                risk?.key === "other" ? "/transactions" : "/plan/report",
+              )}
+            />
+          )}
+          <details className="tracking-split">
             <summary>{v.split}</summary>
             <div className="plan-between border-b pb-2">
               {n.forecast}

@@ -441,7 +441,7 @@ export function PlanEditor({
           {error}
         </p>
       )}
-      <div className="mt-auto space-y-2">
+      <div className="mt-auto space-y-2 min-[1000px]:mt-6">
         <Button
           type="submit"
           disabled={pending || refreshing}

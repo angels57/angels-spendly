@@ -175,7 +175,7 @@ function AuthForm({
                 type={visible ? "text" : "password"}
                 autoComplete={password}
                 aria-describedby={
-                  mode === "signup" ? "password-help" : undefined
+                  mode === "signup" ? "password-min" : undefined
                 }
                 minLength={mode === "signup" ? 8 : undefined}
                 maxLength={72}
@@ -193,7 +193,7 @@ function AuthForm({
               </Button>
             </div>
             {mode === "signup" && (
-              <p id="password-help" className="text-sm text-muted-foreground">
+              <p id="password-min" className="text-sm text-muted-foreground">
                 {t.auth.passwordHelp}
               </p>
             )}

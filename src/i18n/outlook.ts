@@ -1,5 +1,9 @@
 export const copy = {
   es: {
+    closing: "Margen al cierre",
+    withPurchase: "con la compra",
+    reserved: "Después de cubrir los pagos y reservar",
+    newDaily: "Nuevo límite diario",
     reserve: "Ahorro pendiente",
     daily: "Límite diario orientativo",
     days: "Días hasta el cobro, incluido hoy",
@@ -52,6 +56,10 @@ export const copy = {
     review: "Revisar movimientos",
   },
   en: {
+    closing: "Closing margin",
+    withPurchase: "with purchase",
+    reserved: "After paying bills and setting aside",
+    newDaily: "New daily limit",
     reserve: "Pending savings",
     daily: "Indicative daily limit",
     days: "Days until payday including today",

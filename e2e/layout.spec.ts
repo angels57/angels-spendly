@@ -92,8 +92,8 @@ test("shell, footer and touch targets", async ({ page }) => {
       .throwOnError();
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/en");
-    const amounts = page.locator("summary:visible strong");
-    await expect(amounts).toHaveText([/COP\s*3,200,000/, /COP\s*3,200,000/]);
+    const amounts = page.locator(".balance-trigger:visible b");
+    await expect(amounts).toHaveText([/COP\s*3,200,000/]);
     await page.evaluate(() => document.fonts.ready.then(() => true));
     for (const amount of await amounts.all()) {
       expect(

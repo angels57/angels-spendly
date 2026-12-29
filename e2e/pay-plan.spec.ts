@@ -47,6 +47,17 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     const next = page.getByRole("button", { name: "Continuar" });
     const income = page.locator('[name="income"]');
     await income.fill("1600000");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect
+      .poll(
+        async () =>
+          (await next.boundingBox())!.y -
+          (await income.boundingBox())!.y -
+          (await income.boundingBox())!.height,
+        { timeout: 1500 },
+      )
+      .toBeLessThanOrEqual(96);
+    await page.setViewportSize({ width: 390, height: 844 });
     await next.click();
     await expect(
       page.getByRole("heading", { name: /compromisos/i }),
@@ -111,6 +122,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await purchase.fill("-25");
     await expect(purchase).toHaveAttribute("aria-invalid", "true");
     await panel.getByText("Simular una compra").click();
+    await panel.locator(".tracking-split summary").click();
     await panel.getByRole("link", { name: "Ahorro", exact: true }).click();
     await expect(page.locator('input[name="savings"]:visible')).toBeFocused();
     await page.getByRole("link", { name: "Cancelar" }).click();
@@ -141,7 +153,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
       "value",
       "100000000",
     );
-    await clickPocket("Revisar aporte");
+    await clickPocket("Aportar");
     await sheet.getByLabel("Monto").fill("200000");
     await clickPocket("Guardar");
     await expect(pockets).toContainText("Meta alcanzada");
@@ -184,10 +196,18 @@ test("presupuesto quincenal móvil", async ({ page }) => {
       page.getByRole("heading", { name: "Informe quincenal" }),
     ).toBeVisible();
     await expect(
-      page.locator("strong").filter({ hasText: "110.000" }),
+      page.locator(".tracking-banner strong").filter({ hasText: "110.000" }),
     ).toBeVisible();
     await expect(page.getByText(/260.000/).first()).toBeVisible();
     await expect(page.getByText(/150.000/).first()).toBeVisible();
+    await expect(page.locator(".tracking-banner")).toContainText(
+      "Margen del presupuesto",
+    );
+    if (await page.locator("#report-reference").count())
+      await expect(page.locator(".tracking-banner strong")).toHaveAttribute(
+        "aria-describedby",
+        "report-reference",
+      );
     await page.screenshot({ path: "/tmp/spendly-report.png" });
     await expect
       .poll(() =>
@@ -242,6 +262,10 @@ test("presupuesto quincenal móvil", async ({ page }) => {
       .filter({ has: page.getByRole("heading", { name: "Préstamo" }) })
       .last();
     await expect(loan.locator("strong")).toContainText("900.000");
+    await expect(page.locator(".tracking-banner strong")).toHaveAttribute(
+      "aria-describedby",
+      "credit-review",
+    );
     await page.locator(".tracking .spend-advice button:visible").click();
     await loan.getByLabel("Usar el saldo del extracto").check();
     await loan.getByLabel("Saldo justo después de este pago").fill("750000");
@@ -288,7 +312,9 @@ test("presupuesto quincenal móvil", async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       for (const screen of ["budget", "credits", "savings", "report"]) {
         await page.goto("/es/plan/" + screen);
-        await expect(page.locator(".tracking .spend-advice")).toBeVisible();
+        await expect(page.locator(".tracking-banner")).toBeVisible();
+        if (screen !== "budget")
+          await expect(page.locator(".tracking .spend-advice")).toHaveCount(0);
         expect(
           await page
             .locator("#app-scroll")

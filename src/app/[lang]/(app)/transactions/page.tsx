@@ -165,7 +165,7 @@ async function TransactionsView({
         </div>
         <Link
           href={to("/recurring")}
-          className="flex h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold hover:bg-muted"
+          className="flex h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold hover:bg-muted min-[701px]:hidden"
         >
           <Repeat className="size-4" />
           {t.transactions.recurring}

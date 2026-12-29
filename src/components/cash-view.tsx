@@ -22,6 +22,7 @@ import { fromISODate, dateLocale } from "@/lib/dates";
 
 type Summary = { income: number; expenses: number; from: string };
 type Props = {
+  firstUse: boolean;
   insights: Outlook | null;
   history: React.ReactNode;
   advice: Advice;
@@ -37,6 +38,7 @@ type Props = {
   savings: number;
 };
 export function CashView({
+  firstUse,
   insights,
   history,
   advice,
@@ -126,7 +128,7 @@ export function CashView({
           <DialogTrigger disabled={hidden} className="balance-trigger">
             <span>
               <Wallet size={19} />
-              {labels.actual}
+              <span>{labels.actual}</span> · {date(today)}
             </span>
             <b className={totals.balanceCents < 0 ? "outflow" : ""}>
               {amount(totals.balanceCents)}
@@ -205,7 +207,7 @@ export function CashView({
           </DialogContent>
         </Dialog>
       </section>
-      {!hidden && (
+      {!hidden && !(firstUse && !dues.length && advice.kind === "setup") && (
         <article
           className="spend-advice"
           aria-label={t.name}

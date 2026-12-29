@@ -102,7 +102,16 @@ export function CategoryManager({
   return (
     <div className="category-page flex flex-col gap-6 pb-8">
       <div className="desk-title">
-        <h2>{t.nav.categories}</h2>
+        <div className="flex items-center gap-2">
+          <Link
+            className="flex min-h-11 min-w-11 items-center justify-center text-primary"
+            href={to("/transactions")}
+            aria-label={t.nav.transactions}
+          >
+            ←
+          </Link>
+          <h2>{t.nav.categories}</h2>
+        </div>
         <Link
           className="text-sm text-primary"
           href={to("/transactions?category=none")}
@@ -188,9 +197,11 @@ export function CategoryManager({
                                 </span>
                               )}
                             </span>
-                            <span className="text-sm tabular-nums">
-                              {detail}
-                            </span>
+                            {(!!amount || !!budget) && (
+                              <span className="text-sm tabular-nums">
+                                {detail}
+                              </span>
+                            )}
                             {budget && amount > budget ? (
                               <span className="text-sm font-bold text-destructive">
                                 {t.budgets.over(

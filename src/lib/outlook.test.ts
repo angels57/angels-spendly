@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { outlook, simulate, dailyPlan, runway } from "./outlook";
+import { closingMargin, outlook, simulate, dailyPlan, runway } from "./outlook";
 import { recommend } from "./home-assistant";
 const today = "2026-12-30";
 const day = {
@@ -174,4 +174,9 @@ it("allows exact coverage on the last day without counting the next salary", () 
   expect(
     runway("2027-01-02", 500, 200, [], p, 301).first?.protectedBalance,
   ).toBe(-1);
+});
+it("reserves the purchase and savings exactly once", () => {
+  expect(closingMargin(78721700, 20000000, 10000000)).toBe(48721700);
+  expect(closingMargin(301, 200, 101)).toBe(0);
+  expect(closingMargin(301, 200, 102)).toBe(-1);
 });

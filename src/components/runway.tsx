@@ -64,7 +64,8 @@ export function Runway({
         aria-live="polite"
       >
         <p>
-          {t.end} · {date(last.day)}
+          {copy[locale].closing} · {date(last.day)}
+          {amount ? " · " + copy[locale].withPurchase : ""}
         </p>
         <strong className="text-3xl font-extrabold">
           {money(last.protectedBalance)}
@@ -81,7 +82,7 @@ export function Runway({
           ) : (
             <>
               <CircleCheck size={18} />
-              {t.covered}
+              {p.margin < (amount ?? 0) ? copy[locale].alert : t.covered}
             </>
           )}
         </div>

@@ -119,7 +119,7 @@ export function TaskList({
             : Tags;
     const title =
       id === "obligations" && batch && !ok
-        ? t.review
+        ? t.reserve + " " + money(batch.cents)
         : id === "records" && missing
           ? t.classify + " (" + missing + ")"
           : id === "savings" && !ok
@@ -130,7 +130,7 @@ export function TaskList({
       : ok
         ? g.manual
         : id === "obligations" && batch
-          ? batch.names + " · " + money(batch.cents)
+          ? date(batch.day) + " · " + batch.names
           : id === "records" && missing
             ? t.unassigned
             : id === "principal" && e
@@ -162,7 +162,12 @@ export function TaskList({
             <Icon />
           </i>
         </label>
-        <Link className="v4-task" href={to(path(x))}>
+        <Link
+          className="v4-task"
+          href={to(
+            id === "obligations" && batch ? "/recurring?from=tasks" : path(x),
+          )}
+        >
           <span>
             {title}
             <small>{sub}</small>
@@ -211,51 +216,48 @@ export function TaskList({
             </small>
           </h2>
           {current.map(row)}
-          <details className="v4-fold">
-            <summary>
-              {t.later} · {later.length}
-            </summary>
-            {later.map(row)}
-          </details>
-          <details className="v4-fold">
-            <summary>
-              {t.done} · {finished.length}
-            </summary>
-            {finished.map(row)}
-          </details>
+          {later.length > 0 && (
+            <details className="v4-fold">
+              <summary>
+                {t.later} · {later.length}
+              </summary>
+              {later.map(row)}
+            </details>
+          )}
+          {finished.length > 0 && (
+            <details className="v4-fold">
+              <summary>
+                {t.done} · {finished.length}
+              </summary>
+              {finished.map(row)}
+            </details>
+          )}
         </div>
         <div className="v4-side">
-          <article className="spend-advice">
-            <div>
-              <span>
-                <Sparkles />
-                {t.suggest}
-              </span>
-              <h2>
-                {tip?.title ??
-                  (batch
-                    ? t.reserve + " " + money(batch.cents)
-                    : current.length
-                      ? g.labels[current[0].id]
-                      : g.done)}
-              </h2>
-              <p>
-                {tip?.body ??
-                  (batch ? date(batch.day) + " · " + batch.names : t.hint)}
-              </p>
-            </div>
-            {(tip || batch || current.length > 0) && (
-              <Link
-                href={to(
-                  tip?.path ??
-                    (batch ? "/recurring?from=tasks" : path(current[0])),
-                )}
-              >
-                {tip?.cta ?? (batch ? t.open : t.continue)}
-                <ArrowRight size={17} />
-              </Link>
+          {tip &&
+            (!current[0] ||
+              tip.path.split("?")[0] !== path(current[0]).split("?")[0] ||
+              advice?.kind === "shortfall") && (
+              <article className="spend-advice">
+                <div>
+                  <span>
+                    <Sparkles />
+                    {t.suggest}
+                  </span>
+                  <h2>{tip.title}</h2>
+                  <p>{tip.body}</p>
+                </div>
+                <Link href={to(tip.path)}>
+                  {tip.cta}
+                  <ArrowRight size={17} />
+                </Link>
+              </article>
             )}
-          </article>
+          {!tip && batch && !current.some((x) => x.id === "obligations") && (
+            <Link className="text-primary" href={to("/recurring?from=tasks")}>
+              {t.open}
+            </Link>
+          )}
           <small>{g.reset}</small>
         </div>
       </div>

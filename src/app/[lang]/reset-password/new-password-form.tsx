@@ -24,12 +24,15 @@ export function NewPasswordForm() {
         name="password"
         type="password"
         autoComplete="new-password"
-        placeholder={t.auth.passwordPlaceholder}
+        aria-describedby="password-min"
         minLength={8}
         maxLength={72}
         required
         className="h-11"
       />
+      <p id="password-min" className="text-sm text-muted-foreground">
+        {t.auth.passwordPlaceholder}
+      </p>
       <label htmlFor="confirm" className="text-sm font-semibold">
         {t.auth.repeatPassword}
       </label>

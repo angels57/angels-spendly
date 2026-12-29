@@ -63,6 +63,7 @@ export function CreditTracker({
   return (
     <section className="v4 tracking text-sm">
       <Overview
+        descriptionId={review ? "credit-review" : undefined}
         expense
         label={
           <>
@@ -84,42 +85,19 @@ export function CreditTracker({
             : active.reduce((s, x) => s + toCents(x.loan.installment), 0),
         )}
       />
-      <div className="v4-grid">
+      <div className={review ? "v4-grid" : "mt-5"}>
         <aside className="v4-side">
-          {review ? (
-            <Suggestion
-              locale={locale}
-              title={c.confirm + " " + review.credit}
-              detail={money(toCents(review.paid)) + " · " + c.statement}
-              action={l.review}
-              target={() => openDetail("pay-" + review.tx)}
-            />
-          ) : next?.next ? (
-            <Suggestion
-              locale={locale}
-              title={c.next}
-              detail={
-                next.name +
-                " · " +
-                date(next.next) +
-                " · " +
-                money(toCents(next.installment))
-              }
-              action={c.check}
-              target={() => openDetail("loan-" + encodeURIComponent(next.name))}
-            />
-          ) : (
-            <p>{l.note}</p>
+          {review && (
+            <div id="credit-review">
+              <Suggestion
+                locale={locale}
+                title={c.confirm + " " + review.credit}
+                detail={money(toCents(review.paid)) + " · " + c.statement}
+                action={l.review}
+                target={() => openDetail("pay-" + review.tx)}
+              />
+            </div>
           )}
-          <div className="v4-full mt-5">
-            <h2>{n.monthly}</h2>
-            {active.map(({ loan }) => (
-              <div className="plan-between border-b py-3" key={loan.name}>
-                {loan.name}
-                <b>{money(toCents(loan.installment))}</b>
-              </div>
-            ))}
-          </div>
         </aside>
         <div className="account-detail space-y-3">
           <div className="plan-between">
@@ -184,18 +162,21 @@ export function CreditTracker({
                       {n.balance}
                       <strong>{money(remaining)}</strong>
                     </span>
-                    <small className="mt-1 block">
-                      {remaining > 0 ? (
-                        <>
-                          {money(toCents(loan.installment))} {t.pay.monthly}
-                          {loan.next && " · " + l.next + " " + date(loan.next)}
-                        </>
-                      ) : remaining < 0 ? (
-                        l.over
-                      ) : (
-                        l.finished
-                      )}
-                    </small>
+                    {(remaining <= 0 || active.length > 1 || !next) && (
+                      <small className="mt-1 block">
+                        {remaining > 0 ? (
+                          <>
+                            {money(toCents(loan.installment))} {t.pay.monthly}
+                            {loan.next &&
+                              " · " + l.next + " " + date(loan.next)}
+                          </>
+                        ) : remaining < 0 ? (
+                          l.over
+                        ) : (
+                          l.finished
+                        )}
+                      </small>
+                    )}
                     {!!pending && (
                       <span className="block text-primary">
                         {l.review} · {pending}
@@ -335,9 +316,7 @@ export function CreditTracker({
             {agenda[locale].title}
             <ChevronRight size={16} />
           </Link>
-          {(review || next) && (
-            <p className="text-muted-foreground">{l.note}</p>
-          )}
+          {<p className="text-muted-foreground">{l.note}</p>}
         </div>
       </div>
     </section>

@@ -27,8 +27,7 @@ export const en = {
     reserve: "Extra payment reserve",
     other: "Unallocated",
     missing: "Uncategorized",
-    reference:
-      "For reference only. No plan covers the entire period. The earliest available plan is used.",
+    reference: "Estimate using the first available plan for this pay period.",
     detail: "View categories",
     rule: "Expenses count on the payment date. A monthly installment may exceed one period’s allocation.",
     excluded: "Excluded entries in other currencies",
@@ -576,10 +575,9 @@ export const en = {
   },
   currency: {
     main: "Main currency",
-    mainHint:
-      "Totals and budgets are calculated in this currency. You can log expenses in others (for example “netflix 15 usd”): they're shown separately.",
+    mainHint: "Totals use this currency. Other currencies appear separately.",
     budgetHint:
-      "Budgets are saved separately for each currency. Switch back to see your previous amounts. No conversion is applied.",
+      "Budgets are separate for each currency. Amounts are not converted.",
     mainSet: (name: string) => `Main currency: ${name}`,
   },
   categories: {

@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "0.9.0",
+    es: "Proyecciones claras, informes centrados en el gasto y navegación simplificada en todos los tamaños.",
+    en: "Clearer projections, spending-first reports and simpler navigation across screen sizes.",
+  },
+  {
     version: "0.8.0",
     es: "Pagos antes del cobro, primer faltante estimado y comparación al aplazar compras.",
     en: "Bills before payday, first estimated shortfall and purchase deferral comparisons.",

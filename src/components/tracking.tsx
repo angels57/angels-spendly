@@ -3,6 +3,7 @@ import Link from "next/link";
 import { agenda } from "@/i18n/agenda";
 import type { ReactNode } from "react";
 export function Overview({
+  descriptionId,
   label,
   value,
   note,
@@ -10,6 +11,7 @@ export function Overview({
   amount,
   expense = false,
 }: {
+  descriptionId?: string;
   label: ReactNode;
   value: string;
   note: ReactNode;
@@ -21,7 +23,12 @@ export function Overview({
     <div className="v4-banner tracking-banner">
       <div>
         <div className="plan-line">{label}</div>
-        <strong className={expense ? "v4-sum" : ""}>{value}</strong>
+        <strong
+          aria-describedby={descriptionId}
+          className={expense ? "v4-sum" : ""}
+        >
+          {value}
+        </strong>
         <small>{note}</small>
       </div>
       <div>

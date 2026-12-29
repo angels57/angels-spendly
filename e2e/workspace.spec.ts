@@ -54,6 +54,62 @@ test("desktop navigation, drawers and release checks", async ({ page }) => {
       await expect(panel).toBeHidden();
     }
     await page.goto("/es/settings");
+    const logout = page.getByRole("button", { name: "Cerrar sesión" });
+    await expect(logout).toBeVisible();
+    expect
+      .soft(
+        await logout.evaluate((el) =>
+          Boolean(
+            document
+              .querySelector('a[href*="/settings/export"]')!
+              .compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
+        ),
+      )
+      .toBe(true);
+    await page.goto("/es/reset-password");
+    await page.locator("input[name=password]").fill("1234567");
+    await expect
+      .soft(page.locator("#password-min"))
+      .toContainText("8", { timeout: 1000 });
+    await page.goto("/es/transactions");
+    await expect
+      .soft(page.locator('a[href$="/recurring"]:visible'))
+      .toHaveCount(1, { timeout: 1000 });
+    await page.goto("/es/categories");
+    await expect(page.locator(".category-page:visible")).toBeVisible();
+    await expect
+      .soft(page.locator(".category-page:visible li").getByText(/^\$\s*0$/))
+      .toHaveCount(0, { timeout: 1000 });
+    for (const width of [700, 701, 768, 820, 834, 999, 1000, 1024, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const nav = page.locator(".spendly-nav:visible");
+      await expect(nav.locator(".more-trigger:visible")).toHaveCount(
+        width <= 700 ? 1 : 0,
+      );
+      await expect
+        .soft(nav.locator('a[href$="/transactions"]:visible'))
+        .toHaveAttribute("aria-current", "page", { timeout: 900 });
+      if (width >= 701 && width < 1000) {
+        const label = nav.locator(".wide-link span:visible").first();
+        expect
+          .soft(
+            await label.evaluate((e) =>
+              parseFloat(getComputedStyle(e).fontSize),
+            ),
+          )
+          .toBeGreaterThanOrEqual(13);
+        expect
+          .soft(await label.evaluate((e) => e.scrollWidth <= e.clientWidth))
+          .toBe(true);
+      }
+    }
+    await page.goto("/es/plan/report");
+    await expect
+      .soft(page.getByRole("link", { name: "Volver a Mi plan" }))
+      .toHaveAttribute("href", "/es/plan", { timeout: 1000 });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/es/settings");
     await expect(page.getByText("Estás al día")).toBeVisible();
     await page.route("**/api/version", (route) =>
       route.fulfill({ json: { version: "100.0.0" } }),

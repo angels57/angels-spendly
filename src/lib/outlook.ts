@@ -137,6 +137,14 @@ export function simulate(question: string, currency: string, locale: Locale) {
   return purchaseCents(raw, currency, locale);
 }
 
+export function closingMargin(
+  close: number,
+  savings: number,
+  purchase: number,
+): number {
+  return close - savings - purchase;
+}
+
 // Restore the trend before dividing the remaining pool so variable spending is only counted once.
 export function dailyPlan(
   p: NonNullable<Outlook["projection"]>,
@@ -174,7 +182,17 @@ export function runway(
     const trend =
       p.days === 1 ? 0 : Math.round((p.trend * index) / (p.days - 1));
     const close = balance - pending - trend - purchase;
-    return { day, bills, due, close, protectedBalance: close - savings };
+    return {
+      day,
+      bills,
+      due,
+      close,
+      protectedBalance: closingMargin(
+        balance - pending - trend,
+        savings,
+        purchase,
+      ),
+    };
   });
   return {
     days,

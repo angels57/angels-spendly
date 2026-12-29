@@ -347,21 +347,23 @@ export async function PayPanel({
             <ChevronRight />
           </Link>
         )}
-        <details>
-          <summary>
-            <SlidersHorizontal />
-            {n.settings}
-            <ChevronRight />
-          </summary>
-          <Link href={to("/categories")}>
-            {n.caps}
-            <ChevronRight />
-          </Link>
-          <Link href={to("/settings#notifications")}>
-            {dict.notifications.title}
-            <ChevronRight />
-          </Link>
-        </details>
+        {valid && (
+          <details>
+            <summary>
+              <SlidersHorizontal />
+              {n.settings}
+              <ChevronRight />
+            </summary>
+            <Link href={to("/categories")}>
+              {n.caps}
+              <ChevronRight />
+            </Link>
+            <Link href={to("/settings#notifications")}>
+              {dict.notifications.title}
+              <ChevronRight />
+            </Link>
+          </details>
+        )}
       </div>
     </>,
   );

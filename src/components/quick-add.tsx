@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useId,
   useImperativeHandle,
   useRef,
   useMemo,
@@ -48,6 +49,8 @@ export function QuickAdd({
 }) {
   const t = useT();
   const locale = useLocale();
+  const errorId = useId();
+  const [error, setError] = useState("");
   const [text, setText] = useState("");
   // La categoría que elige el usuario a mano gana a la que adivina el parser.
   const [pickedCategoryId, setPickedCategoryId] = useState<string | null>(null);
@@ -61,6 +64,7 @@ export function QuickAdd({
     () => ({
       fill(value) {
         if (saving) return;
+        setError("");
         setText(value);
         setPickedCategoryId(null);
         setFromVoice(false);
@@ -104,9 +108,8 @@ export function QuickAdd({
     event.preventDefault();
     if (!parsed || saving) return;
     if (parsed.amountCents === null) {
-      toast.error(t.quickAdd.missingAmount, {
-        description: t.quickAdd.missingAmountHint,
-      });
+      setError(t.quickAdd.missingAmount + " " + t.quickAdd.missingAmountHint);
+      input.current?.focus();
       return;
     }
     const amountCents = parsed.amountCents;
@@ -131,7 +134,7 @@ export function QuickAdd({
       request.current = { payload: signature, id: crypto.randomUUID() };
     }
     const requestId = request.current.id;
-    reset();
+    setError("");
     startTransition(async () => {
       onOptimistic?.({
         id: `pending-${requestId}`,
@@ -157,12 +160,13 @@ export function QuickAdd({
         requestId,
       }).catch(() => ({ ok: false, error: "save_failed" }) as const);
       if (!result.ok) {
-        toast.error(t.errors[result.error]);
+        setError(t.errors[result.error]);
         setText(typed.text);
         setPickedCategoryId(typed.pickedCategoryId);
         setFromVoice(typed.fromVoice);
         return;
       }
+      reset();
       request.current = null;
       toast.success(
         t.quickAdd.saved(
@@ -185,6 +189,15 @@ export function QuickAdd({
             {new Intl.DateTimeFormat(dateLocale(locale), {
               dateStyle: "medium",
             }).format(new Date())}
+          </p>
+        )}
+        {error && (
+          <p
+            role="alert"
+            id={errorId}
+            className="px-2 text-sm font-bold text-destructive"
+          >
+            {error}
           </p>
         )}
         {parsed && (
@@ -261,7 +274,12 @@ export function QuickAdd({
           <Input
             ref={input}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            aria-describedby={error ? errorId : undefined}
+            aria-invalid={!!error}
+            onChange={(e) => {
+              setError("");
+              setText(e.target.value);
+            }}
             placeholder={t.homeDesign.placeholder}
             aria-label={t.quickAdd.label}
             autoComplete="off"
@@ -272,6 +290,7 @@ export function QuickAdd({
             onText={(spoken) => {
               if (input.current?.matches(":disabled")) return;
               // Vista previa como siempre: se revisa y se guarda con Enter.
+              setError("");
               setText(spoken);
               setPickedCategoryId(null);
               setFromVoice(true);

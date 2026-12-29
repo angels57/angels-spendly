@@ -110,6 +110,17 @@ test("agenda and early settlement", async ({ page }) => {
     for (const route of ["plan/tasks", "recurring"]) {
       await page.goto("/es/" + route);
       await expect(page.locator(".v4-banner:visible")).toBeVisible();
+      await expect(
+        page
+          .locator("details summary:visible")
+          .filter({ hasText: /(Completadas|Registrados)\s*·\s*0$/ }),
+      ).toHaveCount(0);
+      if (route === "recurring")
+        await expect(
+          page
+            .locator(".v4-row small")
+            .filter({ hasText: /^\d{1,2}\s+\p{L}{3,}/u }),
+        ).toHaveCount(0);
       for (const width of [390, 820, 1440]) {
         await page.setViewportSize({
           width,

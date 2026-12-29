@@ -231,7 +231,9 @@ export function Agenda({
                       </i>
                       <span>
                         {name}
-                        <small>{r.category?.name || date(day)}</small>
+                        {r.category?.name && r.category.name !== name && (
+                          <small>{r.category.name}</small>
+                        )}
                       </span>
                       <b>{fmt(r.amountCents, r.currency)}</b>
                       <ChevronRight />
@@ -241,28 +243,30 @@ export function Agenda({
               </div>
             );
           })}
-          <details className="v4-fold" key={chosen + month} open={!!chosen}>
-            <summary>
-              {t.registered} · {paid.length}
-            </summary>
-            <p className="text-sm text-muted-foreground">{t.help}</p>
-            {paid.map((x) => (
-              <div key={x.id} className="v4-row">
-                <span>
-                  {x.note || date(x.occurred_on)}
-                  <small>
-                    {date(x.occurred_on)} ·{" "}
-                    {x.agenda_due && x.agenda_due > x.occurred_on
-                      ? t.early + " → " + date(x.agenda_due)
-                      : x.source === "recurring"
-                        ? t.auto
-                        : t.paid}
-                  </small>
-                </span>
-                <strong>{fmt(toCents(x.amount), x.currency)}</strong>
-              </div>
-            ))}
-          </details>
+          {paid.length > 0 && (
+            <details className="v4-fold" key={chosen + month} open={!!chosen}>
+              <summary>
+                {t.registered} · {paid.length}
+              </summary>
+              <p className="text-sm text-muted-foreground">{t.help}</p>
+              {paid.map((x) => (
+                <div key={x.id} className="v4-row">
+                  <span>
+                    {x.note || date(x.occurred_on)}
+                    <small>
+                      {x.note ? date(x.occurred_on) + " · " : ""}
+                      {x.agenda_due && x.agenda_due > x.occurred_on
+                        ? t.early + " → " + date(x.agenda_due)
+                        : x.source === "recurring"
+                          ? t.auto
+                          : t.paid}
+                    </small>
+                  </span>
+                  <strong>{fmt(toCents(x.amount), x.currency)}</strong>
+                </div>
+              ))}
+            </details>
+          )}
         </div>
         <div className="v4-calendar">
           <div className="v4-month">
