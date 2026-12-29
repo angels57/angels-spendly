@@ -213,6 +213,45 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
     await expect(page.locator(".dock-target input:visible")).toHaveValue(
       "Café 5000",
     );
+    // Use a funded scenario with two comparable weeks for the assistant.
+    const listId = list.data!.id;
+    await local
+      .from("categories")
+      .update({ name: "Cafetería", report_group: null })
+      .eq("id", category.data!.id)
+      .throwOnError();
+    await local
+      .from("transactions")
+      .update({ amount: 1596547 })
+      .eq("list_id", listId)
+      .eq("amount", 3321507)
+      .throwOnError();
+    await local
+      .from("transactions")
+      .update({ amount: 85000, category_id: category.data!.id })
+      .eq("list_id", listId)
+      .eq("amount", 3219240)
+      .throwOnError();
+    await local
+      .from("recurring_transactions")
+      .update({ amount: 280000 })
+      .eq("list_id", listId)
+      .eq("amount", 1043000)
+      .throwOnError();
+    await local
+      .from("transactions")
+      .insert({
+        list_id: listId,
+        created_by: ids[0],
+        kind: "expense",
+        currency: "COP",
+        category_id: category.data!.id,
+        amount: 62000,
+        occurred_on: new Date(Date.parse(today) - 7 * 86400000)
+          .toISOString()
+          .slice(0, 10),
+      })
+      .throwOnError();
     for (const [width, height] of [
       [390, 844],
       [834, 1112],
@@ -244,18 +283,36 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
             .click();
           const dialog = page.getByRole("dialog");
           await expect(dialog.getByText("Últimos 7 días")).toBeVisible();
+          await expect(
+            dialog.getByText("Límite diario orientativo"),
+          ).toBeVisible();
+          await expect(
+            dialog.getByText("Cambios de gasto por categoría"),
+          ).toBeVisible();
+          await expect(dialog.getByText(/23.000/).first()).toBeVisible();
+          await page.screenshot({
+            path: test.info().outputPath("overview" + width + ".png"),
+          });
           await dialog
             .getByLabel("Simular una compra")
             .fill("¿Puedo gastar $100.000?");
           await expect(
             dialog.getByText("Saldo al cierre con la compra"),
           ).toBeVisible();
+          await expect(dialog.getByText("Comparar escenarios")).toBeVisible();
+          await dialog.evaluate((el) => (el.scrollTop = 0));
           expect(
             await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
           ).toBeLessThanOrEqual(1);
           await page.screenshot({
             path: test.info().outputPath("assistant" + width + ".png"),
           });
+          await dialog.getByLabel("Simular una compra").fill("2000000");
+          await expect(dialog.getByText(/Incluso pausando/)).toBeVisible();
+          await dialog.getByText("Cómo se calcula").click();
+          await expect(
+            dialog.getByText("Ahorro pendiente", { exact: true }),
+          ).toBeVisible();
           await page.keyboard.press("Escape");
           await expect(dialog).toBeHidden();
           await expect(

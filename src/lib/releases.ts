@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "0.7.0",
+    es: "Límite diario, ajustes para proteger tu ahorro y cambios semanales por categoría.",
+    en: "Daily limits, savings protection scenarios and weekly changes by category.",
+  },
+  {
     version: "0.6.0",
     es: "Proyección al próximo sueldo, alertas de presupuesto, simulación de compras, ahorro y resumen semanal.",
     en: "Payday projections, budget alerts, purchase simulation, savings ideas and weekly reviews.",

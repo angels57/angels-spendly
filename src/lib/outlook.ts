@@ -1,10 +1,11 @@
 import { shift, type Activity } from "./period-report";
 import { purchaseCents } from "./plan-pace";
-import { toCents } from "./money";
+import { currencyDecimals, toCents } from "./money";
 import type { Locale } from "@/i18n/config";
 import type { Plan } from "./pay-plan";
 
 type Movement = {
+  categories?: { name: string } | null;
   amount: number;
   kind: string;
   occurred_on: string;
@@ -30,6 +31,10 @@ export function outlook(
     previous = { ...week };
   let variable = 0,
     spent = 0;
+  const changes = new Map<
+    string | null,
+    { name: string | null; delta: number }
+  >();
   const flexible = new Map<string, number>();
   const groups = new Map<string, string>();
   const fixed = new Set<string>();
@@ -52,6 +57,14 @@ export function outlook(
     if (row.occurred_on >= prior) {
       const bucket = row.occurred_on >= start ? week : previous;
       bucket.count++;
+      if (row.kind === "expense") {
+        const entry = changes.get(row.category_id) ?? {
+          name: row.categories?.name ?? null,
+          delta: 0,
+        };
+        entry.delta += bucket === week ? cents : -cents;
+        changes.set(row.category_id, entry);
+      }
       bucket[row.kind === "expense" ? "expense" : "income"] += cents;
     }
     const id = row.category_id;
@@ -78,7 +91,14 @@ export function outlook(
         cut: Math.round(top[1] / 10),
       }
     : null;
-  const common = { week, previous, start, prior, opportunity };
+  const drivers =
+    week.count && previous.count
+      ? [...changes.values()]
+          .filter((x) => x.delta !== 0)
+          .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+          .slice(0, 3)
+      : [];
+  const common = { drivers, week, previous, start, prior, opportunity };
   if (!context) return { ...common, projection: null };
   const { plan, period } = context;
   const elapsed = 1 + (Date.parse(today) - Date.parse(period.from)) / 86400000;
@@ -96,6 +116,7 @@ export function outlook(
   return {
     ...common,
     projection: {
+      days: remaining + 1,
       due,
       trend,
       margin,
@@ -114,4 +135,20 @@ export function simulate(question: string, currency: string, locale: Locale) {
     .replace(/\?$/, "")
     .trim();
   return purchaseCents(raw, currency, locale);
+}
+
+// Restore the trend before dividing the remaining pool so variable spending is only counted once.
+export function dailyPlan(
+  p: NonNullable<Outlook["projection"]>,
+  savings: number,
+  purchase: number,
+  currency: string,
+) {
+  const unit = currencyDecimals(currency) === 0 ? 100 : 1;
+  const pool = Math.min(p.margin, p.close - savings) + p.trend - purchase;
+  return {
+    daily: Math.floor(Math.max(0, pool) / (p.days * unit)) * unit,
+    gap: Math.max(0, -pool),
+    cut: Math.min(p.trend, Math.max(0, p.trend - pool)),
+  };
 }

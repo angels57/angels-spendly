@@ -6,7 +6,7 @@ import { Dialog, DialogTrigger, DialogContent, DialogTitle } from "./ui/dialog";
 import { Input } from "./ui/input";
 import { copy } from "@/i18n/outlook";
 import { useLocale, useLocalHref } from "@/i18n/provider";
-import { simulate, type Outlook } from "@/lib/outlook";
+import { dailyPlan, simulate, type Outlook } from "@/lib/outlook";
 import { formatMoney } from "@/lib/money";
 import { dateLocale, fromISODate } from "@/lib/dates";
 
@@ -44,6 +44,8 @@ export function OutlookDialog({
     week = insights?.week,
     previous = insights?.previous,
     idea = insights?.opportunity;
+  const base = p && dailyPlan(p, savings, 0, currency);
+  const scenario = p && dailyPlan(p, savings, amount ?? 0, currency);
   const delta = week && previous ? week.expense - previous.expense : 0;
   return (
     <Dialog
@@ -72,22 +74,37 @@ export function OutlookDialog({
                 <strong className="text-3xl font-extrabold">
                   {money(p.close)}
                 </strong>
-                <div className="mt-3 border-t border-white/30 pt-2">
-                  {row(t.due, p.due)}
-                  {row(t.trend, p.trend)}
-                  <div className="flex flex-wrap justify-between gap-1">
-                    {t.margin}
-                    <b>{money(p.margin)}</b>
+                {base && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-white/30 pt-3">
+                    <span>{t.daily}</span>
+                    <b className="text-lg">{money(base.daily)}</b>
                   </div>
-                </div>
+                )}
                 {(p.margin < 0 || p.close < 0) && (
                   <p className="mt-2 font-bold text-[#ffe0d2]">
                     {p.margin < 0 ? t.alert : t.negative}
                   </p>
                 )}
-                <p className="mt-2 text-xs text-white/90">
-                  {p.limited ? t.limited : t.basis}
-                </p>
+                <details>
+                  <summary className="cursor-pointer py-2 font-bold text-white/90">
+                    {t.explain}
+                  </summary>
+                  <div className="border-t border-white/30 pt-2">
+                    <p>
+                      {t.days} · {p.days}
+                    </p>
+                    {row(t.reserve, savings)}
+                    {row(t.due, p.due)}
+                    {row(t.trend, p.trend)}
+                    <div className="flex flex-wrap justify-between gap-1">
+                      {t.margin}
+                      <b>{money(p.margin)}</b>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-xs text-white/90">
+                    {p.limited ? t.limited : t.basis} {t.basisDaily}
+                  </p>
+                </details>
               </section>
             ) : (
               <Link
@@ -134,6 +151,52 @@ export function OutlookDialog({
                   )}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{t.note}</p>
+                {scenario &&
+                  base &&
+                  (!question || amount) &&
+                  Boolean(amount || scenario.cut || scenario.gap) && (
+                    <div
+                      className="mt-3 rounded-xl bg-primary/8 p-3"
+                      aria-live="polite"
+                    >
+                      <h3 className="font-bold text-primary">
+                        {amount ? t.compare : t.adjust}
+                      </h3>
+                      {amount && (
+                        <>
+                          <p className="mt-1">{t.daily}</p>
+                          {row(t.base, base.daily)}
+                          {row(t.scenario, scenario.daily)}
+                        </>
+                      )}
+                      {scenario.gap ? (
+                        <>
+                          <p className="mt-1">
+                            {t.short}{" "}
+                            <b className="text-destructive">
+                              {money(scenario.gap)}
+                            </b>
+                            .
+                          </p>
+                          <Link
+                            className="inline-flex min-h-11 items-center font-bold text-primary"
+                            href={to("/plan/budget")}
+                          >
+                            {t.reviewPlan}
+                            <ChevronRight size={16} />
+                          </Link>
+                        </>
+                      ) : scenario.cut ? (
+                        <p>
+                          {t.reduce} <b>{money(scenario.cut)}</b>.
+                        </p>
+                      ) : (
+                        <p>
+                          {t.days} · {p?.days}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 {p && (
                   <div className="mt-4 border-t pt-3">
                     <h3 className="font-bold">{t.save}</h3>
@@ -170,6 +233,29 @@ export function OutlookDialog({
                         : t.same
                       : t.empty}
                   </p>
+                  {insights.drivers.length > 0 && (
+                    <div className="mt-4 border-t pt-3">
+                      <h3 className="mb-1 font-bold">{t.drivers}</h3>
+                      {insights.drivers.map((x, i) => (
+                        <div
+                          key={i}
+                          className="flex flex-wrap items-center justify-between gap-1 py-1"
+                        >
+                          <span>{x.name ?? t.unknown}</span>
+                          <b
+                            className={
+                              x.delta > 0
+                                ? "text-destructive"
+                                : "text-emerald-700 dark:text-emerald-300"
+                            }
+                          >
+                            {x.delta > 0 ? "+" : ""}
+                            {money(x.delta)}
+                          </b>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <Link
                     className="inline-flex min-h-11 items-center font-bold text-primary"
                     href={to("/transactions")}

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { outlook, simulate } from "./outlook";
+import { outlook, simulate, dailyPlan } from "./outlook";
 import { recommend } from "./home-assistant";
 const today = "2026-12-30";
 const day = {
@@ -109,4 +109,42 @@ it("prioritizes uncovered bills over predicted overruns", () => {
     recommend({ ...input, dues: [{ day: today, cents: 20000, label: "Bill" }] })
       .kind,
   ).toBe("shortfall");
+});
+it("reserves savings and avoids counting forecast spending twice", () => {
+  const p = {
+    close: 15000,
+    margin: 12000,
+    trend: 3000,
+    due: 0,
+    limited: false,
+    days: 3,
+    payday: "2027-01-02",
+  };
+  expect(dailyPlan(p, 6000, 0, "COP")).toEqual({ daily: 4000, cut: 0, gap: 0 });
+  expect(dailyPlan(p, 6000, 10000, "COP")).toEqual({
+    daily: 600,
+    cut: 1000,
+    gap: 0,
+  });
+  expect(dailyPlan(p, 6000, 13500, "COP")).toEqual({
+    daily: 0,
+    cut: 3000,
+    gap: 1500,
+  });
+  expect(dailyPlan(p, 0, 0, "COP").daily).toBe(5000);
+});
+it("explains changes by category and ignores income", () => {
+  const r = outlook(
+    today,
+    [
+      day,
+      { ...day, amount: 10, occurred_on: "2026-12-23" },
+      { ...day, category_id: null, amount: 45, occurred_on: "2026-12-23" },
+      { ...day, kind: "income" },
+    ],
+    100,
+    [],
+  );
+  expect(r.drivers.map((x) => x.delta)).toEqual([-4500, 2000]);
+  expect(outlook(today, [day], 100, []).drivers).toEqual([]);
 });

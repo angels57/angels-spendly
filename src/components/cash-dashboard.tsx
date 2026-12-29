@@ -108,9 +108,12 @@ export async function dashboardData(
         .eq("currency", list.currency),
       db
         .from("transactions")
-        .select("occurred_on,kind,amount,category_id,recurring_id,agenda_due", {
-          count: "exact",
-        })
+        .select(
+          "occurred_on,kind,amount,category_id,recurring_id,agenda_due,categories(name)",
+          {
+            count: "exact",
+          },
+        )
         .eq("list_id", list.id)
         .eq("currency", list.currency)
         .gte(
