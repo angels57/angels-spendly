@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "0.6.0",
+    es: "Proyección al próximo sueldo, alertas de presupuesto, simulación de compras, ahorro y resumen semanal.",
+    en: "Payday projections, budget alerts, purchase simulation, savings ideas and weekly reviews.",
+  },
+  {
     version: "0.5.0",
     es: "Seguimiento por categoría, capital pendiente, metas de ahorro y cierre quincenal con sugerencias de Spendly.",
     en: "Category tracking, principal reviews, savings goals and pay period reports with Spendly suggestions.",

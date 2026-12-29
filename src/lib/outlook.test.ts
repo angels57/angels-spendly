@@ -1,0 +1,112 @@
+import { expect, it } from "vitest";
+import { outlook, simulate } from "./outlook";
+import { recommend } from "./home-assistant";
+const today = "2026-12-30";
+const day = {
+  occurred_on: today,
+  amount: 30,
+  category_id: "fun",
+  recurring_id: null,
+  agenda_due: null,
+  kind: "expense",
+};
+const context = {
+  period: { from: "2026-12-28", to: "2027-01-03" },
+  plan: {
+    first_day: 3,
+    second_day: 28,
+    income: 20000,
+    savings: 0,
+    wants: 5000,
+    extra: 0,
+    needs: 0,
+    obligations: 0,
+    categories: ["fun"],
+  },
+  activity: {
+    savings: 0,
+    reserve: 0,
+    foreignCount: 0,
+    earliest: null,
+    rows: [
+      {
+        kind: "expense" as const,
+        name: "Cinema",
+        category_id: "fun",
+        bucket: null,
+        entries: 1,
+        cents: 3000,
+      },
+    ],
+  },
+};
+it("projects only remaining days and bills before payday, without repeating recurring expenses", () => {
+  const r = outlook(
+    today,
+    [day, { ...day, recurring_id: "auto" }],
+    10000,
+    [
+      { day: "2027-01-03", cents: 5000 },
+      { day: "2027-01-01", cents: 2000 },
+    ],
+    context,
+  );
+  expect(r.projection).toMatchObject({
+    trend: 3000,
+    due: 2000,
+    close: 5000,
+    margin: -3000,
+  });
+  expect(r.opportunity).toEqual({ name: "Cinema", amount: 3000, cut: 300 });
+});
+it("does not extrapolate on day two or on closing day", () => {
+  expect(
+    outlook(
+      "2026-12-29",
+      [{ ...day, occurred_on: "2026-12-29" }],
+      100,
+      [],
+      context,
+    ).projection,
+  ).toMatchObject({ limited: true, trend: 0 });
+  expect(outlook("2027-01-02", [day], 100, [], context).projection?.trend).toBe(
+    0,
+  );
+});
+it("compares adjacent weeks without counting future income", () => {
+  const r = outlook(
+    today,
+    [
+      day,
+      { ...day, occurred_on: "2026-12-23" },
+      { ...day, kind: "income", occurred_on: "2026-12-31" },
+    ],
+    100,
+    [],
+  );
+  expect(r.week).toEqual({ income: 0, expense: 3000, count: 1 });
+  expect(r.previous).toEqual(r.week);
+  expect(r.projection).toBeNull();
+});
+it("accepts localized questions and rejects ambiguous amounts", () => {
+  expect(simulate("¿Puedo gastar $100.000?", "COP", "es")).toBe(10000000);
+  expect(simulate("Can I spend $20.50?", "USD", "en")).toBe(2050);
+  for (const value of ["-30", "100 y 200", "0", "1.20"])
+    expect(simulate(value, "COP", "es")).toBeNull();
+});
+it("prioritizes uncovered bills over predicted overruns", () => {
+  const input = {
+    today,
+    balance: 10000,
+    credits: [],
+    dues: [],
+    plan: context.plan,
+    activity: context.activity,
+    projection: { margin: -2000, close: 3000 },
+  };
+  expect(recommend(input).kind).toBe("forecast");
+  expect(
+    recommend({ ...input, dues: [{ day: today, cents: 20000, label: "Bill" }] })
+      .kind,
+  ).toBe("shortfall");
+});

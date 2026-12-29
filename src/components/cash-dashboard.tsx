@@ -1,3 +1,4 @@
+import { outlook } from "@/lib/outlook";
 import { recommend } from "@/lib/home-assistant";
 import { toCents } from "@/lib/money";
 import { homeSummary } from "@/lib/home-summary";
@@ -44,6 +45,7 @@ export async function CashDashboard({
   } = data;
   return (
     <CashView
+      insights={data.insights}
       advice={advice}
       end={period?.end}
       history={children}
@@ -85,25 +87,40 @@ export async function dashboardData(
   const activity = (from: string) =>
     db.rpc("period_activity", { ...args, p_from: from, p_to: shift(today, 1) });
   const until = period?.to ?? shift(today, 8);
-  const [history, month, pay, dues, rules, loans] = await Promise.all([
-    getSummary(list.id, { from: anchor?.confirmed_on, to: shift(today, 1) }),
-    activity(start),
-    period ? activity(period.from) : null,
-    db.rpc("home_dues", { ...args, p_payday: until }),
-    db
-      .from("recurring_transactions")
-      .select("id,amount,note,next_run,end_date,credit_reminder")
-      .eq("list_id", list.id)
-      .eq("currency", list.currency)
-      .eq("kind", "expense")
-      .lte("next_run", until)
-      .order("next_run"),
-    db
-      .from("credit_plans")
-      .select("name,rule_id")
-      .eq("list_id", list.id)
-      .eq("currency", list.currency),
-  ]);
+  const [history, month, pay, dues, rules, loans, movements] =
+    await Promise.all([
+      getSummary(list.id, { from: anchor?.confirmed_on, to: shift(today, 1) }),
+      activity(start),
+      period ? activity(period.from) : null,
+      db.rpc("home_dues", { ...args, p_payday: until }),
+      db
+        .from("recurring_transactions")
+        .select("id,amount,note,next_run,end_date,credit_reminder")
+        .eq("list_id", list.id)
+        .eq("currency", list.currency)
+        .eq("kind", "expense")
+        .lte("next_run", until)
+        .order("next_run"),
+      db
+        .from("credit_plans")
+        .select("name,rule_id")
+        .eq("list_id", list.id)
+        .eq("currency", list.currency),
+      db
+        .from("transactions")
+        .select("occurred_on,kind,amount,category_id,recurring_id,agenda_due", {
+          count: "exact",
+        })
+        .eq("list_id", list.id)
+        .eq("currency", list.currency)
+        .gte(
+          "occurred_on",
+          period && period.from < shift(today, -13)
+            ? period.from
+            : shift(today, -13),
+        )
+        .lte("occurred_on", today),
+    ]);
   const m = activitySchema.safeParse(month.data).data,
     p = activitySchema.safeParse(pay?.data).data;
   if (
@@ -148,7 +165,20 @@ export async function dashboardData(
       },
     ];
   });
+  const insights =
+    movements.data && movements.data.length === movements.count
+      ? outlook(
+          today,
+          movements.data,
+          totals.balanceCents,
+          dues.data,
+          valid && period && p
+            ? { plan: valid, period, activity: p }
+            : undefined,
+        )
+      : null;
   const advice = recommend({
+    projection: insights?.projection,
     today,
     balance: totals.balanceCents,
     dues: dues.data,
@@ -157,6 +187,7 @@ export async function dashboardData(
     plan: valid ?? null,
   });
   return {
+    insights,
     advice,
     period,
     dues,

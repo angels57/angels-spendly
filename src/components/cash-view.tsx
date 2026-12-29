@@ -1,4 +1,6 @@
 "use client";
+import { OutlookDialog } from "./outlook-dialog";
+import type { Outlook } from "@/lib/outlook";
 import { assistantText, adviceText } from "@/i18n/assistant";
 import type { Advice } from "@/lib/home-assistant";
 import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "./ui/dialog";
@@ -20,6 +22,7 @@ import { fromISODate, dateLocale } from "@/lib/dates";
 
 type Summary = { income: number; expenses: number; from: string };
 type Props = {
+  insights: Outlook | null;
   history: React.ReactNode;
   advice: Advice;
   end?: string;
@@ -34,6 +37,7 @@ type Props = {
   savings: number;
 };
 export function CashView({
+  insights,
   history,
   advice,
   end,
@@ -214,6 +218,13 @@ export function CashView({
             </span>
             <h2>{tip.title}</h2>
             <p>{tip.body}</p>
+            <OutlookDialog
+              insights={insights}
+              currency={currency}
+              balance={totals.balanceCents}
+              savings={savings}
+              today={today}
+            />
           </div>
           <Link href={to(tip.path)}>
             {tip.cta}

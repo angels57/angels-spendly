@@ -3,6 +3,7 @@ import { shift, type Activity } from "./period-report";
 import { isSalary } from "./pay-tasks";
 type Due = { day: string; cents: number; label: string };
 export type AdviceInput = {
+  projection?: { margin: number; close: number } | null;
   balance: number;
   today: string;
   dues: Due[];
@@ -24,6 +25,7 @@ export function savingsGap(target: number, net: number) {
   return target > 0 ? Math.max(0, target - net) : 0;
 }
 export function recommend({
+  projection,
   balance,
   today,
   dues,
@@ -65,6 +67,12 @@ export function recommend({
     const budget = plan.needs + plan.wants + plan.obligations + plan.extra;
     if (spent > budget)
       return { kind: "over", excess: spent - budget } as const;
+    if (projection && (projection.margin < 0 || projection.close < 0))
+      return {
+        kind: "forecast",
+        budget: projection.margin < 0,
+        gap: projection.margin < 0 ? -projection.margin : -projection.close,
+      } as const;
     if (nearLimit(wants, plan.wants))
       return { kind: "limit", wants, limit: plan.wants } as const;
     const missing = savingsGap(plan.savings, a.savings);

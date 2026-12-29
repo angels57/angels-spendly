@@ -38,6 +38,21 @@ export function adviceText(
     path,
   });
   switch (a.kind) {
+    case "forecast":
+      return card(
+        a.budget
+          ? es
+            ? "Podrías superar tu presupuesto"
+            : "You may exceed your budget"
+          : es
+            ? "Tu saldo podría quedar en negativo"
+            : "Your balance may fall below zero",
+        (es
+          ? "Diferencia estimada antes del próximo sueldo · "
+          : "Estimated gap before payday · ") + money(a.gap),
+        es ? "Revisar presupuesto" : "Review budget",
+        "/plan/budget",
+      );
     case "shortfall":
       return card(
         es ? "Revisa tu saldo" : "Check your balance",

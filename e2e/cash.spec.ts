@@ -239,6 +239,25 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
         if (!route) {
           await expect(hero).toBeVisible();
           await expect(page.locator(".spend-advice:visible")).toBeVisible();
+          await page
+            .getByRole("button", { name: "Proyección y simulador" })
+            .click();
+          const dialog = page.getByRole("dialog");
+          await expect(dialog.getByText("Últimos 7 días")).toBeVisible();
+          await dialog
+            .getByLabel("Simular una compra")
+            .fill("¿Puedo gastar $100.000?");
+          await expect(
+            dialog.getByText("Saldo al cierre con la compra"),
+          ).toBeVisible();
+          expect(
+            await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+          ).toBeLessThanOrEqual(1);
+          await page.screenshot({
+            path: test.info().outputPath("assistant" + width + ".png"),
+          });
+          await page.keyboard.press("Escape");
+          await expect(dialog).toBeHidden();
           await expect(
             page.locator(".home-feed .quick-dock:visible"),
           ).toHaveCount(width > 700 ? 1 : 0);
