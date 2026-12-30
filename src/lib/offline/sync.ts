@@ -44,13 +44,18 @@ async function edit<T>(
   });
 }
 
-async function claim(scope: Scope, hooks: SyncHooks) {
+async function claim(
+  scope: Scope,
+  hooks: SyncHooks,
+  attempted: ReadonlySet<string>,
+) {
   return edit(scope, hooks, async (rows) => {
     if (rows.some((r) => r.state === "auth")) return;
     const now = Date.now();
     const row = rows.find(
       (r) =>
         r.state === "pending" &&
+        !attempted.has(r.id) &&
         r.leaseUntil <= now &&
         r.nextAt <= now &&
         readyParent(rows, r),
@@ -140,9 +145,11 @@ export async function drain(
   scope: Scope,
   hooks: SyncHooks = {},
 ): Promise<void> {
+  const attempted = new Set<string>();
   for (;;) {
-    const claimed = await claim(scope, hooks);
+    const claimed = await claim(scope, hooks, attempted);
     if (!claimed) break;
+    attempted.add(claimed.id);
     const status = await post(claimed.op);
     const updated = await edit(scope, hooks, async (rows) => {
       const row = rows.find((r) => r.id === claimed.id);

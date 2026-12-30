@@ -164,3 +164,33 @@ it("la caída de red no deja salir el abono antes de su préstamo", async () => 
   await drain(a);
   expect(sentIds).toEqual([loan.id, payment.id]);
 });
+
+it("concilia antes de repetir un UUID aunque los envíos tarden 15 segundos", async () => {
+  await enqueue(a, op);
+  for (let i = 1; i <= 6; i++) {
+    await enqueue(a, {
+      ...op,
+      id: op.id.slice(0, -2) + String(10 + i),
+      createdAt: op.createdAt + i,
+    });
+  }
+  const original = fetch;
+  let slow = 0;
+  vi.stubGlobal("fetch", async (...args: Parameters<typeof fetch>) => {
+    if (
+      args[0] === "/api/offline" &&
+      JSON.parse(String(args[1]?.body)).id !== op.id
+    ) {
+      slow++;
+      // Bound the failing case so the old loop terminates too.
+      if (slow <= 7) vi.advanceTimersByTime(15000);
+      return new Response(null, { status: 503 });
+    }
+    return original(...args);
+  });
+  await drain(a);
+  expect(slow).toBe(6);
+  expect(await pending(a)).toHaveLength(6);
+  expect((await pending(a)).map((row) => row.id)).not.toContain(op.id);
+  expect(await nextWake(a)).toBeLessThan(Date.now());
+});
