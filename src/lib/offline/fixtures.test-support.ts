@@ -1,3 +1,4 @@
+import type { Snapshot } from "./snapshot";
 import type { Operation, Scope } from "./model";
 
 const uuid = (n: number) =>
@@ -42,3 +43,46 @@ export const payment = {
   dependsOn: loan.id,
   input: { person: "Ana", borrowed: true, cents: 20000, loan: loan.id },
 } satisfies Operation;
+
+export const expense100 = op,
+  borrow500 = friday,
+  pay200 = payment;
+export const base1000: Snapshot = {
+  scope: a,
+  asOf: day,
+  fetchedAt: createdAt,
+  revision: createdAt * 1000,
+  period: { from: day, to: "2027-01-16", end: "2027-01-15" },
+  balanceCents: 100000,
+  anchor: null,
+  opening: 0,
+  incomeCents: 100000,
+  spentCents: 0,
+  others: [],
+  categories: [],
+  recent: [],
+  loans: [],
+  pockets: [],
+  dues: [],
+  receipts: [],
+  acknowledgedIds: [],
+};
+export const confirmed: Snapshot = {
+  ...base1000,
+  revision: base1000.revision + 1,
+  balanceCents: 120000,
+  spentCents: 10000,
+  loans: [
+    {
+      id: loan.id,
+      person: "Ana",
+      opened: day,
+      borrowed: true,
+      principal: 50000,
+      due: friday.input.due,
+      payments: [{ paid: day, cents: 20000 }],
+    },
+  ],
+  receipts: [op, loan, payment],
+  acknowledgedIds: [op.id, loan.id, payment.id],
+};
