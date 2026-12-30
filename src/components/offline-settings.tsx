@@ -10,11 +10,12 @@ import {
   activate,
   forget,
   pendingCount,
+  prepareSignOut,
   readSession,
   sessionChannel,
   verifySession,
 } from "@/lib/offline/session";
-import { db, sameScope } from "@/lib/offline/store";
+import { sameScope } from "@/lib/offline/store";
 import { drain } from "@/lib/offline/sync";
 import type { Scope } from "@/lib/offline/model";
 import { OfflineSync } from "./offline-sync";
@@ -95,27 +96,15 @@ export function OfflineSettings({
 
   async function leave(discard = false) {
     try {
-      await forget(scope, discard);
+      await prepareSignOut(scope, discard);
     } catch (e) {
       if (e instanceof Error && e.message === "pending") {
         setCount(await pendingCount(scope));
         return;
       }
-      if (
-        db.isOpen() ||
-        !(
-          e instanceof Error &&
-          [
-            "MissingAPIError",
-            "OpenFailedError",
-            "SecurityError",
-            "InvalidStateError",
-          ].includes(e.name)
-        )
-      )
-        throw e;
+      throw e;
     }
-    await signOut();
+    await signOut(scope.userId);
   }
   return (
     <>

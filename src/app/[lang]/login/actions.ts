@@ -182,8 +182,11 @@ export async function updatePassword(
   redirect(await homeInAccountLocale(supabase));
 }
 
-export async function signOut() {
+export async function signOut(expectedUserId: string) {
   const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims.sub || data.claims.sub !== expectedUserId)
+    throw new Error("session_changed");
   await supabase.auth.signOut();
   redirect(await localized("/login"));
 }

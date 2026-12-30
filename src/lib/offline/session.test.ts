@@ -2,10 +2,23 @@ import "fake-indexeddb/auto";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { a, b, op, friday, base1000 } from "./fixtures.test-support";
 import { db, enqueue, pending, pendingRows } from "./store";
-import { activate, forget, lock, readSession, verifySession } from "./session";
+import {
+  activate,
+  forget,
+  prepareSignOut,
+  lock,
+  readSession,
+  verifySession,
+} from "./session";
 import { drain } from "./sync";
 
 beforeEach(async () => {
+  const storage = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
+  });
   await db.delete();
   await db.open();
   vi.stubGlobal(
@@ -100,4 +113,28 @@ it("repite la instantánea con todos los UUID si cambia la cola", async () => {
   expect(
     JSON.parse(String(vi.mocked(fetch).mock.calls[1][1]?.body)).ids,
   ).toEqual([op.id, friday.id]);
+});
+it("permite salir sin IndexedDB solo sin activación previa", async () => {
+  await db.close();
+  await expect(prepareSignOut(a, false)).resolves.toBeUndefined();
+  await db.open();
+  await activate(a);
+  await enqueue(a, op);
+  db.close();
+  await expect(prepareSignOut(a, true)).rejects.toMatchObject({
+    name: "DatabaseClosedError",
+  });
+  await db.open();
+  expect(await pending(a)).toHaveLength(1);
+  await prepareSignOut(a, true);
+  db.close();
+  await expect(prepareSignOut(a, false)).resolves.toBeUndefined();
+});
+it("la pestaña de A no borra pendientes ni sale cuando B entra sin activar", async () => {
+  await activate(a);
+  await enqueue(a, op);
+  await verifySession(b);
+  await expect(forget(a, true)).rejects.toThrow("session_changed");
+  await expect(prepareSignOut(a, true)).rejects.toThrow("session_changed");
+  expect(await pending(a)).toHaveLength(1);
 });

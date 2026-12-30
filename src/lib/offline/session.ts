@@ -4,6 +4,13 @@ import { db, pending, sameScope } from "./store";
 
 export const sessionChannel = "monai-offline-session";
 const key = "session";
+// No financial or account data. An inaccessible database is safe to skip
+// only on a device where activation never committed (or was cleared).
+const marker = "monai:offline-enabled";
+function enabled() {
+  return localStorage.getItem(marker) === "1";
+}
+
 type Control = { generation: string; active?: Scope; identity?: Scope };
 
 async function control() {
@@ -42,13 +49,15 @@ export async function lock(): Promise<void> {
 export async function readSession(expected?: Scope) {
   const current = await control();
   const scope = current?.active;
-  if (!scope || (expected && !sameScope(scope, expected))) return null;
+  if (!scope || !enabled() || (expected && !sameScope(scope, expected)))
+    return null;
   const generation = current.generation;
   return {
     scope,
     generation,
     hooks: {
-      guard: async () => (await control())?.generation === generation,
+      guard: async () =>
+        enabled() && (await control())?.generation === generation,
       onAuth: async (status: 401 | 403) => {
         if (status === 401 || status === 403) await invalidate(generation);
       },
@@ -90,6 +99,7 @@ async function restore(scope: Scope, generation: string) {
               delete row.leaseOwner;
             });
           await write(scope, scope);
+          localStorage.setItem(marker, "1");
         },
       );
       notify();
@@ -124,14 +134,14 @@ export async function verifySession(scope: Scope) {
       const previous = await control();
       if (previous?.active && sameScope(previous.active, scope)) return;
       const saved = await db.snapshots.get([scope.userId, scope.listId]);
-      if (!previous?.identity && !saved) return;
+
       const changed =
         !previous?.identity || !sameScope(previous.identity, scope);
-      const next = changed ? await write(saved ? scope : undefined) : previous;
+      const next = changed ? await write(scope) : previous;
       return {
         changed,
         generation: next.generation,
-        resume: saved && sameScope(saved, scope),
+        resume: saved && enabled() && sameScope(saved, scope),
       };
     },
   );
@@ -151,6 +161,33 @@ export async function forget(scope: Scope, discard: boolean): Promise<void> {
     await db.outbox.where("userId").equals(scope.userId).delete();
     await db.snapshots.where("userId").equals(scope.userId).delete();
     await write();
+    if (!(await db.snapshots.count()) && !(await db.outbox.count())) {
+      try {
+        localStorage.removeItem(marker);
+      } catch {
+        /* No remaining local data. */
+      }
+    }
   });
   notify();
+}
+
+export async function prepareSignOut(scope: Scope, discard: boolean) {
+  try {
+    await forget(scope, discard);
+  } catch (error) {
+    if (
+      db.isOpen() ||
+      !(error instanceof Error) ||
+      ![
+        "MissingAPIError",
+        "OpenFailedError",
+        "SecurityError",
+        "InvalidStateError",
+        "DatabaseClosedError",
+      ].includes(error.name) ||
+      enabled()
+    )
+      throw error;
+  }
 }
