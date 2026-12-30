@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "1.0.0",
+    es: "Validación de cálculos financieros, accesibilidad, rendimiento y recuperación de la conexión.",
+    en: "Financial calculations, accessibility, performance and reconnection tested.",
+  },
+  {
     version: "0.9.1",
     es: "El asistente distingue un faltante de un exceso de presupuesto. Informes más legibles y formularios compactos.",
     en: "Clearer cash and budget warnings, more readable reports and compact forms.",

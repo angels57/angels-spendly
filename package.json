@@ -1,6 +1,6 @@
 {
   "name": "angels-spendly",
-  "version": "0.9.1",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -42,6 +42,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "axe-core": "^4.14.0",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^26.6.5",
     "@types/react": "^19",

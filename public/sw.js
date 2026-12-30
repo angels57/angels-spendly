@@ -9,8 +9,8 @@
 // - Notificaciones push: el servidor envía { title, body, url, tag }
 //   (src/lib/push/messages.ts); al tocarla se abre esa página.
 
-// v2: páginas offline por idioma (/en/offline, /es/offline).
-const VERSION = "v2";
+// Renueva la página sin conexión al cambiar la versión instalada.
+const VERSION = "v1.0.0";
 const STATIC_CACHE = `spendly-static-${VERSION}`;
 const SHELL_CACHE = `spendly-shell-${VERSION}`;
 // Se cachean con el prefijo: "/offline" es una redirección y una respuesta
@@ -45,7 +45,12 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== STATIC_CACHE && key !== SHELL_CACHE)
+            .filter(
+              (key) =>
+                /^(spendly-static-|spendly-shell-)/.test(key) &&
+                key !== STATIC_CACHE &&
+                key !== SHELL_CACHE,
+            )
             .map((key) => caches.delete(key)),
         ),
       )
@@ -81,7 +86,7 @@ async function cacheFirst(request) {
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok) cache.put(request, response.clone());
+  if (response.ok) await cache.put(request, response.clone()).catch(() => {});
   return response;
 }
 
