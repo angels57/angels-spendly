@@ -37,16 +37,39 @@ export function QuickDock({
   const [host] = useState(() =>
     typeof document === "undefined" ? null : document.createElement("div"),
   );
+  const restoreFocus = useRef<(() => void) | null>(null);
   // Conserva el borrador al rotar el dispositivo.
   useLayoutEffect(() => {
     const parent = inline ? slot.current : target;
     if (!parent || !host) return;
     parent.appendChild(host);
-    return () => host.remove();
+    restoreFocus.current?.();
+    restoreFocus.current = null;
+    return () => {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && host.contains(active)) {
+        const range =
+          active instanceof HTMLInputElement
+            ? [active.selectionStart, active.selectionEnd]
+            : null;
+        restoreFocus.current = () => {
+          active.focus({ preventScroll: true });
+          if (
+            active instanceof HTMLInputElement &&
+            range &&
+            range[0] !== null &&
+            range[1] !== null
+          ) {
+            active.setSelectionRange(range[0], range[1]);
+          }
+        };
+      }
+      host.remove();
+    };
   }, [host, inline, target]);
   return (
     <>
-      {inline && <div ref={slot} className="inline-dock" />}
+      <div ref={slot} className="inline-dock empty:hidden" />
       {host &&
         target &&
         createPortal(<div className="quick-dock">{children}</div>, host)}

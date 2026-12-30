@@ -30,6 +30,27 @@ test("desktop navigation, drawers and release checks", async ({ page }) => {
     await page.locator("button[type=submit]").click();
     await expect(page).toHaveURL(/\/es\/?$/);
 
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "125%";
+    });
+    const draft = page.getByLabel("Nuevo gasto");
+    await draft.fill("Atlas 2500");
+    await draft.evaluate((el) =>
+      (el as HTMLInputElement).setSelectionRange(1, 4),
+    );
+    for (const width of [701, 700]) {
+      await page.setViewportSize({ width, height: 850 });
+      await expect(page.locator(".inline-dock .quick-dock")).toHaveCount(
+        width === 701 ? 1 : 0,
+      );
+      await expect(draft).toBeFocused({ timeout: 2000 });
+      expect(
+        await draft.evaluate((el) => [
+          (el as HTMLInputElement).selectionStart,
+          (el as HTMLInputElement).selectionEnd,
+        ]),
+      ).toEqual([1, 4]);
+    }
     for (const width of [768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/es/transactions");

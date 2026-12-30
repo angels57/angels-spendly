@@ -196,13 +196,15 @@ test("conserva el ingreso sin categoría y aísla movimientos y CSV", async ({
       await other.context().setOffline(true);
       try {
         await save.click();
-        await expect(entry).toHaveValue("");
+        await expect(entry).toHaveValue("cafe 2500");
+        await expect(entry).toBeDisabled();
         await expect(
           other.getByText(/Sin conexión. Lo que guardes/),
         ).toBeVisible();
       } finally {
         await other.context().setOffline(false);
       }
+      await expect(entry).toHaveValue("");
       await expect
         .poll(async () => {
           const { count } = await local

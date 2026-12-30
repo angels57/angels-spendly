@@ -120,6 +120,16 @@ for (const lang of ["es", "en"] as const) {
       await capture(page, "mic");
       await page.unrouteAll({ behavior: "wait" });
       await page.getByLabel(t.quickAdd.label).fill("Atlas 2500");
+      const picked = page.locator(".quick-dock:visible select");
+      const expense = await local
+        .from("categories")
+        .select("id, lists!inner(owner_id)")
+        .eq("lists.owner_id", data.user.id)
+        .eq("kind", "expense")
+        .limit(1)
+        .single()
+        .throwOnError();
+      if (lang === "es") await picked.selectOption(expense.data.id);
       // El servidor guarda pero se pierde la primera respuesta. El segundo
       // envío lleva exactamente la misma acción e identificador.
       let replayed = false;
@@ -147,17 +157,19 @@ for (const lang of ["es", "en"] as const) {
       await expect(
         page.locator(".quick-dock:visible [role=alert]"),
       ).toBeVisible();
+      if (lang === "es") await expect(picked).toHaveValue(expense.data.id);
       offline = false;
       await button(t.quickAdd.save).tap();
       const row = page.getByRole("button", { name: /Atlas/i });
       await expect(row).toBeEnabled();
       expect(replayed).toBe(true);
-      const { count: afterRetry } = await local
+      const { data: savedRows, count: afterRetry } = await local
         .from("transactions")
-        .select("id", { head: true, count: "exact" })
+        .select("category_id", { count: "exact" })
         .eq("created_by", data.user.id)
         .throwOnError();
       expect(afterRetry).toBe(1);
+      if (lang === "es") expect(savedRows[0].category_id).toBe(expense.data.id);
       await page.goto(`/${lang}/transactions`);
       await expect(row).toContainText("−");
       await button(t.transactionForm.addButton).tap();
