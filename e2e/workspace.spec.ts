@@ -137,8 +137,16 @@ test("desktop navigation, drawers and release checks", async ({ page }) => {
     );
     await page.getByText("Buscar actualizaciones").click();
     await expect(page.getByText("Actualizar a v100.0.0")).toBeVisible();
-    await page.getByText("Historial de versiones", { exact: true }).click();
-    await expect(page.getByText(/v0.1.0 ·/)).toBeVisible();
+    await page
+      .locator("#app-scroll:visible summary:visible")
+      .filter({ hasText: "Historial de versiones" })
+      .click();
+    await expect(
+      page
+        .locator("#app-scroll:visible")
+        .getByText(/v0\.1\.0 ·/)
+        .filter({ visible: true }),
+    ).toBeVisible();
   } finally {
     await local
       .from("lists")
