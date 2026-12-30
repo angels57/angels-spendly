@@ -1,3 +1,4 @@
+import { tracking } from "@/i18n/tracking";
 import { dashboardData } from "@/components/cash-dashboard";
 import { getActiveList } from "@/lib/data";
 import { userNow } from "@/lib/today";
@@ -8,7 +9,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { currentTasks, taskProgress } from "@/lib/task-data";
 
-import { getLocale, getLocalHref, getDictionary } from "@/i18n/server";
+import { getLocale, getLocalHref } from "@/i18n/server";
 import { guide } from "@/i18n/guide";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskList } from "./task-list";
@@ -21,10 +22,10 @@ export default function TasksPage() {
   );
 }
 async function Content() {
-  const [locale, to, t, active] = await Promise.all([
+  const [locale, to, active] = await Promise.all([
     getLocale(),
     getLocalHref(),
-    getDictionary(),
+
     currentTasks(),
   ]);
   const g = guide[locale];
@@ -35,7 +36,7 @@ async function Content() {
         href={to("/plan")}
       >
         <ArrowLeft size={16} />
-        {t.nav.plan}
+        {tracking[locale].back}
       </Link>
       <h1 className="text-2xl font-extrabold">{g.tasks}</h1>
     </>
@@ -63,7 +64,7 @@ async function Content() {
   return (
     <div className="v4">
       <div className="v4-title">
-        <Link href={to("/plan")} aria-label={t.nav.plan}>
+        <Link href={to("/plan")} aria-label={tracking[locale].back}>
           <ArrowLeft />
         </Link>
         <h1>{g.tasks}</h1>

@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "0.9.1",
+    es: "El asistente distingue un faltante de un exceso de presupuesto. Informes más legibles y formularios compactos.",
+    en: "Clearer cash and budget warnings, more readable reports and compact forms.",
+  },
+  {
     version: "0.9.0",
     es: "Proyecciones claras, informes centrados en el gasto y navegación simplificada en todos los tamaños.",
     en: "Clearer projections, spending-first reports and simpler navigation across screen sizes.",

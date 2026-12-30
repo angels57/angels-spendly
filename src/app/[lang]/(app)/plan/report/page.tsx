@@ -322,9 +322,15 @@ async function Report({ searchParams }: Params) {
             );
           })}
           <div className="tracking-total border-t py-3">
-            {c.total}
-            <b>{money(budget)}</b>
-            <strong className="text-destructive">{money(spent)}</strong>
+            <span>{c.total}</span>
+            <b>
+              <span className="min-[701px]:hidden">{r.budget} · </span>
+              {money(budget)}
+            </b>
+            <strong className="text-destructive">
+              <span className="min-[701px]:hidden">{r.actual} · </span>
+              {money(spent)}
+            </strong>
           </div>
           <p className="text-xs text-muted-foreground">{r.rule}</p>
         </section>

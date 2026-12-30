@@ -93,7 +93,7 @@ async function TransactionsView({
   const filtered = Boolean(q || category);
 
   return (
-    <div className="ledger flex flex-col gap-5 pb-8">
+    <div className="ledger flex flex-col gap-3 pb-8 md:gap-4">
       <div className="desk-title">
         <h2>{t.nav.transactions}</h2>
         <Link className="text-sm text-primary" href={to("/categories")}>
@@ -113,11 +113,11 @@ async function TransactionsView({
       {count > 0 && (
         <section
           aria-label={t.listDesign.summary}
-          className="space-y-3 text-sm"
+          className="space-y-2 text-sm"
         >
           <p className="text-muted-foreground">{t.transactions.count(count)}</p>
           {totals.map(({ currency, spentCents, incomeCents }) => (
-            <div key={currency} className="border-b pb-3">
+            <div key={currency} className="border-b pb-2">
               <h3 className="mb-1 font-bold">{currency}</h3>
               <dl className="flex flex-wrap justify-between gap-2 tabular-nums">
                 <div>

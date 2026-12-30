@@ -8,8 +8,7 @@ export const workspaceText = {
     published: "Versión publicada",
     check: "Buscar actualizaciones",
     history: "Historial de versiones",
-    income:
-      "Hay ingresos sin categoría. Revisa si alguno corresponde a tu sueldo antes de registrarlo otra vez. →",
+    income: "¿Ya recibiste tu sueldo? Revisa los ingresos sin categoría. →",
     difference: "Diferencia",
     unallocated: "Sin asignar",
   },

@@ -218,7 +218,7 @@ export const en = {
     undo_failed: "Couldn't undo.",
     recurring_create_failed: "Couldn't create the recurring item.",
     recurring_not_generated: "Created, but its transactions weren't added.",
-    recurring_save_failed: "Couldn't save the recurring item.",
+    recurring_save_failed: "Couldn't save the recurring item. Try again.",
     invalid_recurring: "That recurring item isn't valid.",
     recurring_delete_failed: "Couldn't delete the recurring item.",
     recurring_restored_partially:
@@ -227,8 +227,8 @@ export const en = {
     category_create_failed: "Couldn't create the category.",
     category_created_without_budget: "Category created, but not its budget.",
     invalid_category: "That category isn't valid.",
-    category_save_failed: "Couldn't save the category.",
-    budget_save_failed: "Couldn't save the budget.",
+    category_save_failed: "Couldn't save the category. Try again.",
+    budget_save_failed: "Couldn't save the budget. Try again.",
     category_delete_failed: "Couldn't delete the category.",
     currency_changed:
       "The main currency changed. Reload the page before saving.",

@@ -158,7 +158,13 @@ export function CreditTracker({
                       </span>
                       <ChevronRight size={17} className="ml-auto" />
                     </span>
-                    <span className="plan-between mt-2">
+                    <span
+                      className={
+                        active.length === 1 && remaining > 0
+                          ? "sr-only"
+                          : "plan-between mt-2"
+                      }
+                    >
                       {n.balance}
                       <strong>{money(remaining)}</strong>
                     </span>

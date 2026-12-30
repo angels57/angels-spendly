@@ -137,6 +137,12 @@ export function simulate(question: string, currency: string, locale: Locale) {
   return purchaseCents(raw, currency, locale);
 }
 
+// A cash shortfall takes precedence over exceeding a spending target.
+export function projectionStatus(cashAfterSavings: number, budgetLeft: number) {
+  if (cashAfterSavings < 0) return "shortfall";
+  return budgetLeft < 0 ? "overBudget" : "withinBudget";
+}
+
 export function closingMargin(
   close: number,
   savings: number,

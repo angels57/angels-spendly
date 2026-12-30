@@ -105,6 +105,10 @@ test("responsive layout across screens", async ({ page }) => {
     ]) {
       await page.goto("/es/" + path);
       await expect(page.locator("#app-scroll")).toBeVisible();
+      if (path === "categories")
+        await expect(page.locator(".category-page:visible")).toBeVisible();
+      if (path === "plan/edit")
+        await expect(page.locator("input:visible").first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready.then(() => true));
       for (const [width, height] of [
         [320, 568],

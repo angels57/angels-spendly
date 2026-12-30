@@ -1,3 +1,4 @@
+import { tracking } from "@/i18n/tracking";
 import { planNav } from "@/i18n/plan-nav";
 import { guide } from "@/i18n/guide";
 import { Meter, PlanCard } from "./plan-card";
@@ -167,7 +168,7 @@ export async function PayPanel({
       <div className="plan-heading">
         <Link href={to("/plan")}>
           <ArrowLeft size={19} />
-          {dict.nav.plan}
+          <span className="max-[700px]:sr-only">{tracking[locale].back}</span>
         </Link>
         <div className="flex-1">
           <h1>{n[key]}</h1>

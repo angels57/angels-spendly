@@ -100,7 +100,7 @@ export function CategoryManager({
   ];
 
   return (
-    <div className="category-page flex flex-col gap-6 pb-8">
+    <div className="category-page flex flex-col gap-4 pb-8">
       <div className="desk-title">
         <div className="flex items-center gap-2">
           <Link

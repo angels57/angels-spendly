@@ -335,12 +335,6 @@ export async function PlanOverview({
           ))}
         </details>
         <details className="border-t">
-          <summary>{n.compare}</summary>
-          <Suspense fallback={null}>
-            <Comparison plan={plan} period={period} today={today} />
-          </Suspense>
-        </details>
-        <details className="border-t">
           <summary>{n.pace}</summary>{" "}
           <p className="mt-2 text-sm font-semibold">
             {result.remaining < 0 ? d.over : v.until + " " + date(period.end)}
@@ -381,6 +375,9 @@ export async function PlanOverview({
             )}
             {reason && <p className="mt-1 text-sm">{reason}</p>}
           </div>
+          <Suspense fallback={null}>
+            <Comparison plan={plan} period={period} today={today} />
+          </Suspense>
         </details>
       </div>
     </section>

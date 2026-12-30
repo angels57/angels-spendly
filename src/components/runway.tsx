@@ -50,6 +50,7 @@ export function Runway({
     p,
     amount ?? 0,
   );
+  const overBudget = p.margin < (amount ?? 0);
   const bills = days.flatMap((d) => d.bills);
   const line = (label: string, value: number) => (
     <div className="flex flex-wrap justify-between gap-x-2 py-1">
@@ -81,8 +82,12 @@ export function Runway({
             </>
           ) : (
             <>
-              <CircleCheck size={18} />
-              {p.margin < (amount ?? 0) ? copy[locale].alert : t.covered}
+              {overBudget ? (
+                <TriangleAlert size={18} />
+              ) : (
+                <CircleCheck size={18} />
+              )}
+              {overBudget ? copy[locale].alert : t.covered}
             </>
           )}
         </div>
@@ -161,9 +166,7 @@ export function Runway({
                 {line(t.now, last.protectedBalance)}
                 {line(t.defer, last.protectedBalance + amount)}
               </div>
-              {amount > p.margin && (
-                <p className="mt-2 font-bold text-destructive">{t.budget}</p>
-              )}
+
               <button
                 className="min-h-11 cursor-pointer font-bold text-primary"
                 onClick={() => setQuestion("")}

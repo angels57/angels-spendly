@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { closingMargin, outlook, simulate, dailyPlan, runway } from "./outlook";
+import {
+  projectionStatus,
+  closingMargin,
+  outlook,
+  simulate,
+  dailyPlan,
+  runway,
+} from "./outlook";
 import { recommend } from "./home-assistant";
 const today = "2026-12-30";
 const day = {
@@ -179,4 +186,15 @@ it("reserves the purchase and savings exactly once", () => {
   expect(closingMargin(78721700, 20000000, 10000000)).toBe(48721700);
   expect(closingMargin(301, 200, 101)).toBe(0);
   expect(closingMargin(301, 200, 102)).toBe(-1);
+});
+
+it.each([
+  [100, -1, "overBudget"],
+  [0, 0, "withinBudget"],
+  [-1, 50, "shortfall"],
+  [-1, -1, "shortfall"],
+  [0, -1, "overBudget"],
+  [1, 0, "withinBudget"],
+] as const)("distinguishes cash %i from budget %i", (cash, budget, status) => {
+  expect(projectionStatus(cash, budget)).toBe(status);
 });

@@ -441,7 +441,7 @@ export function PlanEditor({
           {error}
         </p>
       )}
-      <div className="mt-auto space-y-2 min-[1000px]:mt-6">
+      <div className="mt-6 space-y-4">
         <Button
           type="submit"
           disabled={pending || refreshing}
@@ -466,7 +466,7 @@ export function PlanEditor({
           <Button
             type="button"
             variant="ghost"
-            className="w-full text-destructive"
+            className="mx-auto block w-fit text-sm text-destructive"
             disabled={pending || refreshing}
             onClick={() => {
               if (window.confirm(t.confirm)) persist(null);

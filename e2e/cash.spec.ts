@@ -345,6 +345,9 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
           await dialog.getByRole("button", { name: "Resumen" }).click();
           await dialog.getByLabel("Simular una compra").fill("2000000");
           await expect(dialog.getByText(/Incluso pausando/)).toBeVisible();
+          await expect(
+            dialog.getByText("Con esta compra faltaría dinero al cierre."),
+          ).toHaveCount(1);
           await dialog.getByText("Cómo se calcula").click();
           await expect(
             dialog.getByText("Ahorro pendiente", { exact: true }),
@@ -357,6 +360,11 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
           await expect(
             page.locator(".spendly-nav a:visible,.more-trigger:visible"),
           ).toHaveCount(width > 700 ? 6 : 4);
+          if (width === 1440)
+            expect(
+              (await page.locator(".home-layout").boundingBox())!.width,
+            ).toBeGreaterThan(900);
+          await page.mouse.click(2, 2);
           await page.screenshot({
             path: test.info().outputPath("inicio-" + width + ".png"),
           });

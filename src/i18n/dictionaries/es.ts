@@ -214,7 +214,7 @@ export const es: Dictionary = {
       "El segundo día de la quincena debe ser posterior al primero.",
     check_amount_date: "Revisa el monto y la fecha.",
     save_failed: "No se pudo guardar. Inténtalo de nuevo.",
-    invalid_transaction: "Movimiento no válido.",
+    invalid_transaction: "Revisa los datos del movimiento.",
     delete_failed: "No se pudo borrar. Inténtalo de nuevo.",
     invalid_currency: "Moneda no válida.",
     owner_only: "Solo el dueño de la lista puede cambiarla.",
@@ -222,7 +222,8 @@ export const es: Dictionary = {
     undo_failed: "No se pudo deshacer.",
     recurring_create_failed: "No se pudo crear el recurrente.",
     recurring_not_generated: "Creado, pero no se generaron sus movimientos.",
-    recurring_save_failed: "No se pudo guardar el recurrente.",
+    recurring_save_failed:
+      "No se guardó el pago recurrente. Vuelve a intentarlo.",
     invalid_recurring: "Recurrente no válido.",
     recurring_delete_failed: "No se pudo borrar el recurrente.",
     recurring_restored_partially:
@@ -232,8 +233,8 @@ export const es: Dictionary = {
     category_created_without_budget:
       "Categoría creada, pero no su presupuesto.",
     invalid_category: "Categoría no válida.",
-    category_save_failed: "No se pudo guardar la categoría.",
-    budget_save_failed: "No se pudo guardar el presupuesto.",
+    category_save_failed: "No se guardó la categoría. Vuelve a intentarlo.",
+    budget_save_failed: "No se guardó el presupuesto. Vuelve a intentarlo.",
     category_delete_failed: "No se pudo borrar la categoría.",
     currency_changed:
       "La moneda principal cambió. Recarga la página antes de guardar.",

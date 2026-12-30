@@ -12,6 +12,7 @@ import { useLocale, useLocalHref } from "@/i18n/provider";
 import { shift } from "@/lib/period-report";
 import {
   closingMargin,
+  projectionStatus,
   dailyPlan,
   simulate,
   type Outlook,
@@ -59,7 +60,17 @@ export function OutlookDialog({
   const base = p && dailyPlan(p, savings, 0, currency);
   const scenario = p && dailyPlan(p, savings, amount ?? 0, currency);
   const margin = p ? closingMargin(p.close, savings, amount ?? 0) : 0;
-  const over = !!p && p.margin < (amount ?? 0);
+  const status = projectionStatus(margin, (p?.margin ?? 0) - (amount ?? 0));
+  const verdict =
+    status === "shortfall"
+      ? amount
+        ? t.risk
+        : t.shortfall
+      : status === "overBudget"
+        ? t.alert
+        : amount
+          ? t.ok
+          : null;
   const delta = week && previous ? week.expense - previous.expense : 0;
   return (
     <Dialog
@@ -70,7 +81,7 @@ export function OutlookDialog({
         }
       }}
     >
-      <DialogTrigger className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-primary">
+      <DialogTrigger className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-primary">
         <ChartNoAxesCombined size={17} />
         {t.open}
         <ChevronRight size={15} />
@@ -114,9 +125,9 @@ export function OutlookDialog({
             {p ? (
               <section className="rounded-2xl bg-gradient-to-br from-[#523cc5] to-[#6549d7] p-4 text-white sm:p-5">
                 <div role="status">
-                  {amount && (
+                  {verdict && (
                     <p className="mb-3 border-b border-white/30 pb-3 text-base font-extrabold">
-                      {over || margin < 0 ? t.risk : t.ok}
+                      {verdict}
                     </p>
                   )}
                   <h3>
@@ -135,11 +146,7 @@ export function OutlookDialog({
                       <b className="text-lg">{money(scenario.daily)}</b>
                     </div>
                   )}
-                  {(over || margin < 0) && (
-                    <p className="font-bold text-[#ffe0d2]">
-                      {over ? t.alert : t.risk}
-                    </p>
-                  )}
+
                   {p.limited && <p className="text-xs">{t.limited}</p>}
                 </div>
                 <details>
@@ -163,7 +170,7 @@ export function OutlookDialog({
                     </div>
                   </div>
                   <p className="mt-2 text-xs text-white/90">
-                    {p.limited ? t.limited : t.basis} {t.basisDaily}
+                    {!p.limited && t.basis} {t.basisDaily}
                   </p>
                 </details>
               </section>
@@ -197,7 +204,8 @@ export function OutlookDialog({
                   {amount && !p && row(t.now, balance - amount)}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{t.note}</p>
-                {scenario &&
+                {p &&
+                  scenario &&
                   base &&
                   (!question || amount) &&
                   Boolean(amount || scenario.cut || scenario.gap) && (
@@ -218,7 +226,9 @@ export function OutlookDialog({
                       {scenario.gap ? (
                         <>
                           <p className="mt-1">
-                            {t.short}{" "}
+                            {p.margin < p.close - savings
+                              ? t.budgetGap
+                              : t.short}{" "}
                             <b className="text-destructive">
                               {money(scenario.gap)}
                             </b>

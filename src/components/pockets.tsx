@@ -282,18 +282,20 @@ export function Pockets({
                 </>
               )}
               <div className="flex flex-wrap gap-2">
-                {(["deposit", "withdraw"] as const).map((mode) => (
-                  <Button
-                    type="button"
-                    key={mode}
-                    className="min-h-11 flex-1"
-                    variant={mode === "deposit" ? "default" : "outline"}
-                    disabled={!!editor || (mode === "withdraw" && !p.balance)}
-                    onClick={() => open(mode, p)}
-                  >
-                    {t[mode]}
-                  </Button>
-                ))}
+                {(["deposit", "withdraw"] as const)
+                  .filter((mode) => mode === "deposit" || p.balance > 0)
+                  .map((mode) => (
+                    <Button
+                      type="button"
+                      key={mode}
+                      className="min-h-11 flex-1 md:max-w-48"
+                      variant={mode === "deposit" ? "default" : "outline"}
+                      disabled={!!editor}
+                      onClick={() => open(mode, p)}
+                    >
+                      {t[mode]}
+                    </Button>
+                  ))}
               </div>
 
               <details className="text-sm">

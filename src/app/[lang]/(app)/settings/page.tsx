@@ -39,7 +39,7 @@ async function Settings() {
   ]);
 
   return (
-    <div className="flex flex-col gap-6 pb-10">
+    <div className="flex flex-col gap-4 pb-10">
       <h2 className="text-2xl font-extrabold tracking-tight">
         {t.common.settings}
       </h2>
@@ -52,11 +52,11 @@ async function Settings() {
             currency={list.currency}
           />
         </div>
-        <div className="flex flex-col gap-2 p-4">
+        <div className="flex flex-col gap-2 px-4 py-3">
           <span className="text-sm font-semibold">{t.settings.language}</span>
           <LanguageSelect />
         </div>
-        <div className="flex flex-col gap-2 p-4">
+        <div className="flex flex-col gap-2 px-4 py-3">
           <span className="text-sm font-semibold">{t.settings.theme}</span>
           <ThemeSelect />
         </div>
@@ -93,7 +93,7 @@ async function Settings() {
           </span>
           <ChevronRight className="size-4 text-muted-foreground" />
         </a>
-        <div className="flex flex-col gap-2 p-4">
+        <div className="flex flex-col gap-2 px-4 py-3">
           <span className="text-sm font-semibold">
             {t.settings.install(APP_SHORT_NAME)}
           </span>
