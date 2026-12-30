@@ -1,4 +1,7 @@
 "use client";
+import { useLocalHome } from "./offline-context";
+import { OfflineQueue } from "./offline-queue";
+
 import { PersonalLoans } from "./personal-loans";
 import { OutlookDialog } from "./outlook-dialog";
 import type { Outlook } from "@/lib/outlook";
@@ -42,20 +45,29 @@ type Props = {
 export function CashView({
   firstUse,
   insights,
-  personal,
+  personal: serverPersonal,
   history,
   advice,
-  end,
+  end: serverEnd,
   anchor,
   currency,
-  today,
-  totals,
-  month,
-  pay,
-  payday,
-  dues,
+  today: serverToday,
+  totals: serverTotals,
+  month: serverMonth,
+  pay: serverPay,
+  payday: serverPayday,
+  dues: serverDues,
   savings,
 }: Props) {
+  const local = useLocalHome();
+  const totals = local?.view ?? serverTotals;
+  const dues = local?.view.dues ?? serverDues;
+  const personal = local?.view.loans ?? serverPersonal;
+  const today = local?.today ?? serverToday;
+  const month = local?.view.month ?? serverMonth;
+  const pay = local?.view.pay === undefined ? serverPay : local.view.pay;
+  const end = local ? local.view.period?.end : serverEnd;
+  const payday = local ? local.view.period?.to : serverPayday;
   const locale = useLocale(),
     labels = cashLabels[locale],
     to = useLocalHref();
@@ -210,6 +222,7 @@ export function CashView({
           </DialogContent>
         </Dialog>
       </section>
+      {!hidden && <OfflineQueue />}
       {!hidden && (
         <PersonalLoans
           loans={personal}
@@ -218,34 +231,36 @@ export function CashView({
           balance={totals.balanceCents}
         />
       )}
-      {!hidden && !(firstUse && !dues.length && advice.kind === "setup") && (
-        <article
-          className="spend-advice"
-          aria-label={t.name}
-          data-advice={advice.kind}
-        >
-          <div>
-            <span>
-              <Sparkles size={19} />
-              {t.name}
-            </span>
-            <h2>{tip.title}</h2>
-            <p>{tip.body}</p>
-            <OutlookDialog
-              dues={dues}
-              insights={insights}
-              currency={currency}
-              balance={totals.balanceCents}
-              savings={savings}
-              today={today}
-            />
-          </div>
-          <Link href={to(tip.path)}>
-            {tip.cta}
-            <ArrowRight size={17} />
-          </Link>
-        </article>
-      )}
+      {!hidden &&
+        !local?.limited &&
+        !(firstUse && !dues.length && advice.kind === "setup") && (
+          <article
+            className="spend-advice"
+            aria-label={t.name}
+            data-advice={advice.kind}
+          >
+            <div>
+              <span>
+                <Sparkles size={19} />
+                {t.name}
+              </span>
+              <h2>{tip.title}</h2>
+              <p>{tip.body}</p>
+              <OutlookDialog
+                dues={dues}
+                insights={insights}
+                currency={currency}
+                balance={totals.balanceCents}
+                savings={savings}
+                today={today}
+              />
+            </div>
+            <Link href={to(tip.path)}>
+              {tip.cta}
+              <ArrowRight size={17} />
+            </Link>
+          </article>
+        )}
     </div>
   );
 }

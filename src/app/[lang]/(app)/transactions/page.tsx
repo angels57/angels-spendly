@@ -6,11 +6,13 @@ import { connection } from "next/server";
 import { Repeat } from "lucide-react";
 import { z } from "zod";
 import { TransactionsSkeleton } from "@/components/skeletons";
+import { OfflineHome } from "@/components/offline-home";
 import { ManualAdd } from "@/components/manual-add";
 import { TransactionFilters } from "@/components/transaction-filters";
 import { TransactionList } from "@/components/transaction-list";
 import {
   getActiveList,
+  getCurrentUser,
   getCategories,
   getTransactionPage,
   getSummary,
@@ -57,7 +59,7 @@ async function TransactionsView({
       ? (params.category as string)
       : "";
 
-  const list = await getActiveList();
+  const [list, user] = await Promise.all([getActiveList(), getCurrentUser()]);
   const page = z.coerce
     .number()
     .int()
@@ -161,7 +163,15 @@ async function TransactionsView({
       )}
       <div className="flex flex-wrap gap-2">
         <div className="grow lg:grow-0">
-          <ManualAdd categories={categories} currency={list.currency} />
+          <OfflineHome
+            scope={{
+              userId: user.id,
+              listId: list.id,
+              currency: list.currency,
+            }}
+          >
+            <ManualAdd categories={categories} currency={list.currency} />
+          </OfflineHome>
         </div>
         <Link
           href={to("/recurring")}

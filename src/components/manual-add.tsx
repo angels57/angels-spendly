@@ -1,4 +1,6 @@
 "use client";
+import { saveDraft } from "@/lib/offline/submit";
+import { useLocalHome } from "./offline-context";
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -23,6 +25,7 @@ export function ManualAdd({
   categories: Category[];
   currency: CurrencyCode;
 }) {
+  const local = useLocalHome();
   const t = useT();
   const [open, setOpen] = useState(false);
 
@@ -42,14 +45,31 @@ export function ManualAdd({
           <div className="overflow-y-auto px-4 pt-4">
             {open && (
               <TransactionForm
-                categories={categories}
+                categories={local?.view.categories ?? categories}
+                fixedCurrency={!!local}
                 currency={currency}
                 onSubmit={(input) =>
-                  createTransaction({ ...input, source: "manual" })
+                  local
+                    ? saveDraft(local.session, {
+                        type: "tx",
+                        id: crypto.randomUUID(),
+                        source: "manual",
+                        input,
+                      }).then((ok) =>
+                        ok
+                          ? { ok: true as const }
+                          : {
+                              ok: false as const,
+                              error: "save_failed" as const,
+                            },
+                      )
+                    : createTransaction({ ...input, source: "manual" })
                 }
                 onSaved={() => {
                   setOpen(false);
-                  toast.success(t.transactionForm.added);
+                  toast.success(
+                    local ? t.offline.saved : t.transactionForm.added,
+                  );
                 }}
               />
             )}

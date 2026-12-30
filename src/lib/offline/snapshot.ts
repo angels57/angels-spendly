@@ -5,7 +5,11 @@ import type { TransactionInput } from "../schemas";
 import type { Operation, Scope } from "./model";
 import { db, sameScope, pending } from "./store";
 
+type PeriodTotals = { from: string; income: number; expenses: number };
 export type HomeRows = {
+  month?: PeriodTotals;
+  pay?: PeriodTotals | null;
+  spentThisMonth?: Record<string, number>;
   revision: number;
   opening: number;
   anchor: string | null;

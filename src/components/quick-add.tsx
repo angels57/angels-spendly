@@ -1,4 +1,6 @@
 "use client";
+import { saveDraft } from "@/lib/offline/submit";
+import { useLocalHome } from "./offline-context";
 
 import { loanLabels } from "@/i18n/personal";
 import {
@@ -28,16 +30,16 @@ import { useT, useLocale } from "@/i18n/provider";
 const FALLBACK_CATEGORIES = ["Other", "Otros"];
 
 export function QuickAdd({
-  personal,
-  today,
-  payday,
+  personal: serverPersonal,
+  today: serverToday,
+  payday: serverPayday,
   ref,
   pastMonth,
-  categories,
+  categories: serverCategories,
   history,
   currency,
-  month,
-  spentThisMonth,
+  month: serverMonth,
+  spentThisMonth: serverSpentThisMonth,
   onOptimistic,
 }: {
   personal: PersonalLoan[] | null;
@@ -56,7 +58,18 @@ export function QuickAdd({
   /** Muestra el gasto en la lista al instante, antes de que se confirme. */
   onOptimistic?: (transaction: TransactionRow) => void;
 }) {
+  const local = useLocalHome();
   const t = useT();
+  const personal = local?.view.loans ?? serverPersonal;
+  const today = local?.today ?? serverToday;
+  const payday = local
+    ? local.stale
+      ? undefined
+      : local.view.period?.to
+    : serverPayday;
+  const categories = local?.view.categories ?? serverCategories;
+  const month = local ? today.slice(0, 7) : serverMonth;
+  const spentThisMonth = local?.view.spentThisMonth ?? serverSpentThisMonth;
   const locale = useLocale();
   const errorId = useId();
   const [error, setError] = useState("");
@@ -85,8 +98,15 @@ export function QuickAdd({
 
   const parsed = useMemo(
     () =>
-      text.trim() ? parseExpense(text, categories, new Date(), history) : null,
-    [text, categories, history],
+      text.trim()
+        ? parseExpense(
+            text,
+            categories,
+            local ? fromISODate(today) : new Date(),
+            history,
+          )
+        : null,
+    [text, categories, history, local, today],
   );
   const loan = parsePersonal(text, today, personal ?? [], payday);
   const lt = loanLabels[locale];
@@ -96,13 +116,15 @@ export function QuickAdd({
       ? t.errors.save_failed
       : loan.currency && loan.currency !== currency
         ? lt.useListCurrency
-        : loan.invalidDate
-          ? lt.checkDueDate
-          : loan.invalidPayment
-            ? lt.checkBalanceOrChooseALoanOnHome
-            : loan.invalidName || !loan.entry.cents
-              ? t.quickAdd.missingAmount
-              : "";
+        : local?.stale && !loan.payment && (!loan.entry.due || loan.invalidDate)
+          ? t.offline.stale
+          : loan.invalidDate
+            ? lt.checkDueDate
+            : loan.invalidPayment
+              ? lt.checkBalanceOrChooseALoanOnHome
+              : loan.invalidName || !loan.entry.cents
+                ? t.quickAdd.missingAmount
+                : "";
   const fallbackId =
     categories.find((c) => FALLBACK_CATEGORIES.includes(c.name))?.id ?? null;
   const categoryId = pickedCategoryId ?? parsed?.categoryId ?? fallbackId;
@@ -114,6 +136,7 @@ export function QuickAdd({
   const remainingAfter =
     parsed?.amountCents != null &&
     entryCurrency === currency &&
+    !local?.stale &&
     category?.budgetCents != null &&
     category.kind === "expense" &&
     parsed.date.startsWith(month)
@@ -143,14 +166,16 @@ export function QuickAdd({
       setError("");
       startTransition(async () => {
         if (
-          !(await recordPersonal(loan.entry, id, currency).catch(() => false))
+          !(await (local
+            ? saveDraft(local.session, { type: "loan", input: loan.entry, id })
+            : recordPersonal(loan.entry, id, currency).catch(() => false)))
         ) {
           setError(t.errors.save_failed);
           return;
         }
         reset();
         request.current = null;
-        toast.success(lt.loanActivitySaved);
+        toast.success(local ? t.offline.saved : lt.loanActivitySaved);
       });
       return;
     }
@@ -183,6 +208,28 @@ export function QuickAdd({
     const requestId = request.current.id;
     setError("");
     startTransition(async () => {
+      if (local) {
+        const { source, ...input } = payload;
+        if (input.currency !== currency) {
+          setError(lt.useListCurrency);
+          return;
+        }
+        if (
+          !(await saveDraft(local.session, {
+            id: requestId,
+            type: "tx",
+            input,
+            source,
+          }))
+        ) {
+          setError(t.errors.save_failed);
+          return;
+        }
+        reset();
+        request.current = null;
+        toast.success(t.offline.saved);
+        return;
+      }
       onOptimistic?.({
         id: `pending-${requestId}`,
         amountCents,

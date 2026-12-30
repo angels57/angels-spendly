@@ -323,6 +323,18 @@ export const en = {
     subtitle: (app: string) => `You'll use it to sign in to ${app}.`,
   },
   offline: {
+    saved: "Saved on this device",
+    updated: "Estimated balance · Last updated",
+    stale: "Outdated period. Specify a date for new loans.",
+    sync: "Sync now",
+    pending: "Waiting for connection",
+    auth: "Sign in required",
+    review: "Needs review",
+    accepted: "Confirmed. Updating balance…",
+    discard: "Discard",
+    confirm: "Discard this rejected entry?",
+    typeInstead: "Type the entry in the text field.",
+
     title: "You're offline",
     body: (app: string) =>
       `We couldn't load ${app}. Check your connection and try again.`,

@@ -15,6 +15,9 @@ export function project(
   ops: Operation[],
   today = base.asOf,
 ): View {
+  const month = base.month && { ...base.month };
+  const pay = base.pay && { ...base.pay };
+  const spentThisMonth = { ...base.spentThisMonth };
   const loans = structuredClone(base.loans);
   let { balanceCents, incomeCents, spentCents } = base;
   const anchor = base.anchor ?? "";
@@ -33,6 +36,21 @@ export function project(
         )
       )
         continue;
+      if (input.date <= today) {
+        for (const totals of [month, pay]) {
+          if (!totals || input.date < totals.from) continue;
+          if (input.kind === "income") totals.income += input.amountCents;
+          else totals.expenses += input.amountCents;
+        }
+        if (
+          input.kind === "expense" &&
+          input.categoryId &&
+          input.date.startsWith(today.slice(0, 7))
+        ) {
+          spentThisMonth[input.categoryId] =
+            (spentThisMonth[input.categoryId] ?? 0) + input.amountCents;
+        }
+      }
       if (input.date >= anchor && input.date <= today) {
         if (input.kind === "income") {
           incomeCents += input.amountCents;
@@ -100,6 +118,9 @@ export function project(
   dues.sort((a, b) => a.day.localeCompare(b.day));
   return {
     ...base,
+    month,
+    pay,
+    spentThisMonth,
     loans,
     dues,
     balanceCents,

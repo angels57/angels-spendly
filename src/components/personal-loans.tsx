@@ -1,7 +1,9 @@
 "use client";
+import { saveDraft } from "@/lib/offline/submit";
+import { useLocalHome } from "./offline-context";
 import { loanLabels } from "@/i18n/personal";
 import { useRef, useState, useTransition } from "react";
-import { useLocale } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
 import {
   changePersonalDue,
   recordPersonal,
@@ -27,6 +29,8 @@ export function PersonalLoans({
   today: string;
   balance: number;
 }) {
+  const local = useLocalHome();
+  const t = useT();
   const locale = useLocale(),
     lt = loanLabels[locale];
   const money = (n: number) => formatMoney(n, currency, locale);
@@ -79,11 +83,23 @@ export function PersonalLoans({
               <b>
                 {l.person} · {money(left)}
               </b>
+              {open.some(
+                (other) => other.id !== l.id && other.person === l.person,
+              ) && (
+                <p>
+                  {date(l.opened)} · {money(l.principal)} · {l.id.slice(-8)}
+                </p>
+              )}
               <Dialog
-                open={selected === "date" + l.id}
+                open={!local?.limited && selected === "date" + l.id}
                 onOpenChange={(v) => select(v ? "date" + l.id : "")}
               >
-                <DialogTrigger className="block min-h-9 text-left underline decoration-dotted underline-offset-4">
+                <DialogTrigger
+                  disabled={
+                    local?.limited || local?.rows.some((row) => row.id === l.id)
+                  }
+                  className="block min-h-9 text-left underline decoration-dotted underline-offset-4"
+                >
                   <span
                     className={
                       l.due && l.due <= shift(today, 1)
@@ -175,16 +191,29 @@ export function PersonalLoans({
                       retry.current = { signature, id: crypto.randomUUID() };
                     start(async () => {
                       if (
-                        await recordPersonal(
-                          entry,
-                          retry.current.id,
-                          currency,
-                        ).catch(() => false)
+                        await (local
+                          ? saveDraft(local.session, {
+                              type: "loan",
+                              input: entry,
+                              id: retry.current.id,
+                            })
+                          : recordPersonal(
+                              entry,
+                              retry.current.id,
+                              currency,
+                            ).catch(() => false))
                       ) {
                         retry.current.signature = "";
                         select("");
-                        toast.success(lt.paymentSaved);
-                      } else toast.error(lt.checkTheBalanceAndRetry);
+                        toast.success(
+                          local ? t.offline.saved : lt.paymentSaved,
+                        );
+                      } else
+                        toast.error(
+                          local
+                            ? t.errors.save_failed
+                            : lt.checkTheBalanceAndRetry,
+                        );
                     });
                   }}
                 >

@@ -1,3 +1,5 @@
+import { OfflineHome } from "@/components/offline-home";
+import { getCurrentUser } from "@/lib/data";
 import { getPersonal } from "@/lib/personal-data";
 import { getPayPlan } from "@/lib/data";
 import { payPeriod } from "@/lib/pay-plan";
@@ -97,10 +99,33 @@ async function Dashboard({
   const spentIn = (rows: SummaryRow[]) =>
     totalsByCurrency(rows, list.currency)[0].spentCents;
 
+  const user = await getCurrentUser();
   return (
-    <div className={isCurrent ? "home-layout" : "home-past"}>
-      {isCurrent ? (
-        <CashDashboard firstUse={firstUse} list={list} now={now}>
+    <OfflineHome
+      scope={{ userId: user.id, listId: list.id, currency: list.currency }}
+    >
+      <div className={isCurrent ? "home-layout" : "home-past"}>
+        {isCurrent ? (
+          <CashDashboard firstUse={firstUse} list={list} now={now}>
+            <MonthSummary
+              transactions={monthTransactions}
+              categories={categories}
+              currency={list.currency}
+              month={month}
+              now={now}
+            />
+            {closing && (
+              <MonthClosing
+                month={lastMonth}
+                previousMonth={monthBefore}
+                spentCents={spentIn(closing[0])}
+                previousSpentCents={spentIn(closing[1])}
+                currency={list.currency}
+                now={now}
+              />
+            )}
+          </CashDashboard>
+        ) : (
           <MonthSummary
             transactions={monthTransactions}
             categories={categories}
@@ -108,41 +133,23 @@ async function Dashboard({
             month={month}
             now={now}
           />
-          {closing && (
-            <MonthClosing
-              month={lastMonth}
-              previousMonth={monthBefore}
-              spentCents={spentIn(closing[0])}
-              previousSpentCents={spentIn(closing[1])}
-              currency={list.currency}
-              now={now}
-            />
-          )}
-        </CashDashboard>
-      ) : (
-        <MonthSummary
-          transactions={monthTransactions}
-          categories={categories}
-          currency={list.currency}
-          month={month}
-          now={now}
-        />
-      )}
-      <DashboardFeed
-        personal={personal}
-        payday={plan ? payPeriod(now, plan).to : undefined}
-        recent={recent}
-        firstUse={firstUse}
-        selectedMonth={monthParam(month)}
-        categories={categories}
-        history={history}
-        currency={list.currency}
-        today={toISODate(now)}
-        month={monthParam(currentMonth)}
-        spentThisMonth={spentByCategory(
-          expenses(currentTransactions ?? monthTransactions),
         )}
-      />
-    </div>
+        <DashboardFeed
+          personal={personal}
+          payday={plan ? payPeriod(now, plan).to : undefined}
+          recent={recent}
+          firstUse={firstUse}
+          selectedMonth={monthParam(month)}
+          categories={categories}
+          history={history}
+          currency={list.currency}
+          today={toISODate(now)}
+          month={monthParam(currentMonth)}
+          spentThisMonth={spentByCategory(
+            expenses(currentTransactions ?? monthTransactions),
+          )}
+        />
+      </div>
+    </OfflineHome>
   );
 }

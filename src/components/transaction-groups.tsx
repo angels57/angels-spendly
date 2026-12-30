@@ -1,4 +1,5 @@
 "use client";
+import { useLocalHome } from "./offline-context";
 
 import { useState } from "react";
 import { Loader2, Repeat } from "lucide-react";
@@ -45,6 +46,7 @@ export function TransactionGroups({
 }) {
   const t = useT();
   const locale = useLocale();
+  const local = useLocalHome();
   const [editing, setEditing] = useState<TransactionRow | null>(null);
   // Solo una fila deslizada (abierta) a la vez.
   const [swipedId, setSwipedId] = useState<string | null>(null);
@@ -117,7 +119,7 @@ export function TransactionGroups({
                     fresh.has(t.id) && "animate-row-in",
                   )}
                 >
-                  {t.pending ? (
+                  {t.pending || local?.limited ? (
                     <div className="min-h-0 overflow-hidden rounded-2xl">
                       <TransactionItem
                         transaction={t}
@@ -158,7 +160,10 @@ export function TransactionGroups({
         ))}
       </section>
 
-      <Drawer open={editing !== null} onOpenChange={(open) => !open && close()}>
+      <Drawer
+        open={editing !== null && !local?.limited}
+        onOpenChange={(open) => !open && close()}
+      >
         <DrawerContent className="entry-panel mx-auto max-w-md">
           <DrawerHeader>
             <DrawerTitle className="text-lg font-bold">
@@ -210,6 +215,7 @@ function TransactionItem({
 }) {
   const t = useT();
   const locale = useLocale();
+  const local = useLocalHome();
   const income = tx.kind === "income";
   const title = tx.note || tx.category?.name || t.common.uncategorized;
   const showCategory =
@@ -264,8 +270,8 @@ function TransactionItem({
         </span>
         {tx.pending ? (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Loader2 className="size-3 animate-spin" />
-            {t.transactionForm.saving}
+            {!local && <Loader2 className="size-3 animate-spin" />}
+            {local ? t.offline.pending : t.transactionForm.saving}
           </span>
         ) : recentDate ? (
           <span className="truncate text-sm text-muted-foreground">

@@ -1,6 +1,9 @@
 "use client";
+import { useLocalHome } from "./offline-context";
 
 import { useOptimistic, useRef } from "react";
+import { activeOperations } from "@/lib/offline/submit";
+import { ManualAdd } from "./manual-add";
 import { QuickAdd } from "@/components/quick-add";
 import { TransactionGroups } from "@/components/transaction-groups";
 import { QuickDock, useWide } from "@/components/quick-dock";
@@ -22,13 +25,13 @@ import type { CategoryHistory } from "@/lib/parser";
 export function DashboardFeed({
   personal,
   payday,
-  recent,
-  firstUse,
+  recent: serverRecent,
+  firstUse: serverFirstUse,
   selectedMonth,
-  categories,
+  categories: serverCategories,
   history,
   currency,
-  today,
+  today: serverToday,
   month,
   spentThisMonth,
 }: {
@@ -45,6 +48,29 @@ export function DashboardFeed({
   month: string;
   spentThisMonth: Record<string, number>;
 }) {
+  const local = useLocalHome();
+  const today = local?.today ?? serverToday;
+  const categories = local?.view.categories ?? serverCategories;
+  let recent = serverRecent;
+  let firstUse = serverFirstUse;
+  if (local && selectedMonth === month) {
+    const { view, rows } = local;
+
+    const queued = activeOperations(rows)
+      .flatMap((op) =>
+        op.type === "tx" && !view.acknowledgedIds.includes(op.id)
+          ? [{ ...op.input, id: op.id, pending: true }]
+          : [],
+      )
+      .reverse();
+    recent = [...queued, ...view.recent].map((tx) => ({
+      ...tx,
+      occurredOn: tx.date,
+      category: categories.find((c) => c.id === tx.categoryId) ?? null,
+      recurring: false,
+    }));
+    firstUse = firstUse && !view.loans.length;
+  }
   const wide = useWide();
   const t = useT();
   const to = useLocalHref();
@@ -60,6 +86,7 @@ export function DashboardFeed({
 
   return (
     <div className="home-feed">
+      {local && <ManualAdd categories={categories} currency={currency} />}
       {firstUse && !transactions.length ? (
         <section className="flex flex-1 flex-col items-center justify-center py-4 text-center">
           <svg
@@ -121,13 +148,15 @@ export function DashboardFeed({
             <h2 className="text-base font-extrabold tracking-tight sm:text-[1.1875rem]">
               {t.homeDesign.recent}
             </h2>
-            <Link
-              className="flex min-h-11 shrink-0 items-center font-extrabold text-primary hover:underline"
-              aria-label={t.home.seeAll}
-              href={to(`/transactions?month=${selectedMonth}`)}
-            >
-              {t.homeDesign.all}
-            </Link>
+            {!local?.limited && (
+              <Link
+                className="flex min-h-11 shrink-0 items-center font-extrabold text-primary hover:underline"
+                aria-label={t.home.seeAll}
+                href={to(`/transactions?month=${selectedMonth}`)}
+              >
+                {t.homeDesign.all}
+              </Link>
+            )}
           </div>
           {transactions.length ? (
             <TransactionGroups
@@ -135,7 +164,9 @@ export function DashboardFeed({
               groups={[
                 {
                   day: selectedMonth,
-                  items: transactions.slice(0, 3),
+                  items: local?.limited
+                    ? transactions
+                    : transactions.slice(0, 3),
                 },
               ]}
               categories={categories}

@@ -76,7 +76,7 @@ export function OfflineBanner() {
       className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-foreground px-4 py-2 text-sm font-semibold text-background"
     >
       <WifiOff className="size-4" />
-      {t.install.offlineBanner}
+      {t.offline.title}
     </div>
   );
 }

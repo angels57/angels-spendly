@@ -1,0 +1,172 @@
+"use client";
+import { useEffect, useState, type ReactNode } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { useLocale, useT } from "@/i18n/provider";
+import { cashLabels } from "@/i18n/cash";
+import { formatMoney } from "@/lib/money";
+import { toISODate } from "@/lib/parser";
+import { db, pendingRows, sameScope } from "@/lib/offline/store";
+import { activeOperations, type Session } from "@/lib/offline/submit";
+import { drain } from "@/lib/offline/sync";
+import { project } from "@/lib/offline/project";
+import type { Snapshot } from "@/lib/offline/snapshot";
+import type { Scope } from "@/lib/offline/model";
+import { useOfflineSession } from "./offline-settings";
+import { OfflineSync } from "./offline-sync";
+import { OfflineQueue } from "./offline-queue";
+import { LocalHome } from "./offline-context";
+import { DashboardFeed } from "./dashboard-feed";
+import { DockProvider } from "./quick-dock";
+import { PersonalLoans } from "./personal-loans";
+
+export function OfflineHome({
+  scope,
+  children,
+}: {
+  scope: Scope;
+  children?: ReactNode;
+}) {
+  const session = useOfflineSession(scope);
+  return session ? (
+    <SavedHome session={session} key={session.generation}>
+      {children}
+    </SavedHome>
+  ) : (
+    (children ?? null)
+  );
+}
+
+function SavedHome({
+  session,
+  children,
+}: {
+  session: Session;
+  children?: ReactNode;
+}) {
+  const { scope, hooks } = session;
+  const t = useT();
+  const locale = useLocale();
+  const labels = cashLabels[locale];
+  const [today, setToday] = useState(() => toISODate(new Date()));
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    function update() {
+      setToday(toISODate(new Date()));
+      setOnline(navigator.onLine);
+    }
+    const timer = setInterval(update, 30000);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+  // Las acciones en línea (edición, fechas y categorías) refrescan el árbol
+  // del servidor. Traer también su instantánea al cambiar esas props.
+  useEffect(() => {
+    if (children && navigator.onLine) void drain(scope, hooks).catch(() => {});
+  }, [children, scope, hooks]);
+  const data = useLiveQuery(
+    () =>
+      db
+        .transaction("r", db.control, db.snapshots, db.outbox, async () => {
+          if (!(await hooks.guard())) return null;
+          const saved = await db.snapshots.get([scope.userId, scope.listId]);
+          if (!saved || !sameScope(saved, scope)) return null;
+          return {
+            base: saved.value as Snapshot,
+            rows: await pendingRows(scope),
+          };
+        })
+        .catch(() => null),
+    [session],
+  );
+  if (data === undefined) return null;
+  if (!data) return <p role="alert">{t.settings.deviceError}</p>;
+  const { base, rows } = data;
+  const view = project(base, activeOperations(rows), today);
+  const stale = view.period
+    ? today >= view.period.to || today < view.period.from
+    : today.slice(0, 7) !== base.asOf.slice(0, 7);
+  const { currency } = scope;
+  const money = (cents: number) => formatMoney(cents, currency, locale);
+  const month = today.slice(0, 7);
+  return (
+    <LocalHome.Provider
+      value={{
+        session,
+        view,
+        rows,
+        today,
+        limited: !children || !online,
+        stale,
+      }}
+    >
+      {children ?? (
+        <main className="spendly-shell">
+          <OfflineSync scope={scope} hooks={hooks} />
+          <DockProvider>
+            <div id="app-scroll">
+              <div className="app-content">
+                <div className="home-layout">
+                  <div className="home-summary">
+                    <section className="spend-card">
+                      <div className="spend-main">
+                        <h2>
+                          {labels.actual} · {currency}
+                        </h2>
+                        <strong>{money(view.balanceCents)}</strong>
+                        <p>
+                          {labels.income} {money(view.incomeCents)} ·{" "}
+                          {labels.expenses} {money(view.spentCents)}
+                        </p>
+                      </div>
+                    </section>
+                    <OfflineQueue />
+                    <PersonalLoans
+                      loans={view.loans}
+                      currency={currency}
+                      today={today}
+                      balance={view.balanceCents}
+                    />
+                    {view.dues.length > 0 && (
+                      <section className="rounded-2xl border bg-card p-4 text-sm">
+                        <b>
+                          {labels.total} ·{" "}
+                          {money(
+                            view.dues.reduce((sum, d) => sum + d.cents, 0),
+                          )}
+                        </b>
+                        {view.dues.map((d, i) => (
+                          <p key={i}>
+                            {d.day} · {d.label} · {money(d.cents)}
+                          </p>
+                        ))}
+                      </section>
+                    )}
+                  </div>
+                  <DashboardFeed
+                    personal={view.loans}
+                    recent={[]}
+                    firstUse={false}
+                    selectedMonth={month}
+                    categories={view.categories}
+                    history={{ notes: {}, words: {} }}
+                    currency={currency}
+                    today={today}
+                    month={month}
+                    spentThisMonth={{}}
+                  />
+                </div>
+              </div>
+            </div>
+          </DockProvider>
+        </main>
+      )}
+    </LocalHome.Provider>
+  );
+}

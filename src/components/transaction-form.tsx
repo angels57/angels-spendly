@@ -44,6 +44,7 @@ export function KindSelect({
 }
 
 export function TransactionForm({
+  fixedCurrency = false,
   initial,
   categories,
   currency,
@@ -51,6 +52,7 @@ export function TransactionForm({
   onSaved,
   onDelete,
 }: {
+  fixedCurrency?: boolean;
   initial?: TransactionInput;
   categories: Category[];
   /** Moneda principal de la lista: la de un movimiento nuevo. */
@@ -129,12 +131,16 @@ export function TransactionForm({
           <span className="text-sm font-semibold">
             {t.transactionForm.currency}
           </span>
-          <CurrencySelect
-            value={currencyCode}
-            onChange={setCurrencyCode}
-            compact
-            className="w-24"
-          />
+          {fixedCurrency ? (
+            <span className="p-3">{currencyCode}</span>
+          ) : (
+            <CurrencySelect
+              value={currencyCode}
+              onChange={setCurrencyCode}
+              compact
+              className="w-24"
+            />
+          )}
         </label>
       </div>
       <label className="flex flex-col gap-1.5">

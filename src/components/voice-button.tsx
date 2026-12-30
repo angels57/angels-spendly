@@ -86,7 +86,9 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
         if (cleaned) onText(cleaned);
         else toast(t.voice.nothingHeard, { description: t.voice.tryAgain });
       } catch {
-        toast.error(t.voice.transcribeFailed);
+        toast.error(t.voice.transcribeFailed, {
+          description: t.offline.typeInstead,
+        });
       } finally {
         setPhase("idle");
       }
@@ -104,14 +106,20 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
     }
     if (model.status !== "ready") {
       // Descargado en otra visita: se carga de la caché y se graba.
-      if (await speechModel.isDownloaded()) {
+      if (await speechModel.isDownloaded().catch(() => false)) {
         try {
           await speechModel.get();
         } catch {
-          toast.error(t.voice.loadFailed);
+          toast.error(t.voice.loadFailed, {
+            description: t.offline.typeInstead,
+          });
           return;
         }
         void start();
+        return;
+      }
+      if (!navigator.onLine) {
+        toast(t.offline.typeInstead);
         return;
       }
       // La primera vez se pide permiso para la descarga.

@@ -332,6 +332,19 @@ export const es: Dictionary = {
     subtitle: (app: string) => `La usarás para entrar en ${app}.`,
   },
   offline: {
+    saved: "Guardado en este dispositivo",
+    updated: "Saldo estimado · Última actualización",
+    stale:
+      "Periodo desactualizado. Indica una fecha concreta para los préstamos nuevos.",
+    sync: "Sincronizar ahora",
+    pending: "Esperando conexión",
+    auth: "Requiere iniciar sesión",
+    review: "Requiere revisión",
+    accepted: "Confirmado. Actualizando saldo…",
+    discard: "Descartar",
+    confirm: "¿Descartar el movimiento rechazado?",
+    typeInstead: "Escribe el movimiento en el campo de texto.",
+
     title: "Sin conexión",
     body: (app: string) =>
       `No pudimos cargar ${app}. Revisa tu conexión y vuelve a intentarlo.`,
