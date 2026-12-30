@@ -26,6 +26,13 @@ export function project(
     if (op.type === "tx") {
       const input = transactionInputSchema.safeParse(op.input).data;
       if (!input || input.currency !== base.scope.currency) continue;
+      if (
+        input.categoryId !== null &&
+        !base.categories.some(
+          (c) => c.id === input.categoryId && c.kind === input.kind,
+        )
+      )
+        continue;
       if (input.date >= anchor && input.date <= today) {
         if (input.kind === "income") {
           incomeCents += input.amountCents;

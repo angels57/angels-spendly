@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import {
   a,
   base1000,
@@ -8,10 +8,69 @@ import {
   pay200,
   confirmed,
 } from "./fixtures.test-support";
+import { dashboardData } from "@/components/cash-dashboard";
+import { getSummary } from "../data";
+import { fromISODate } from "../dates";
 import { project } from "./project";
-import { makeSnapshot, reconcile } from "./snapshot";
+import { makeSnapshot, reconcile, type HomeRows } from "./snapshot";
 import { db, enqueue, pending } from "./store";
 
+vi.mock("@/components/cash-view", () => ({ CashView: vi.fn() }));
+vi.mock("@/i18n/server", () => ({ getLocale: () => "es" }));
+vi.mock("@/lib/data", () => ({
+  getCurrentUser: () => ({ id: a.userId }),
+  getSummary: vi.fn(),
+  getPayPlan: () => ({ data: null }),
+}));
+vi.mock("@/lib/personal-data", () => ({ getPersonal: () => confirmed.loans }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: () => ({
+    from: () => ({
+      data: [],
+      select() {
+        return this;
+      },
+      match() {
+        return this;
+      },
+      lte() {
+        return this;
+      },
+      gte() {
+        return this;
+      },
+      eq() {
+        return this;
+      },
+      order() {
+        return this;
+      },
+      maybeSingle() {
+        return {
+          data: {
+            confirmed_on: confirmed.asOf,
+            cash: 80000,
+            daviplata: 5000,
+            nequi: 10000,
+            baseline: 25000,
+          },
+        };
+      },
+    }),
+    rpc: (name: string) => ({
+      data:
+        name === "period_activity"
+          ? {
+              rows: [],
+              savings: 0,
+              reserve: 0,
+              foreignCount: 0,
+              earliest: null,
+            }
+          : [],
+    }),
+  }),
+}));
 beforeEach(async () => {
   await db.delete();
   await db.open();
@@ -28,8 +87,8 @@ it("Inicio coherente y conciliación", () => {
   expect(project(confirmed, [borrow500]).balanceCents).toBe(120000);
 });
 
-it("matches dashboardData with a secondary currency, an opening and separate pockets", () => {
-  const base = makeSnapshot(a, confirmed.asOf, {
+it("matches dashboardData with a secondary currency, an opening and separate pockets", async () => {
+  const rows = {
     ...confirmed,
     anchor: confirmed.asOf,
     opening: 70000,
@@ -57,8 +116,27 @@ it("matches dashboardData with a secondary currency, an opening and separate poc
         count: 1,
       },
     ],
-  });
-  expect(project(base, [])).toMatchObject({
+  } satisfies HomeRows;
+  const base = makeSnapshot(a, confirmed.asOf, rows);
+  vi.mocked(getSummary).mockResolvedValue(rows.history);
+  const online = await dashboardData(
+    { id: a.listId, currency: a.currency },
+    fromISODate(confirmed.asOf),
+  );
+  expect(online).not.toBeNull();
+  await enqueue(a, expense100);
+  await reconcile(base);
+  const queue = await pending(a);
+  expect(queue).toEqual([]);
+  const view = project(base, queue);
+  const { incomeCents, spentCents, balanceCents, others } = view;
+  expect({ incomeCents, spentCents, balanceCents, others }).toEqual(
+    online?.totals,
+  );
+  expect(view.pockets).toEqual([
+    { id: a.listId, name: "Reserva", balanceCents: 9000 },
+  ]);
+  expect(view).toMatchObject({
     balanceCents: 120000,
     incomeCents: 30000,
     spentCents: 10000,
@@ -133,4 +211,32 @@ it("requires a fresh receipt lookup after a concurrent enqueue", async () => {
   );
   expect(await pending(a)).toEqual([expense100]);
   expect(await db.snapshots.count()).toBe(0);
+});
+
+it("projects only matching categories after a refresh", () => {
+  const category = {
+    id: a.listId,
+    name: "Market",
+    kind: "expense" as const,
+    emoji: "🛒",
+    color: "#eeeeee",
+    keywords: [],
+    budgetCents: null,
+  };
+  const tx = {
+    ...expense100,
+    input: { ...expense100.input, categoryId: category.id },
+  };
+  expect(
+    project({ ...base1000, categories: [category] }, [tx]).balanceCents,
+  ).toBe(90000);
+  expect(project(base1000, [tx])).toMatchObject({
+    pendingCount: 0,
+    balanceCents: 100000,
+  });
+  expect(
+    project({ ...base1000, categories: [{ ...category, kind: "income" }] }, [
+      tx,
+    ]),
+  ).toMatchObject({ pendingCount: 0, balanceCents: 100000 });
 });
