@@ -1,3 +1,6 @@
+import { loanLabels } from "@/i18n/personal";
+import { getPersonal } from "@/lib/personal-data";
+import { commitments } from "@/lib/personal";
 import { tracking } from "@/i18n/tracking";
 import { planNav } from "@/i18n/plan-nav";
 import { guide } from "@/i18n/guide";
@@ -90,14 +93,49 @@ export async function PayPanel({
     period && (compact || screen === "budget" || screen === "hub")
       ? await getSummary(listId, { from: period.from, to: shift(today, 1) })
       : [];
+  const loans = period ? await getPersonal(listId, currency) : [];
+  const current = period ? commitments(loans ?? [], period) : null;
+  const next =
+    period && plan
+      ? commitments(loans ?? [], payPeriod(fromISODate(period.to), plan))
+      : null;
+  const upcoming = next && current ? next.due - current.due : 0;
   const result =
     period && plan ? available(plan, categories, rows, month) : null;
+  if (result && current && plan) {
+    result.remaining = Math.min(
+      result.remaining,
+      plan.wants - result.spent + result.buffer - current.total,
+    );
+    result.buffer = Math.max(0, result.buffer - current.total);
+  }
   const date = (iso: string) =>
     fromISODate(iso).toLocaleDateString(dateLocale(locale), {
       day: "numeric",
       month: "short",
     });
   const money = (n: number) => formatMoney(n, currency, locale);
+  const lt = loanLabels[locale];
+  const loanSummary = !loans ? (
+    <p role="alert">{t.loadError}</p>
+  ) : current && plan && (current.total > 0 || upcoming > 0) ? (
+    <section className="rounded-2xl border bg-card p-4 text-sm">
+      <h2 className="font-bold">{lt.personalLoans}</h2>
+      <p>
+        {lt.thisPeriod} · {money(current.paid)} {lt.paid} · {money(current.due)}{" "}
+        {lt.due}
+      </p>
+      <p>
+        {lt.bufferAfterLoans} · {money(margin(plan) - current.total)}
+      </p>
+      {upcoming > 0 && (
+        <p>
+          {lt.nextPeriod} · {money(upcoming)} {lt.dueLabel} · {lt.buffer}{" "}
+          {money(margin(plan) - upcoming)}
+        </p>
+      )}
+    </section>
+  ) : null;
   const percent =
     result && plan && plan.wants
       ? Math.round((result.spent * 100) / plan.wants)
@@ -217,6 +255,7 @@ export async function PayPanel({
     return frame(
       <>
         {heading(screen)}
+        {loanSummary}
         {result && plan && period ? (
           <PlanOverview
             {...{ plan, period, result, options, reason, today, spent, budget }}
@@ -249,7 +288,11 @@ export async function PayPanel({
     })) ?? [];
   const failed = summary.error || debtPockets.error;
   const allocation = valid
-    ? { planned: plan.savings, extra: plan.extra, buffer: margin(plan) }
+    ? {
+        planned: plan.savings,
+        extra: plan.extra,
+        buffer: result?.buffer ?? margin(plan),
+      }
     : null;
   if (screen === "savings")
     return frame(
@@ -286,6 +329,7 @@ export async function PayPanel({
           </small>
         )}
       </div>
+      {loanSummary}
       <div className="plan-choices">
         {valid ? (
           <PlanCard type="budget" href={to("/plan/budget")} title={n.budget}>

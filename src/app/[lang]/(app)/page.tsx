@@ -1,3 +1,6 @@
+import { getPersonal } from "@/lib/personal-data";
+import { getPayPlan } from "@/lib/data";
+import { payPeriod } from "@/lib/pay-plan";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { DashboardSkeleton } from "@/components/skeletons";
@@ -76,7 +79,12 @@ async function Dashboard({
     getCategoryHistory(list.id),
   ]);
 
+  const [personal, { data: plan }] = await Promise.all([
+    getPersonal(list.id, list.currency),
+    getPayPlan(list.id, list.currency),
+  ]);
   const firstUse =
+    !personal?.length &&
     isCurrent &&
     !monthTransactions.length &&
     (await getTransactions(list.id, { limit: 1 })).length === 0;
@@ -121,6 +129,8 @@ async function Dashboard({
         />
       )}
       <DashboardFeed
+        personal={personal}
+        payday={plan ? payPeriod(now, plan).to : undefined}
         recent={recent}
         firstUse={firstUse}
         selectedMonth={monthParam(month)}

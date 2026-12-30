@@ -1,4 +1,5 @@
 "use client";
+import { PersonalLoans } from "./personal-loans";
 import { OutlookDialog } from "./outlook-dialog";
 import type { Outlook } from "@/lib/outlook";
 import { assistantText, adviceText } from "@/i18n/assistant";
@@ -22,6 +23,7 @@ import { fromISODate, dateLocale } from "@/lib/dates";
 
 type Summary = { income: number; expenses: number; from: string };
 type Props = {
+  personal: import("@/lib/personal").PersonalLoan[] | null;
   firstUse: boolean;
   insights: Outlook | null;
   history: React.ReactNode;
@@ -40,6 +42,7 @@ type Props = {
 export function CashView({
   firstUse,
   insights,
+  personal,
   history,
   advice,
   end,
@@ -207,6 +210,14 @@ export function CashView({
           </DialogContent>
         </Dialog>
       </section>
+      {!hidden && (
+        <PersonalLoans
+          loans={personal}
+          currency={currency}
+          today={today}
+          balance={totals.balanceCents}
+        />
+      )}
       {!hidden && !(firstUse && !dues.length && advice.kind === "setup") && (
         <article
           className="spend-advice"

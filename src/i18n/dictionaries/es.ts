@@ -284,7 +284,7 @@ export const es: Dictionary = {
     hint: "Escribe como hablas. Revisa el monto y la categoría antes de guardar.",
     example: "Almuerzo 25 mil",
     tryExample: "Probar «Almuerzo 25 mil»",
-    placeholder: "Escribe un gasto…",
+    placeholder: "Escribe un gasto o préstamo…",
     date: "Fecha de registro",
     empty: "No hay movimientos este mes.",
   },
@@ -358,9 +358,9 @@ export const es: Dictionary = {
     smartSavings: "Metas de ahorro",
     smartSavingsHint:
       "Si falta ahorrar un día antes del cobro y al alcanzar una meta",
-    smartCredit: "Pagos de créditos",
+    smartCredit: "Pagos de créditos y préstamos",
     smartCreditHint:
-      "Hasta dos días antes del vencimiento y cuando falte confirmar capital",
+      "Hasta dos días antes de cada cuota, cuando falte confirmar capital y para préstamos personales el día anterior y el del vencimiento",
     title: "Notificaciones",
     unsupported: "Este navegador no puede recibir notificaciones.",
     installFirst: (app: string) =>

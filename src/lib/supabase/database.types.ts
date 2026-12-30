@@ -673,6 +673,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      personal_due:{Args:{p_list:string;p_currency:string;p_loan:string;p_due?:string};Returns:boolean}
+      personal_snapshot:{Args:{p_list:string;p_currency:string};Returns:Json}
+      personal_entry:{Args:{p_list:string;p_currency:string;p_id:string;p_day:string;p_person:string;p_borrowed:boolean;p_cents:number;p_due?:string;p_loan?:string};Returns:undefined}
       home_flow: {Args:{p_list:string;p_currency:string;p_today:string;p_from:string};Returns:number}
       home_dues: {Args:{p_list:string;p_currency:string;p_payday:string};Returns:{day:string;label:string;cents:number}[]}
       clamp_month_day: {

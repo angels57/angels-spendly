@@ -1,3 +1,5 @@
+import { getPersonal } from "@/lib/personal-data";
+import { cashFlow, outstanding } from "@/lib/personal";
 import { outlook } from "@/lib/outlook";
 import { recommend } from "@/lib/home-assistant";
 import { toCents } from "@/lib/money";
@@ -47,6 +49,7 @@ export async function CashDashboard({
   } = data;
   return (
     <CashView
+      personal={data.personal}
       firstUse={firstUse}
       insights={data.insights}
       advice={advice}
@@ -150,7 +153,18 @@ export async function dashboardData(
   const opening = anchor
     ? anchor.daviplata + anchor.nequi + anchor.cash - anchor.baseline
     : 0;
-  totals.balanceCents += opening;
+  const personal = await getPersonal(list.id, list.currency);
+  totals.balanceCents +=
+    opening + cashFlow(personal ?? [], today, anchor?.confirmed_on);
+  for (const loan of personal ?? []) {
+    if (loan.borrowed && loan.due && loan.due < until && outstanding(loan) > 0)
+      dues.data.push({
+        label: loan.person,
+        day: loan.due,
+        cents: outstanding(loan),
+      });
+  }
+  dues.data.sort((a, b) => a.day.localeCompare(b.day));
   const savings =
     valid && valid.savings > 0 && p
       ? Math.max(0, valid.savings - p.savings)
@@ -193,6 +207,7 @@ export async function dashboardData(
     plan: valid ?? null,
   });
   return {
+    personal,
     insights,
     advice,
     period,

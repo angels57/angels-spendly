@@ -1,3 +1,4 @@
+import { loanLabels } from "@/i18n/personal";
 import { hasLocale, localizePath, type Locale } from "@/i18n/config";
 import { DICTIONARIES } from "@/i18n/dictionaries";
 import { addMonths, monthLabel } from "@/lib/dates";
@@ -57,6 +58,28 @@ export function buildNotification(message: PushMessage): PushPayload | null {
   const to = (path: string) => localizePath(locale, path);
 
   switch (message.kind) {
+    case "personal": {
+      const d = message.data as {
+        borrowed: boolean;
+        tomorrow: boolean;
+        amountCents: number;
+        currency: string;
+      };
+      const lt = loanLabels[locale];
+      const title = lt.personalLoan;
+      const when = d.tomorrow ? lt.tomorrow : lt.today;
+      const action = d.borrowed ? lt.repaymentDue : lt.collectionDue;
+      return {
+        title,
+        body:
+          when +
+          " · " +
+          action +
+          (hide ? "" : " · " + money(d.amountCents, d.currency)),
+        url: to("/"),
+        tag: message.key,
+      };
+    }
     case "period_low":
     case "period_limit":
     case "saving_gap":

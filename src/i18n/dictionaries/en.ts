@@ -275,7 +275,7 @@ export const en = {
     hint: "Write as you speak. Check the amount and category before saving.",
     example: "Lunch 25",
     tryExample: "Try “Lunch 25”",
-    placeholder: "Enter an expense…",
+    placeholder: "Enter an expense or loan…",
     date: "Entry date",
     empty: "No transactions this month.",
   },
@@ -351,7 +351,7 @@ export const en = {
       "If savings fall short the day before payday and when you reach a goal",
     smartCredit: "Loan payments",
     smartCreditHint:
-      "Up to two days before payments are due and when principal needs confirmation",
+      "Instalments, principal confirmations and personal loans due today or tomorrow",
     title: "Notifications",
     unsupported: "This browser can't receive notifications.",
     installFirst: (app: string) =>

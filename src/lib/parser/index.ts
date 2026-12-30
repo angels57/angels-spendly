@@ -109,7 +109,7 @@ export function parseAmount(text: string): number | null {
 
 type Amount = { cents: number; span: Span; currency: CurrencyCode | null };
 
-function findAmount(text: string): Amount | null {
+export function findAmount(text: string): Amount | null {
   const candidates: (Amount & { marked: boolean })[] = [];
   for (const m of text.matchAll(AMOUNT_RE)) {
     const start = m.index!;

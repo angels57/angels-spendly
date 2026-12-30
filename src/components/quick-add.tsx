@@ -1,5 +1,6 @@
 "use client";
 
+import { loanLabels } from "@/i18n/personal";
 import {
   useId,
   useImperativeHandle,
@@ -8,6 +9,8 @@ import {
   useState,
   useTransition,
 } from "react";
+import { parsePersonal, type PersonalLoan } from "@/lib/personal";
+import { recordPersonal } from "@/app/[lang]/(app)/personal-actions";
 import { ArrowUp, CalendarDays, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -25,6 +28,9 @@ import { useT, useLocale } from "@/i18n/provider";
 const FALLBACK_CATEGORIES = ["Other", "Otros"];
 
 export function QuickAdd({
+  personal,
+  today,
+  payday,
   ref,
   pastMonth,
   categories,
@@ -34,6 +40,9 @@ export function QuickAdd({
   spentThisMonth,
   onOptimistic,
 }: {
+  personal: PersonalLoan[] | null;
+  today: string;
+  payday?: string;
   ref: React.Ref<{ fill: (value: string) => void }>;
   pastMonth: boolean;
   categories: Category[];
@@ -79,6 +88,21 @@ export function QuickAdd({
       text.trim() ? parseExpense(text, categories, new Date(), history) : null,
     [text, categories, history],
   );
+  const loan = parsePersonal(text, today, personal ?? [], payday);
+  const lt = loanLabels[locale];
+  const issue = !loan
+    ? ""
+    : !personal
+      ? t.errors.save_failed
+      : loan.currency && loan.currency !== currency
+        ? lt.useListCurrency
+        : loan.invalidDate
+          ? lt.checkDueDate
+          : loan.invalidPayment
+            ? lt.checkBalanceOrChooseALoanOnHome
+            : loan.invalidName || !loan.entry.cents
+              ? t.quickAdd.missingAmount
+              : "";
   const fallbackId =
     categories.find((c) => FALLBACK_CATEGORIES.includes(c.name))?.id ?? null;
   const categoryId = pickedCategoryId ?? parsed?.categoryId ?? fallbackId;
@@ -107,6 +131,29 @@ export function QuickAdd({
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!parsed || saving) return;
+    if (loan) {
+      if (issue) {
+        setError(issue);
+        return;
+      }
+      const payload = JSON.stringify(loan.entry);
+      if (request.current?.payload !== payload)
+        request.current = { payload, id: crypto.randomUUID() };
+      const id = request.current.id;
+      setError("");
+      startTransition(async () => {
+        if (
+          !(await recordPersonal(loan.entry, id, currency).catch(() => false))
+        ) {
+          setError(t.errors.save_failed);
+          return;
+        }
+        reset();
+        request.current = null;
+        toast.success(lt.loanActivitySaved);
+      });
+      return;
+    }
     if (parsed.amountCents === null) {
       setError(t.quickAdd.missingAmount + " " + t.quickAdd.missingAmountHint);
       input.current?.focus();
@@ -200,7 +247,34 @@ export function QuickAdd({
             {error}
           </p>
         )}
-        {parsed && (
+        {loan && (
+          <div aria-live="polite" className="px-2 pt-1 text-sm">
+            <b className="text-primary">
+              {loan.payment
+                ? loan.entry.borrowed
+                  ? lt.repayment
+                  : lt.collection
+                : loan.entry.borrowed
+                  ? lt.borrowed
+                  : lt.lent}{" "}
+              · {loan.entry.person}
+            </b>
+            <p>
+              {loan.entry.borrowed !== loan.payment ? "+" : "−"}
+              {formatMoney(loan.entry.cents, currency, locale)} ·{" "}
+              {loan.payment
+                ? lt.today
+                : loan.entry.due
+                  ? fromISODate(loan.entry.due).toLocaleDateString(
+                      dateLocale(locale),
+                      { dateStyle: "medium" },
+                    )
+                  : lt.noDate}
+            </p>
+            {issue && !error && <p>{issue}</p>}
+          </div>
+        )}
+        {parsed && !loan && (
           <div
             aria-live="polite"
             className="flex flex-wrap items-center gap-1.5 px-1 pt-1 text-sm"
