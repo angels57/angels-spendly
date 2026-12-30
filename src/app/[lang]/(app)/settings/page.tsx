@@ -2,13 +2,12 @@ import { VersionInfo } from "@/components/version-info";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, Download, LogOut, Repeat } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ChevronRight, Download, Repeat } from "lucide-react";
+import { OfflineSettings } from "@/components/offline-settings";
 import { SettingsSkeleton } from "@/components/skeletons";
 import { CurrencySettings } from "@/components/currency-settings";
 import { OnDeviceAISettings } from "@/components/on-device-ai-settings";
 import { InstallRow, LanguageSelect, ThemeSelect } from "@/components/settings";
-import { signOut } from "@/app/[lang]/login/actions";
 import { PushSettings } from "@/components/push-settings";
 import {
   getActiveList,
@@ -113,16 +112,9 @@ async function Settings() {
             </p>
           </div>
         </div>
-        <form action={signOut}>
-          <Button
-            type="submit"
-            variant="ghost"
-            className="h-11 w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
-          >
-            <LogOut />
-            {t.settings.signOut}
-          </Button>
-        </form>
+        <OfflineSettings
+          scope={{ userId: user.id, listId: list.id, currency: list.currency }}
+        />
       </Section>
     </div>
   );

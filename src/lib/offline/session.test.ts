@@ -1,0 +1,103 @@
+import "fake-indexeddb/auto";
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
+import { a, b, op, friday, base1000 } from "./fixtures.test-support";
+import { db, enqueue, pending, pendingRows } from "./store";
+import { activate, forget, lock, readSession, verifySession } from "./session";
+import { drain } from "./sync";
+
+beforeEach(async () => {
+  await db.delete();
+  await db.open();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json(base1000)),
+  );
+});
+afterEach(() => vi.unstubAllGlobals());
+
+it("Privacidad y cierre de sesión", async () => {
+  await enqueue(a, op);
+  await expect(forget(a, false)).rejects.toThrow();
+  await lock();
+  expect(await pending(a)).toHaveLength(1);
+});
+it("invalida ambas pestañas y descarta una respuesta tardía", async () => {
+  await activate(a);
+  const first = await readSession(a),
+    second = await readSession(a);
+  await enqueue(a, op);
+  vi.mocked(fetch).mockImplementationOnce(async () => {
+    await forget(a, true);
+    return Response.json({ id: op.id, status: "accepted" });
+  });
+  await drain(a, first!.hooks);
+  await verifySession(b);
+  expect(await readSession()).toBeNull();
+  expect(await db.snapshots.count()).toBe(0);
+  expect(await pending(a)).toHaveLength(0);
+  await drain(a, second!.hooks);
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+it("bloquea con 401 y recupera la cola solo para A", async () => {
+  await activate(a);
+  await enqueue(a, op);
+  const old = await readSession(a);
+  vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 401 }));
+  await drain(a, old!.hooks);
+  expect(await readSession()).toBeNull();
+  await enqueue(a, friday);
+  await db.outbox.update([a.userId, a.listId, friday.id], {
+    state: "accepted",
+    nextAt: Infinity,
+  });
+  await verifySession(b);
+  expect(await readSession()).toBeNull();
+  await drain(a, old!.hooks);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  await verifySession(a);
+  expect(await old!.hooks.guard()).toBe(false);
+  expect(await readSession(a)).toBeTruthy();
+  expect(await pendingRows(a)).toMatchObject([
+    { state: "pending" },
+    { state: "accepted", nextAt: 0 },
+  ]);
+});
+it("no restaura una activación invalidada", async () => {
+  vi.mocked(fetch).mockImplementationOnce(async () => {
+    await lock();
+    return Response.json(base1000);
+  });
+  await expect(activate(a)).rejects.toThrow();
+  expect(await readSession()).toBeNull();
+  expect(await db.snapshots.count()).toBe(0);
+});
+it("bloquea A al entrar B y rechaza un 403 tardío de A", async () => {
+  await activate(a);
+  const first = await readSession(a);
+  await enqueue(a, op);
+  await verifySession(b);
+  expect(await readSession(a)).toBeNull();
+  await drain(a, first!.hooks);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({ ...base1000, scope: b }),
+  );
+  await activate(b);
+  await first!.hooks.onAuth(403);
+  expect(await readSession(b)).toBeTruthy();
+  expect(await pending(b)).toHaveLength(0);
+  expect(await pending(a)).toHaveLength(1);
+});
+it("repite la instantánea con todos los UUID si cambia la cola", async () => {
+  await enqueue(a, op);
+  await db.outbox.update([a.userId, a.listId, op.id], { state: "review" });
+  vi.mocked(fetch).mockImplementationOnce(async () => {
+    await enqueue(a, friday);
+    return Response.json(base1000);
+  });
+  await activate(a);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(
+    JSON.parse(String(vi.mocked(fetch).mock.calls[1][1]?.body)).ids,
+  ).toEqual([op.id, friday.id]);
+});

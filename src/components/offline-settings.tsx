@@ -1,0 +1,194 @@
+"use client";
+
+import { unstable_rethrow } from "next/navigation";
+import { liveQuery, type Subscription } from "dexie";
+import { useEffect, useState } from "react";
+import { LogOut } from "lucide-react";
+import { useT } from "@/i18n/provider";
+import { signOut } from "@/app/[lang]/login/actions";
+import {
+  activate,
+  forget,
+  pendingCount,
+  readSession,
+  sessionChannel,
+  verifySession,
+} from "@/lib/offline/session";
+import { db, sameScope } from "@/lib/offline/store";
+import { drain } from "@/lib/offline/sync";
+import type { Scope } from "@/lib/offline/model";
+import { OfflineSync } from "./offline-sync";
+import { Button } from "./ui/button";
+
+type Session = Awaited<ReturnType<typeof readSession>>;
+export function useOfflineSession({ userId, listId, currency }: Scope) {
+  const [session, setSession] = useState<Session>(null);
+  useEffect(() => {
+    const expected = { userId, listId, currency };
+    let channel: BroadcastChannel | undefined;
+    let subscription: Subscription;
+    function observe() {
+      subscription?.unsubscribe();
+      subscription = liveQuery(() => readSession(expected)).subscribe({
+        next: (next) =>
+          setSession((current) =>
+            current?.generation === next?.generation ? current : next,
+          ),
+        error: () => setSession(null),
+      });
+    }
+    observe();
+    try {
+      channel = new BroadcastChannel(sessionChannel);
+      channel.onmessage = observe;
+    } catch {
+      /* IndexedDB observation still works. */
+    }
+    return () => {
+      channel?.close();
+      subscription.unsubscribe();
+    };
+  }, [userId, listId, currency]);
+  return session && sameScope(session.scope, { userId, listId, currency })
+    ? session
+    : null;
+}
+
+export function OfflineGuard({ scope }: { scope: Scope }) {
+  const session = useOfflineSession(scope);
+  const { userId, listId, currency } = scope;
+  useEffect(() => {
+    void verifySession({ userId, listId, currency }).catch(() => {
+      /* Keep the online layout usable. */
+    });
+  }, [userId, listId, currency]);
+  return session ? (
+    <OfflineSync scope={session.scope} hooks={session.hooks} />
+  ) : null;
+}
+
+export function OfflineSettings({
+  scope,
+  enabled = false,
+}: {
+  scope: Scope;
+  enabled?: boolean;
+}) {
+  const t = useT().settings;
+  const session = useOfflineSession(scope);
+  const [count, setCount] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(false);
+    try {
+      await action();
+    } catch (error) {
+      unstable_rethrow(error);
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function leave(discard = false) {
+    try {
+      await forget(scope, discard);
+    } catch (e) {
+      if (e instanceof Error && e.message === "pending") {
+        setCount(await pendingCount(scope));
+        return;
+      }
+      if (
+        db.isOpen() ||
+        !(
+          e instanceof Error &&
+          [
+            "MissingAPIError",
+            "OpenFailedError",
+            "SecurityError",
+            "InvalidStateError",
+          ].includes(e.name)
+        )
+      )
+        throw e;
+    }
+    await signOut();
+  }
+  return (
+    <>
+      {enabled && (
+        <div className="space-y-2 p-3 text-sm">
+          <p>{t.devicePrivacy}</p>
+          {session ? (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  await forget(scope, false);
+                })
+              }
+            >
+              {t.deviceDisable}
+            </Button>
+          ) : (
+            <Button disabled={busy} onClick={() => run(() => activate(scope))}>
+              {t.deviceEnable}
+            </Button>
+          )}
+        </div>
+      )}
+      <form action={() => run(() => leave())}>
+        {count > 0 ? (
+          <div className="flex flex-wrap gap-2 p-3">
+            <p role="alert" className="w-full">
+              {t.devicePending(count)}
+            </p>
+            <Button
+              type="button"
+              disabled={busy || !session}
+              onClick={() =>
+                run(async () => {
+                  if (!session) return;
+                  await drain(session.scope, session.hooks);
+                  await leave();
+                })
+              }
+            >
+              {t.deviceSync}
+            </Button>
+            <Button
+              type="button"
+              disabled={busy}
+              variant="outline"
+              onClick={() => setCount(0)}
+            >
+              {t.deviceCancel}
+            </Button>
+            <Button
+              type="button"
+              disabled={busy}
+              variant="destructive"
+              onClick={() => run(() => leave(true))}
+            >
+              {t.deviceDiscard}
+            </Button>
+          </div>
+        ) : (
+          <Button
+            disabled={busy}
+            type="submit"
+            variant="ghost"
+            className="h-11 w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+          >
+            <LogOut />
+            {t.signOut}
+          </Button>
+        )}
+        {error && <p role="alert">{t.deviceError}</p>}
+      </form>
+    </>
+  );
+}

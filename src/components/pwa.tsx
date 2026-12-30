@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { lock } from "@/lib/offline/session";
+import { usePathname, useRouter } from "next/navigation";
 import { Share, WifiOff, X } from "lucide-react";
 import { useOffline } from "next/offline";
 import { Button } from "@/components/ui/button";
@@ -9,10 +10,17 @@ import { APP_SHORT_NAME } from "@/lib/brand";
 import { useT } from "@/i18n/provider";
 import { saveTimeZone } from "@/app/time-zone";
 
+export { OfflineGuard } from "./offline-settings";
 export { OfflineSync } from "./offline-sync";
 
 /** Registra el service worker (solo en producción: en dev rompería el HMR). */
 export function ServiceWorkerRegistration() {
+  const pathname = usePathname();
+  useEffect(() => {
+    // A redirect to login can happen before the offline endpoint returns 401.
+    if (pathname?.endsWith("/login")) void lock().catch(() => {});
+  }, [pathname]);
+
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") return;
     if (!("serviceWorker" in navigator)) return;

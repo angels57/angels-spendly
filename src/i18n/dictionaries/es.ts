@@ -348,6 +348,17 @@ export const es: Dictionary = {
     export: "Exportar movimientos",
     exportHint: "Archivo CSV para Excel o Google Sheets.",
     install: (app: string) => `Instalar ${app}`,
+    devicePrivacy:
+      "Usa esta opción solo en un dispositivo personal. Los datos quedan legibles en este perfil del navegador. Si se borra el almacenamiento, perderás los movimientos sin enviar.",
+    deviceEnable: "Usar sin conexión en este dispositivo",
+    deviceDisable: "Borrar datos locales",
+    devicePending: (n: number) =>
+      `Movimientos pendientes en este dispositivo · ${n}`,
+    deviceSync: "Sincronizar y salir",
+    deviceCancel: "Cancelar",
+    deviceDiscard: "Descartar pendientes y salir",
+    deviceError:
+      "No se pudieron actualizar los datos locales. Revisa los pendientes e inténtalo de nuevo.",
     signOut: "Cerrar sesión",
     voice: "Voz",
   },

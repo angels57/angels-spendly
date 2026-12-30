@@ -5,9 +5,9 @@ import { ScreenGuide } from "@/components/screen-guide";
 import { Settings } from "lucide-react";
 import { AppNav } from "@/components/app-nav";
 import { DockProvider } from "@/components/quick-dock";
-import { InstallPrompt } from "@/components/pwa";
+import { InstallPrompt, OfflineGuard } from "@/components/pwa";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getActiveList } from "@/lib/data";
+import { getActiveList, getCurrentUser } from "@/lib/data";
 import { getDictionary, getLocalHref } from "@/i18n/server";
 
 export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
@@ -32,10 +32,11 @@ export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
 }
 
 async function AppHeader() {
-  const [to, t, list] = await Promise.all([
+  const [to, t, list, user] = await Promise.all([
     getLocalHref(),
     getDictionary(),
     getActiveList(),
+    getCurrentUser(),
   ]);
   return (
     <header className="flex items-center gap-2">
@@ -53,6 +54,9 @@ async function AppHeader() {
       <span className="text-xs font-bold tracking-wide text-muted-foreground">
         {list.currency}
       </span>
+      <OfflineGuard
+        scope={{ userId: user.id, listId: list.id, currency: list.currency }}
+      />
       <ScreenGuide />
       <Link
         href={to("/settings")}

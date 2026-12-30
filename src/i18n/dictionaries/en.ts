@@ -339,6 +339,16 @@ export const en = {
     export: "Export transactions",
     exportHint: "CSV file for Excel or Google Sheets.",
     install: (app: string) => `Install ${app}`,
+    devicePrivacy:
+      "Use only on a personal device. Data remains readable in this browser profile. Clearing storage will erase unsent entries.",
+    deviceEnable: "Use offline on this device",
+    deviceDisable: "Clear local data",
+    devicePending: (n: number) => `Pending entries on this device · ${n}`,
+    deviceSync: "Sync and sign out",
+    deviceCancel: "Cancel",
+    deviceDiscard: "Discard pending entries and sign out",
+    deviceError:
+      "Could not update local data. Check pending entries and try again.",
     signOut: "Sign out",
     voice: "Voice",
   },
