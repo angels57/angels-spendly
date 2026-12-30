@@ -9,6 +9,8 @@ import { APP_SHORT_NAME } from "@/lib/brand";
 import { useT } from "@/i18n/provider";
 import { saveTimeZone } from "@/app/time-zone";
 
+export { OfflineSync } from "./offline-sync";
+
 /** Registra el service worker (solo en producción: en dev rompería el HMR). */
 export function ServiceWorkerRegistration() {
   useEffect(() => {
