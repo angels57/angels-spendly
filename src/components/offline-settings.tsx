@@ -2,12 +2,13 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { liveQuery, type Subscription } from "dexie";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { LogOut } from "lucide-react";
 import { useT } from "@/i18n/provider";
 import { signOut } from "@/app/[lang]/login/actions";
 import {
   activate,
+  deviceEnabled,
   forget,
   pendingCount,
   prepareSignOut,
@@ -21,14 +22,29 @@ import type { Scope } from "@/lib/offline/model";
 import { OfflineSync } from "./offline-sync";
 import { Button } from "./ui/button";
 
+function subscribeDevice(listener: () => void) {
+  window.addEventListener("storage", listener);
+  window.addEventListener(sessionChannel, listener);
+  return () => {
+    window.removeEventListener("storage", listener);
+    window.removeEventListener(sessionChannel, listener);
+  };
+}
+
 type Session = Awaited<ReturnType<typeof readSession>>;
 export function useOfflineSession({ userId, listId, currency }: Scope) {
+  const enabled = useSyncExternalStore<boolean | undefined>(
+    subscribeDevice,
+    deviceEnabled,
+    () => undefined,
+  );
   // undefined mientras se resuelve el ámbito. null confirma el modo normal.
   const [resolved, setResolved] = useState<{
     scope: Scope;
     session: Session;
   }>();
   useEffect(() => {
+    if (!enabled) return;
     const expected = { userId, listId, currency };
     let channel: BroadcastChannel | undefined;
     let subscription: Subscription;
@@ -59,7 +75,9 @@ export function useOfflineSession({ userId, listId, currency }: Scope) {
       channel?.close();
       subscription.unsubscribe();
     };
-  }, [userId, listId, currency]);
+  }, [userId, listId, currency, enabled]);
+  if (enabled === undefined) return undefined;
+  if (!enabled) return null;
   return resolved && sameScope(resolved.scope, { userId, listId, currency })
     ? resolved.session
     : undefined;

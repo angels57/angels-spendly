@@ -11,6 +11,16 @@ function enabled() {
   return localStorage.getItem(marker) === "1";
 }
 
+// Usado solo para elegir la interfaz. El cierre de sesión sigue comprobando
+// el marcador sin ocultar errores para no perder pendientes.
+export function deviceEnabled() {
+  try {
+    return enabled();
+  } catch {
+    return false;
+  }
+}
+
 type Control = { generation: string; active?: Scope; identity?: Scope };
 
 async function control() {
@@ -22,6 +32,8 @@ async function write(identity?: Scope, active?: Scope) {
   return value;
 }
 function notify() {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event(sessionChannel));
   if (typeof window === "undefined" || typeof BroadcastChannel === "undefined")
     return;
   try {
@@ -47,6 +59,7 @@ export async function lock(): Promise<void> {
 }
 
 export async function readSession(expected?: Scope) {
+  if (!deviceEnabled()) return null;
   const current = await control();
   const scope = current?.active;
   if (!scope || !enabled() || (expected && !sameScope(scope, expected)))
@@ -126,6 +139,7 @@ export async function activate(scope: Scope): Promise<void> {
 
 // Called once per authenticated layout mount, never in response to a lock event.
 export async function verifySession(scope: Scope) {
+  if (!deviceEnabled()) return;
   const result = await db.transaction(
     "rw",
     db.control,

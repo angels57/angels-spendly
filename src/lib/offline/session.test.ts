@@ -138,3 +138,24 @@ it("la pestaña de A no borra pendientes ni sale cuando B entra sin activar", as
   await expect(prepareSignOut(a, true)).rejects.toThrow("session_changed");
   expect(await pending(a)).toHaveLength(1);
 });
+
+it("omite IndexedDB en equipos sin la marca de activación", async () => {
+  db.close();
+  expect(await readSession()).toBeNull();
+  expect(await readSession(a)).toBeNull();
+  await verifySession(a);
+  expect(db.isOpen()).toBe(false);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("mantiene la ruta normal cuando el navegador bloquea localStorage", async () => {
+  vi.stubGlobal("localStorage", {
+    getItem: () => {
+      throw new DOMException("blocked", "SecurityError");
+    },
+  });
+  db.close();
+  expect(await readSession(a)).toBeNull();
+  await verifySession(a);
+  expect(fetch).not.toHaveBeenCalled();
+});

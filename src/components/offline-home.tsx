@@ -1,5 +1,10 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useLocale, useT } from "@/i18n/provider";
 import { cashLabels } from "@/i18n/cash";
@@ -19,6 +24,8 @@ import { DashboardFeed } from "./dashboard-feed";
 import { DockProvider } from "./quick-dock";
 import { PersonalLoans } from "./personal-loans";
 
+const subscribeHydration = () => () => {};
+
 export function OfflineHome({
   scope,
   children,
@@ -27,7 +34,19 @@ export function OfflineHome({
   children?: ReactNode;
 }) {
   const session = useOfflineSession(scope);
-  if (session === undefined) return null;
+  const hydrating = useSyncExternalStore(
+    subscribeHydration,
+    () => false,
+    () => true,
+  );
+  // El HTML del servidor permanece visible, pero los formularios no se
+  // pueden usar hasta elegir una sola vía de envío en el dispositivo.
+  if (session === undefined)
+    return hydrating && children ? (
+      <div className="contents" inert>
+        {children}
+      </div>
+    ) : null;
   return session ? (
     <SavedHome session={session} key={session.generation}>
       {children}
