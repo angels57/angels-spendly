@@ -1,6 +1,6 @@
 import type { Scope } from "./model";
-import { getSnapshot, reconcile } from "./snapshot";
-import { db, pending, sameScope } from "./store";
+import { getSnapshot, reconcile, type Snapshot } from "./snapshot";
+import { db, pending, pendingRows, sameScope } from "./store";
 
 export const sessionChannel = "monai-offline-session";
 const key = "session";
@@ -204,4 +204,20 @@ export async function prepareSignOut(scope: Scope, discard: boolean) {
     )
       throw error;
   }
+}
+
+export function readSavedHome({
+  scope,
+  hooks,
+}: NonNullable<Awaited<ReturnType<typeof readSession>>>) {
+  return db.transaction("r", db.control, db.snapshots, db.outbox, async () => {
+    // Solicitar las tres lecturas antes de ceder el control al navegador.
+    const [active, saved, rows] = await Promise.all([
+      hooks.guard(),
+      db.snapshots.get([scope.userId, scope.listId]),
+      pendingRows(scope),
+    ]);
+    if (!active || !saved || !sameScope(saved, scope)) return null;
+    return { base: saved.value as Snapshot, rows };
+  });
 }

@@ -1,4 +1,6 @@
 import "fake-indexeddb/auto";
+import { liveQuery } from "dexie";
+import { saveDraft } from "./submit";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { a, b, op, friday, base1000 } from "./fixtures.test-support";
 import { db, enqueue, pending, pendingRows } from "./store";
@@ -8,6 +10,7 @@ import {
   prepareSignOut,
   lock,
   readSession,
+  readSavedHome,
   verifySession,
 } from "./session";
 import { drain } from "./sync";
@@ -158,4 +161,28 @@ it("mantiene la ruta normal cuando el navegador bloquea localStorage", async () 
   expect(await readSession(a)).toBeNull();
   await verifySession(a);
   expect(fetch).not.toHaveBeenCalled();
+});
+
+it("actualiza la vista local al registrar un gasto y un préstamo sin conexión", async () => {
+  await activate(a);
+  const session = (await readSession(a))!;
+  vi.mocked(fetch).mockRejectedValue(new TypeError("Offline"));
+  const updates: number[] = [];
+  const subscription = liveQuery(() => readSavedHome(session)).subscribe(
+    (value) => updates.push(value?.rows.length ?? -1),
+  );
+  try {
+    await vi.waitFor(() => expect(updates).toEqual([0]));
+    expect(await saveDraft(session, op)).toBe(true);
+    expect(await saveDraft(session, friday)).toBe(true);
+    await vi.waitFor(() => expect(updates.at(-1)).toBe(2));
+    await vi.waitFor(async () =>
+      expect((await pendingRows(a)).map((row) => row.attempts)).toEqual([1, 1]),
+    );
+    await lock();
+    await vi.waitFor(() => expect(updates.at(-1)).toBe(-1));
+    expect(updates.slice(0, -1)).not.toContain(-1);
+  } finally {
+    subscription.unsubscribe();
+  }
 });

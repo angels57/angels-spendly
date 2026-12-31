@@ -10,11 +10,10 @@ import { useLocale, useT } from "@/i18n/provider";
 import { cashLabels } from "@/i18n/cash";
 import { formatMoney } from "@/lib/money";
 import { toISODate } from "@/lib/parser";
-import { db, pendingRows, sameScope } from "@/lib/offline/store";
+import { readSavedHome } from "@/lib/offline/session";
 import { activeOperations, type Session } from "@/lib/offline/submit";
 import { drain } from "@/lib/offline/sync";
 import { project } from "@/lib/offline/project";
-import type { Snapshot } from "@/lib/offline/snapshot";
 import type { Scope } from "@/lib/offline/model";
 import { useOfflineSession } from "./offline-settings";
 import { OfflineSync } from "./offline-sync";
@@ -92,17 +91,10 @@ function SavedHome({
   }, [children, scope, hooks]);
   const data = useLiveQuery(
     () =>
-      db
-        .transaction("r", db.control, db.snapshots, db.outbox, async () => {
-          if (!(await hooks.guard())) return null;
-          const saved = await db.snapshots.get([scope.userId, scope.listId]);
-          if (!saved || !sameScope(saved, scope)) return null;
-          return {
-            base: saved.value as Snapshot,
-            rows: await pendingRows(scope),
-          };
-        })
-        .catch(() => null),
+      readSavedHome(session).catch((error) => {
+        console.warn("offline_home_read", error?.name, error?.inner?.name);
+        return null;
+      }),
     [session],
   );
   if (data === undefined) return null;

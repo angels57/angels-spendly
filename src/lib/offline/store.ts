@@ -75,11 +75,13 @@ export async function enqueue(
 
 export async function pendingRows(scope: Scope): Promise<OutboxRow[]> {
   if (!db.isOpen()) await db.open();
-  return db.outbox
+  const rows = await db.outbox
     .where("[userId+listId]")
     .equals([scope.userId, scope.listId])
+    .toArray();
+  return rows
     .filter((row) => sameScope(row.op.scope, scope))
-    .sortBy("op.createdAt");
+    .sort((a, b) => a.op.createdAt - b.op.createdAt);
 }
 
 export async function pending(scope: Scope): Promise<Operation[]> {
