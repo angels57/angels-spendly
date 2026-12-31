@@ -26,17 +26,24 @@ type Control = {
   active?: Scope;
   identity?: Scope;
   locked?: boolean;
+  verifiedAt?: number;
 };
 
 async function control() {
   return (await db.control.get(key))?.value as Control | undefined;
 }
-async function write(identity?: Scope, active?: Scope, locked = false) {
+async function write(
+  identity?: Scope,
+  active?: Scope,
+  locked = false,
+  verifiedAt?: number,
+) {
   const value: Control = {
     generation: crypto.randomUUID(),
     identity,
     active,
     locked,
+    verifiedAt,
   };
   await db.control.put({ key, value });
   return value;
@@ -59,7 +66,7 @@ async function invalidate(generation?: string) {
   const changed = await db.transaction("rw", db.control, async () => {
     const previous = await control();
     if (generation && previous?.generation !== generation) return false;
-    await write(previous?.identity, undefined, true);
+    await write(previous?.identity, undefined, true, previous?.verifiedAt);
     return true;
   });
   if (changed) notify();
@@ -114,7 +121,8 @@ async function restore(scope: Scope, generation: string | undefined) {
         db.snapshots,
         db.outbox,
         async () => {
-          if ((await control())?.generation !== generation)
+          const previous = await control();
+          if (previous?.generation !== generation)
             throw new Error("session_changed");
           const currency = await pendingCurrency(scope);
           if (currency && currency !== scope.currency)
@@ -136,7 +144,12 @@ async function restore(scope: Scope, generation: string | undefined) {
               row.nextAt = row.leaseUntil = 0;
               delete row.leaseOwner;
             });
-          await write(scope, scope);
+          await write(
+            scope,
+            scope,
+            false,
+            Math.max(previous?.verifiedAt ?? 0, base.verifiedAt ?? 0),
+          );
           localStorage.setItem(marker, "1");
         },
       );
@@ -162,7 +175,7 @@ export async function activate(scope: Scope): Promise<void> {
 }
 
 // Called once per authenticated layout mount, never in response to a lock event.
-export async function verifySession(scope: Scope) {
+export async function verifySession(scope: Scope, verifiedAt: number) {
   if (!deviceEnabled()) return;
   const result = await db.transaction(
     "rw",
@@ -171,6 +184,8 @@ export async function verifySession(scope: Scope) {
     db.outbox,
     async () => {
       const previous = await control();
+      // Ignore cached layouts rendered before the current account was verified.
+      if (previous?.verifiedAt && verifiedAt <= previous.verifiedAt) return;
       let interrupted = false;
       if (previous?.active && sameScope(previous.active, scope)) {
         interrupted = (await pendingRows(scope)).some(
@@ -178,35 +193,31 @@ export async function verifySession(scope: Scope) {
             row.state === "auth" ||
             (row.state === "accepted" && row.nextAt === Infinity),
         );
-        if (!interrupted) return;
+        if (!interrupted) {
+          await db.control.put({ key, value: { ...previous, verifiedAt } });
+          return;
+        }
       }
       const saved = await db.snapshots.get([scope.userId, scope.listId]);
 
       const changed =
         !previous?.identity || !sameScope(previous.identity, scope);
-      const next = interrupted ? await write(scope, undefined, true) : previous;
-      return {
-        changed,
-        interrupted,
-        generation: next?.generation,
-        resume: saved && enabled() && sameScope(saved, scope),
-      };
+      const resume = saved && enabled() && sameScope(saved, scope);
+      if (!changed && !interrupted && !resume) return;
+      // The authenticated layout already confirms the account. Revoke the
+      // previous scope before any network request to restore a saved home.
+      const next = await write(
+        scope,
+        undefined,
+        !!resume || interrupted,
+        verifiedAt,
+      );
+      return { generation: next.generation, resume };
     },
   );
   if (!result) return;
-  if (result.interrupted) notify();
-  if (result.resume) return restore(scope, result.generation);
-  if (!result.changed) return;
-
-  // Confirm the new account before revoking another tab's access. Without
-  // prior consent for this scope, discard the snapshot instead of saving it.
-  await getSnapshot(scope, [], AbortSignal.timeout(15000));
-  await db.transaction("rw", db.control, async () => {
-    if ((await control())?.generation !== result.generation)
-      throw new Error("session_changed");
-    await write(scope);
-  });
   notify();
+  if (result.resume) await restore(scope, result.generation);
 }
 
 export async function pendingCurrency(scope: Scope) {
@@ -232,7 +243,7 @@ export async function forget(
     if (!discard && (await pendingCount(scope))) throw new Error("pending");
     await db.outbox.where("userId").equals(scope.userId).delete();
     await db.snapshots.where("userId").equals(scope.userId).delete();
-    await write(undefined, undefined, signingOut);
+    await write(undefined, undefined, signingOut, previous?.verifiedAt);
   });
   await db.transaction("r", db.snapshots, db.outbox, async () => {
     if (!(await db.snapshots.count()) && !(await db.outbox.count())) {

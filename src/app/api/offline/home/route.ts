@@ -24,6 +24,7 @@ export async function POST(request: Request) {
     if (!parsed.success) return fail(400);
     const { scope, ids } = parsed.data;
     const db = await createClient();
+    const verifiedAt = Date.now();
     const {
       data: { user },
       error: authError,
@@ -43,9 +44,12 @@ export async function POST(request: Request) {
       p_ids: ids,
     });
     if (error || !data) return fail(error?.code === "42501" ? 403 : 503);
-    return Response.json(makeSnapshot(scope, asOf, data as HomeRows), {
-      headers,
-    });
+    return Response.json(
+      { ...makeSnapshot(scope, asOf, data as HomeRows), verifiedAt },
+      {
+        headers,
+      },
+    );
   } catch {
     return fail(503);
   }

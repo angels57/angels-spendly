@@ -89,14 +89,20 @@ export function useOfflineSession({ userId, listId, currency }: Scope) {
     : undefined;
 }
 
-export function OfflineGuard({ scope }: { scope: Scope }) {
+export function OfflineGuard({
+  scope,
+  verifiedAt,
+}: {
+  scope: Scope;
+  verifiedAt: number;
+}) {
   const session = useOfflineSession(scope);
   const { userId, listId, currency } = scope;
   useEffect(() => {
-    void verifySession({ userId, listId, currency }).catch(() => {
+    void verifySession({ userId, listId, currency }, verifiedAt).catch(() => {
       /* Keep the online layout usable. */
     });
-  }, [userId, listId, currency]);
+  }, [userId, listId, currency, verifiedAt]);
   return session && session !== "locked" ? (
     <OfflineSync scope={session.scope} hooks={session.hooks} />
   ) : null;

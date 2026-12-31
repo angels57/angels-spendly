@@ -55,6 +55,7 @@ async function AppHeader() {
         {list.currency}
       </span>
       <OfflineGuard
+        verifiedAt={user.verifiedAt}
         scope={{ userId: user.id, listId: list.id, currency: list.currency }}
       />
       <ScreenGuide />

@@ -26,6 +26,7 @@ export type Snapshot = Omit<HomeRows, "history"> &
   ReturnType<typeof homeSummary> & {
     scope: Scope;
     fetchedAt: number;
+    verifiedAt?: number;
     asOf: string;
     acknowledgedIds: string[];
     checkedIds?: string[];

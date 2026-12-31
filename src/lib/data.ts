@@ -89,11 +89,16 @@ export const getCurrentUser = cache(async () => {
   // esto, Next lo detecta como Date.now() durante el prerender.
   await connection();
   const supabase = await createClient();
+  const verifiedAt = Date.now();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) {
     redirect(localizePath(await getRequestLocale(), "/login"));
   }
-  return { id: data.claims.sub, email: data.claims.email as string };
+  return {
+    id: data.claims.sub,
+    email: data.claims.email as string,
+    verifiedAt,
+  };
 });
 
 // Por ahora cada usuario usa su primera lista ("Personal"). El selector
