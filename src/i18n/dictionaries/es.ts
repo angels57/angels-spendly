@@ -372,6 +372,8 @@ export const es: Dictionary = {
     deviceSync: "Sincronizar y salir",
     deviceCancel: "Cancelar",
     deviceDiscard: "Descartar pendientes y salir",
+    deviceLocked:
+      "Sesión bloqueada. Vuelve a iniciar sesión con internet para continuar.",
     deviceError:
       "No se pudieron actualizar los datos locales. Revisa los pendientes e inténtalo de nuevo.",
     signOut: "Cerrar sesión",

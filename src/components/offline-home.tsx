@@ -33,6 +33,7 @@ export function OfflineHome({
   children?: ReactNode;
 }) {
   const session = useOfflineSession(scope);
+  const t = useT();
   const hydrating = useSyncExternalStore(
     subscribeHydration,
     () => false,
@@ -46,6 +47,8 @@ export function OfflineHome({
         {children}
       </div>
     ) : null;
+  if (session === "locked")
+    return <p role="alert">{t.settings.deviceLocked}</p>;
   return session ? (
     <SavedHome session={session} key={session.generation}>
       {children}

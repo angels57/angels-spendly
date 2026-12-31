@@ -330,10 +330,12 @@ test("dos pestañas permiten cancelar o descartar antes de salir", async ({
   context,
 }) => {
   await inSettings(page, async (account) => {
+    await account.seed();
     await enable(page);
     const tab = await context.newPage();
     await tab.goto("/es");
     await expect(queue(tab)).toContainText("· 0");
+    await expect(tab.locator(".ledger-row").first()).toBeVisible();
     await context.setOffline(true);
     await enter(tab, "mercado 100");
     await expect(queue(tab)).toContainText("· 1");
@@ -349,6 +351,9 @@ test("dos pestañas permiten cancelar o descartar antes de salir", async ({
       .getByRole("button", { name: "Descartar pendientes y salir" })
       .click();
     await expect(page).toHaveURL(/login/);
+    await expect(tab.getByText(/Sesión bloqueada/)).toBeVisible();
+    await expect(tab.locator(".ledger-row")).toHaveCount(0);
+    await expect(input(tab)).toHaveCount(0);
     await expect(queue(tab)).toHaveCount(0);
     expect(await account.expenses()).toEqual([]);
     await context.setOffline(true);
@@ -372,6 +377,8 @@ test("la sesión caducada reserva la cola para su titular", async ({
     );
     await context.setOffline(false);
     await expired;
+    await expect(page.getByText(/Sesión bloqueada/)).toBeVisible();
+    await expect(input(page)).toHaveCount(0);
     await expect(queue(page)).toHaveCount(0);
     const other = await account.another(page);
     await expect(page.locator(".balance-trigger:visible")).toBeVisible();

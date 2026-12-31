@@ -12,7 +12,7 @@ import {
   forget,
   pendingCount,
   prepareSignOut,
-  readSession,
+  readAccess,
   sessionChannel,
   verifySession,
 } from "@/lib/offline/session";
@@ -31,7 +31,7 @@ function subscribeDevice(listener: () => void) {
   };
 }
 
-type Session = Awaited<ReturnType<typeof readSession>>;
+type Session = Awaited<ReturnType<typeof readAccess>>;
 export function useOfflineSession({ userId, listId, currency }: Scope) {
   const enabled = useSyncExternalStore<boolean | undefined>(
     subscribeDevice,
@@ -43,8 +43,9 @@ export function useOfflineSession({ userId, listId, currency }: Scope) {
     scope: Scope;
     session: Session;
   }>();
+  const observeControl = enabled || !!resolved;
   useEffect(() => {
-    if (!enabled) return;
+    if (!observeControl) return;
     const expected = { userId, listId, currency };
     let channel: BroadcastChannel | undefined;
     let subscription: Subscription;
@@ -54,14 +55,19 @@ export function useOfflineSession({ userId, listId, currency }: Scope) {
         setResolved((current) =>
           current &&
           sameScope(current.scope, expected) &&
-          current.session?.generation === session?.generation
+          (current.session === session ||
+            (current.session &&
+              session &&
+              current.session !== "locked" &&
+              session !== "locked" &&
+              current.session.generation === session.generation))
             ? current
             : { scope: expected, session },
         );
       }
-      subscription = liveQuery(() => readSession(expected)).subscribe({
+      subscription = liveQuery(() => readAccess(expected)).subscribe({
         next: resolve,
-        error: () => resolve(null),
+        error: () => resolve("locked"),
       });
     }
     observe();
@@ -75,9 +81,9 @@ export function useOfflineSession({ userId, listId, currency }: Scope) {
       channel?.close();
       subscription.unsubscribe();
     };
-  }, [userId, listId, currency, enabled]);
+  }, [userId, listId, currency, observeControl]);
   if (enabled === undefined) return undefined;
-  if (!enabled) return null;
+  if (!observeControl) return null;
   return resolved && sameScope(resolved.scope, { userId, listId, currency })
     ? resolved.session
     : undefined;
@@ -91,7 +97,7 @@ export function OfflineGuard({ scope }: { scope: Scope }) {
       /* Keep the online layout usable. */
     });
   }, [userId, listId, currency]);
-  return session ? (
+  return session && session !== "locked" ? (
     <OfflineSync scope={session.scope} hooks={session.hooks} />
   ) : null;
 }
@@ -126,7 +132,8 @@ export function OfflineSettings({
 }) {
   const locale = useLocale();
   const t = useT().settings;
-  const session = useOfflineSession(scope);
+  const access = useOfflineSession(scope);
+  const session = access === "locked" ? null : access;
   const [count, setCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);

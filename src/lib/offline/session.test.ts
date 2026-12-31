@@ -10,6 +10,7 @@ import {
   prepareSignOut,
   lock,
   readSession,
+  readAccess,
   readSavedHome,
   verifySession,
 } from "./session";
@@ -185,4 +186,31 @@ it("actualiza la vista local al registrar un gasto y un préstamo sin conexión"
   } finally {
     subscription.unsubscribe();
   }
+});
+
+it("distingue desactivar, bloquear y cerrar sesión en otra pestaña", async () => {
+  await activate(a);
+  await forget(a, false);
+  expect(await readAccess(a)).toBeNull();
+  await activate(a);
+  await lock();
+  expect(await readAccess(a)).toBe("locked");
+  await verifySession(a);
+  await prepareSignOut(a, false);
+  expect(await readAccess(a)).toBe("locked");
+});
+
+it("recupera una pausa interrumpida antes de invalidar la sesión", async () => {
+  await activate(a);
+  await enqueue(a, op);
+  const session = (await readSession(a))!;
+  await db.outbox.update([a.userId, a.listId, op.id], {
+    state: "auth",
+    leaseUntil: Infinity,
+  });
+  await verifySession(a);
+  expect(await session.hooks.guard()).toBe(false);
+  expect(await pendingRows(a)).toMatchObject([
+    { state: "pending", leaseUntil: 0 },
+  ]);
 });

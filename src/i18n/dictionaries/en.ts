@@ -361,6 +361,7 @@ export const en = {
     deviceSync: "Sync and sign out",
     deviceCancel: "Cancel",
     deviceDiscard: "Discard pending entries and sign out",
+    deviceLocked: "Session locked. Sign in again while online to continue.",
     deviceError:
       "Could not update local data. Check pending entries and try again.",
     signOut: "Sign out",

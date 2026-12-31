@@ -21,13 +21,23 @@ export function deviceEnabled() {
   }
 }
 
-type Control = { generation: string; active?: Scope; identity?: Scope };
+type Control = {
+  generation: string;
+  active?: Scope;
+  identity?: Scope;
+  locked?: boolean;
+};
 
 async function control() {
   return (await db.control.get(key))?.value as Control | undefined;
 }
-async function write(identity?: Scope, active?: Scope) {
-  const value: Control = { generation: crypto.randomUUID(), identity, active };
+async function write(identity?: Scope, active?: Scope, locked = false) {
+  const value: Control = {
+    generation: crypto.randomUUID(),
+    identity,
+    active,
+    locked,
+  };
   await db.control.put({ key, value });
   return value;
 }
@@ -49,7 +59,7 @@ async function invalidate(generation?: string) {
   const changed = await db.transaction("rw", db.control, async () => {
     const previous = await control();
     if (generation && previous?.generation !== generation) return false;
-    await write(previous?.identity);
+    await write(previous?.identity, undefined, true);
     return true;
   });
   if (changed) notify();
@@ -76,6 +86,18 @@ export async function readSession(expected?: Scope) {
       },
     },
   };
+}
+
+// Keep observing control after marker removal so an open tab can distinguish
+// explicit logout from disabling local storage while staying signed in.
+export async function readAccess(expected: Scope) {
+  const current = await control();
+  if (
+    current?.locked ||
+    (current?.identity && current.identity.userId !== expected.userId)
+  )
+    return "locked" as const;
+  return readSession(expected);
 }
 
 // Only a matching server response may unlock a previously consented scope.
@@ -144,16 +166,28 @@ export async function verifySession(scope: Scope) {
     "rw",
     db.control,
     db.snapshots,
+    db.outbox,
     async () => {
       const previous = await control();
-      if (previous?.active && sameScope(previous.active, scope)) return;
+      let interrupted = false;
+      if (previous?.active && sameScope(previous.active, scope)) {
+        interrupted = (await pendingRows(scope)).some(
+          (row) =>
+            row.state === "auth" ||
+            (row.state === "accepted" && row.nextAt === Infinity),
+        );
+        if (!interrupted) return;
+      }
       const saved = await db.snapshots.get([scope.userId, scope.listId]);
 
       const changed =
         !previous?.identity || !sameScope(previous.identity, scope);
-      const next = changed ? await write(scope) : previous;
+      const next =
+        changed || interrupted
+          ? await write(scope, undefined, interrupted)
+          : previous;
       return {
-        changed,
+        changed: changed || interrupted,
         generation: next.generation,
         resume: saved && enabled() && sameScope(saved, scope),
       };
@@ -166,7 +200,11 @@ export async function verifySession(scope: Scope) {
 export function pendingCount(scope: Scope) {
   return db.outbox.where("userId").equals(scope.userId).count();
 }
-export async function forget(scope: Scope, discard: boolean): Promise<void> {
+export async function forget(
+  scope: Scope,
+  discard: boolean,
+  signingOut = false,
+): Promise<void> {
   await db.transaction("rw", db.control, db.snapshots, db.outbox, async () => {
     const previous = await control();
     if (previous?.identity && previous.identity.userId !== scope.userId)
@@ -174,7 +212,9 @@ export async function forget(scope: Scope, discard: boolean): Promise<void> {
     if (!discard && (await pendingCount(scope))) throw new Error("pending");
     await db.outbox.where("userId").equals(scope.userId).delete();
     await db.snapshots.where("userId").equals(scope.userId).delete();
-    await write();
+    await write(undefined, undefined, signingOut);
+  });
+  await db.transaction("r", db.snapshots, db.outbox, async () => {
     if (!(await db.snapshots.count()) && !(await db.outbox.count())) {
       try {
         localStorage.removeItem(marker);
@@ -188,7 +228,7 @@ export async function forget(scope: Scope, discard: boolean): Promise<void> {
 
 export async function prepareSignOut(scope: Scope, discard: boolean) {
   try {
-    await forget(scope, discard);
+    await forget(scope, discard, true);
   } catch (error) {
     if (
       db.isOpen() ||
