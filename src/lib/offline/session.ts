@@ -203,7 +203,10 @@ export async function verifySession(scope: Scope, verifiedAt: number) {
       const changed =
         !previous?.identity || !sameScope(previous.identity, scope);
       const resume = saved && enabled() && sameScope(saved, scope);
-      if (!changed && !interrupted && !resume) return;
+      if (!changed && !interrupted && !resume) {
+        await db.control.put({ key, value: { ...previous, verifiedAt } });
+        return;
+      }
       // The authenticated layout already confirms the account. Revoke the
       // previous scope before any network request to restore a saved home.
       const next = await write(

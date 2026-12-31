@@ -283,3 +283,17 @@ it("la identidad confirmada de B bloquea A aun si falla la recuperación de B", 
   expect(await readAccess(a)).toBe("locked");
   expect(await readSession()).toBeNull();
 });
+
+it("recuerda la última verificación de B sin activar ni cambiar su generación", async () => {
+  await activate(a);
+  await verifySession(b, 10);
+  const before = await db.control.get("session");
+  await verifySession(b, 30);
+  await verifySession(a, 20);
+  expect(await readAccess(a)).toBe("locked");
+  expect(await readAccess(b)).toBeNull();
+  expect(await db.control.get("session")).toEqual({
+    ...before,
+    value: { ...(before!.value as object), verifiedAt: 30 },
+  });
+});
