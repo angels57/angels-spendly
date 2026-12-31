@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "1.1.0",
+    es: "Registra préstamos, abonos y cobros desde Inicio y consulta los vencimientos en tu plan quincenal. Activa el modo sin conexión en Ajustes para consultar tu saldo y registrar movimientos que se sincronizan al recuperar la señal.",
+    en: "Record personal loans, repayments and collections from Home and see due dates in your pay period plan. Enable offline mode in Settings to check your balance and record transactions that sync when you reconnect.",
+  },
+  {
     version: "1.0.0",
     es: "Validación de cálculos financieros, accesibilidad, rendimiento y recuperación de la conexión.",
     en: "Financial calculations, accessibility, performance and reconnection tested.",
