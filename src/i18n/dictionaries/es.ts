@@ -332,6 +332,9 @@ export const es: Dictionary = {
     subtitle: (app: string) => `La usarás para entrar en ${app}.`,
   },
   offline: {
+    syncTitle: "Sincronización",
+    opening: "Abriendo Inicio…",
+    slow: "La lectura del dispositivo está tardando más de lo normal.",
     saved: "Guardado en este dispositivo",
     updated: "Saldo estimado · Última actualización",
     staleMonth: "El resumen mensual corresponde al último mes guardado.",
@@ -657,7 +660,7 @@ export const es: Dictionary = {
   },
   recurringForm: {
     intro:
-      "Alquiler, suscripciones, sueldo… Se añaden solos a tus movimientos en su fecha.",
+      "Confirma los gastos en la agenda. Los ingresos recurrentes se registran en su fecha.",
     newButton: "Nuevo recurrente",
     active: "Activos",
     finished: "Terminados",

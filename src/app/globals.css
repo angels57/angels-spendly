@@ -2233,3 +2233,82 @@ body:has(.spendly-shell) {
     margin-block: 0;
   }
 }
+
+.payment-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  padding: 1rem;
+  background: #5540c9;
+  color: white;
+  border-radius: 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.payment-summary .v4-sum {
+  display: block;
+  font-size: clamp(1.25rem, 5vw, 2rem);
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.payment-summary > span {
+  border-left: 1px solid #ffffff60;
+  padding-left: 0.75rem;
+}
+.payment-calendar {
+  margin: 1rem 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+.payment-calendar summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+.payment-calendar summary svg:last-child {
+  margin-left: auto;
+}
+.payment-calendar[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.payment-calendar .v4-calendar {
+  padding: 0.75rem;
+}
+.payment-calendar .v4-full,
+.payment-calendar .v4-key {
+  display: grid;
+}
+.payment-calendar .v4-week {
+  display: none;
+}
+.payment-row .payment-action {
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.75rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 800;
+}
+.payment-row:hover .payment-action {
+  opacity: 0.9;
+}
+.payment-row small {
+  font-weight: 500;
+}
+@media (max-width: 440px) {
+  .v4-row.payment-row {
+    gap: 0.5rem;
+    font-size: 0.875rem;
+  }
+  .payment-row .payment-action {
+    padding: 0.5rem 0.625rem;
+  }
+}
+@media (max-width: 360px) {
+  .payment-row i {
+    display: none;
+  }
+}

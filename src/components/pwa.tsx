@@ -27,7 +27,7 @@ export function ServiceWorkerRegistration() {
     navigator.serviceWorker
       .register("/sw.js", { scope: "/", updateViaCache: "none" })
       .catch(() => {
-        // Sin service worker la app funciona igual, solo sin modo offline.
+        console.warn("offline_worker_registration_failed");
       });
   }, []);
   return null;
@@ -43,6 +43,10 @@ const TIME_ZONE_SYNCED_KEY = "spendly:time-zone-synced";
 export function TimeZoneSync() {
   const router = useRouter();
   useEffect(() => {
+    // Una acción de servidor pendiente puede bloquear la hidratación del
+    // Inicio local incluso cuando el navegador todavía indica conexión.
+    if (document.querySelector("[data-offline-shell]") || !navigator.onLine)
+      return;
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (!timeZone) return;
     try {

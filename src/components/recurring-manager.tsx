@@ -45,6 +45,7 @@ import { Agenda, type Entry } from "./agenda";
 export function RecurringManager({
   back,
   today,
+  debts,
   entries,
   rules,
   categories,
@@ -52,6 +53,7 @@ export function RecurringManager({
 }: {
   back: string;
   today: string;
+  debts: import("./agenda").Debts;
   entries: Entry[];
   rules: RecurringRow[];
   categories: Category[];
@@ -70,7 +72,7 @@ export function RecurringManager({
   return (
     <div className="rules-page flex flex-col gap-6 pb-8">
       <Agenda
-        {...{ rules, currency, today, entries, back }}
+        {...{ rules, currency, today, entries, debts, back }}
         edit={(rule) =>
           setEditing(rule ? { mode: "edit", rule } : { mode: "new" })
         }

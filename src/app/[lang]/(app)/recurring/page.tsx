@@ -1,3 +1,4 @@
+import { getPersonal } from "@/lib/personal-data";
 import { userNow } from "@/lib/today";
 import { toISODate } from "@/lib/parser";
 import { shift } from "@/lib/period-report";
@@ -33,7 +34,7 @@ async function Content({
   const today = toISODate(await userNow());
   const db = await createClient();
   const list = await getActiveList();
-  const [rules, categories, entries] = await Promise.all([
+  const [rules, categories, entries, personal, credits] = await Promise.all([
     getRecurring(list.id),
     getCategories(list.id),
     db
@@ -48,11 +49,19 @@ async function Content({
       .or("recurring_id.not.is.null,occurred_on.gte." + shift(today, -31))
       .order("occurred_on", { ascending: false })
       .throwOnError(),
+    getPersonal(list.id, list.currency),
+    db
+      .from("credit_plans")
+      .select("name,rule_id,installment,tracking_from")
+      .eq("list_id", list.id)
+      .eq("currency", list.currency)
+      .throwOnError(),
   ]);
   return (
     <RecurringManager
       back={to(settings ? "/settings" : "/transactions")}
       today={today}
+      debts={{ personal, credits: credits.data, href: to("/plan/credits") }}
       entries={entries.data}
       rules={rules}
       categories={categories}

@@ -23,6 +23,31 @@ import { DashboardFeed } from "./dashboard-feed";
 import { DockProvider } from "./quick-dock";
 import { PersonalLoans } from "./personal-loans";
 
+export function OpeningHome() {
+  const t = useT().offline;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      console.warn("offline_storage_timeout");
+      setSlow(true);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div className="mx-auto max-w-sm px-5 py-10 text-center" role="status">
+      <p>{slow ? t.slow : t.opening}</p>
+      {slow && (
+        <button
+          className="mt-3 min-h-11 underline"
+          onClick={() => location.reload()}
+        >
+          {t.retry}
+        </button>
+      )}
+    </div>
+  );
+}
+
 const subscribeHydration = () => () => {};
 
 export function OfflineHome({
@@ -46,7 +71,9 @@ export function OfflineHome({
       <div className="contents" inert>
         {children}
       </div>
-    ) : null;
+    ) : (
+      <OpeningHome />
+    );
   if (session === "locked")
     return <p role="alert">{t.settings.deviceLocked}</p>;
   return session ? (
@@ -100,7 +127,7 @@ function SavedHome({
       }),
     [session],
   );
-  if (data === undefined) return null;
+  if (data === undefined) return <OpeningHome />;
   if (!data) return <p role="alert">{t.settings.deviceError}</p>;
   const { base, rows } = data;
   const view = project(base, activeOperations(rows), today);
@@ -114,6 +141,7 @@ function SavedHome({
         view,
         rows,
         today,
+        online,
         limited: !children || !online,
       }}
     >
@@ -122,6 +150,12 @@ function SavedHome({
           <OfflineSync scope={scope} hooks={hooks} />
           <DockProvider>
             <div id="app-scroll">
+              <div className="shell-header">
+                <header className="flex items-center justify-between">
+                  <h1 className="text-lg font-extrabold">{t.nav.home}</h1>
+                  <OfflineQueue />
+                </header>
+              </div>
               <div className="app-content">
                 <div className="home-layout">
                   <div className="home-summary">
@@ -137,7 +171,6 @@ function SavedHome({
                         </p>
                       </div>
                     </section>
-                    <OfflineQueue />
                     <PersonalLoans
                       loans={view.loans}
                       currency={currency}

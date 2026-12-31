@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { SyncHeaderProvider, SyncHeaderSlot } from "@/components/offline-queue";
 import { ScreenGuide } from "@/components/screen-guide";
 import { Settings } from "lucide-react";
 import { AppNav } from "@/components/app-nav";
@@ -14,17 +15,19 @@ export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
   return (
     <main className="spendly-shell">
       <DockProvider>
-        <div id="app-scroll">
-          <div className="shell-header">
-            <Suspense fallback={<Skeleton className="h-11 w-40" />}>
-              <AppHeader />
-            </Suspense>
+        <SyncHeaderProvider>
+          <div id="app-scroll">
+            <div className="shell-header">
+              <Suspense fallback={<Skeleton className="h-11 w-40" />}>
+                <AppHeader />
+              </Suspense>
+            </div>
+            <div className="app-content">{children}</div>
+            <div className="shell-install">
+              <InstallPrompt />
+            </div>
           </div>
-          <div className="app-content">{children}</div>
-          <div className="shell-install">
-            <InstallPrompt />
-          </div>
-        </div>
+        </SyncHeaderProvider>
       </DockProvider>
       <AppNav />
     </main>
@@ -58,6 +61,7 @@ async function AppHeader() {
         verifiedAt={user.verifiedAt}
         scope={{ userId: user.id, listId: list.id, currency: list.currency }}
       />
+      <SyncHeaderSlot />
       <ScreenGuide />
       <Link
         href={to("/settings")}

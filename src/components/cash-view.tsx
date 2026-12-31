@@ -1,6 +1,6 @@
 "use client";
 import { useLocalHome } from "./offline-context";
-import { OfflineQueue } from "./offline-queue";
+import { HeaderQueue } from "./offline-queue";
 
 import { PersonalLoans } from "./personal-loans";
 import { OutlookDialog } from "./outlook-dialog";
@@ -222,7 +222,7 @@ export function CashView({
           </DialogContent>
         </Dialog>
       </section>
-      {!hidden && <OfflineQueue />}
+      {!hidden && <HeaderQueue />}
       {!hidden && (
         <PersonalLoans
           loans={personal}

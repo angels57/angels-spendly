@@ -58,6 +58,69 @@ async function lookup(path) {
   const cache = await caches.open(shellCache);
   return cache.match(path, { ignoreVary: true });
 }
+// Solo elegir la ruta de arranque. La página vuelve a validar la sesión
+// y su generación antes de mostrar datos. Nunca guardar HTML privado.
+function hasLocalHome() {
+  return new Promise((resolve) => {
+    const open = indexedDB.open("monai-offline");
+    open.onupgradeneeded = () => open.transaction.abort();
+    open.onerror = open.onblocked = () => resolve(false);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const read = db
+          .transaction("control")
+          .objectStore("control")
+          .get("session");
+        read.onsuccess = () => resolve(Boolean(read.result?.value?.active));
+        read.onerror = () => resolve(false);
+      } catch {
+        resolve(false);
+      } finally {
+        db.close();
+      }
+    };
+  });
+}
+
+async function navigate(request, locale, home) {
+  const local = () => lookup("/" + locale + "/offline").catch(() => undefined);
+  if (self.navigator.onLine === false) {
+    const cached = await local();
+    if (cached) return cached;
+  }
+  let timer;
+  try {
+    const network = fetch(request);
+    if (!home) return await network;
+    // Next puede enviar el indicador de carga antes del resto del HTML.
+    const complete = network.then(async (response) => {
+      if (response.ok && !response.redirected)
+        await response.clone().arrayBuffer();
+      return response;
+    });
+    const deadline = new Promise((resolve) => {
+      timer = setTimeout(() => resolve(null), 2000);
+    });
+    const response = await Promise.race([complete, deadline]);
+    if (response) return response;
+    const fallback = await Promise.race([
+      complete,
+      hasLocalHome()
+        .then((enabled) => enabled && local())
+        .catch(() => false),
+    ]);
+    if (!fallback) return await network;
+    if (fallback.url.endsWith("/offline"))
+      console.warn("offline_navigation_timeout");
+    return fallback;
+  } catch {
+    return (await local()) ?? Response.error();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -77,12 +140,9 @@ self.addEventListener("fetch", (event) => {
         : self.navigator.language.startsWith("es")
           ? "es"
           : "en";
-    event.respondWith(
-      fetch(request).catch(
-        async () =>
-          (await lookup("/" + locale + "/offline")) ?? Response.error(),
-      ),
-    );
+    const home =
+      ["/", "/es", "/en", "/es/", "/en/"].includes(url.pathname) && !url.search;
+    event.respondWith(navigate(request, locale, home));
   } else if (
     (!url.search ||
       (url.pathname.startsWith("/_next/static/") &&

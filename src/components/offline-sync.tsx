@@ -39,7 +39,7 @@ export function OfflineSync({
           if (await active.guard()) wake = await nextWake(scope);
         }
       } catch {
-        // IndexedDB may be temporarily unavailable. Leave durable leases intact.
+        console.warn("offline_sync_retry");
         wake = Date.now() + 30000;
       } finally {
         running = false;

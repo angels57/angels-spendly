@@ -323,6 +323,9 @@ export const en = {
     subtitle: (app: string) => `You'll use it to sign in to ${app}.`,
   },
   offline: {
+    syncTitle: "Sync status",
+    opening: "Opening Home…",
+    slow: "Reading this device is taking longer than usual.",
     saved: "Saved on this device",
     updated: "Estimated balance · Last updated",
     staleMonth: "Monthly totals are for the last saved month.",
@@ -646,7 +649,7 @@ export const en = {
   },
   recurringForm: {
     intro:
-      "Rent, subscriptions, salary… They're added to your transactions on their date.",
+      "Confirm expenses in the payment calendar. Recurring income is recorded on its scheduled date.",
     newButton: "New recurring item",
     active: "Active",
     finished: "Finished",

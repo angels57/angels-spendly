@@ -1,5 +1,15 @@
 export const releases = [
   {
+    version: "1.2.0",
+    es: "Confirma los pagos nuevos y existentes desde la agenda con Pagar o vincula un gasto. Consulta también tus créditos y abona a préstamos personales. Los ingresos recurrentes siguen registrándose automáticamente. Consulta la sincronización desde el icono de nube en la barra superior de Inicio.",
+    en: "Confirm new and existing payments in the calendar with Pay or link an expense. Review your credits and repay personal loans there too. Recurring income is still recorded automatically. Check sync status from the cloud icon at the top of Home.",
+  },
+  {
+    version: "1.1.1",
+    es: "Con el modo sin conexión activo, Inicio usa la copia del dispositivo si la red tarda en responder. Puedes reintentar la lectura si se demora y tus movimientos se sincronizan en segundo plano.",
+    en: "With offline mode enabled, Home uses your saved copy when the network is slow. You can retry if loading takes too long, and transactions sync in the background.",
+  },
+  {
     version: "1.1.0",
     es: "Registra préstamos, abonos y cobros desde Inicio y consulta los vencimientos en tu plan quincenal. Activa el modo sin conexión en Ajustes para consultar tu saldo y registrar movimientos que se sincronizan al recuperar la señal.",
     en: "Record personal loans, repayments and collections from Home and see due dates in your pay period plan. Enable offline mode in Settings to check your balance and record transactions that sync when you reconnect.",

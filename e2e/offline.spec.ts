@@ -135,9 +135,79 @@ test("arranque en frío", async ({ page, context }) => {
     await context.setOffline(true);
     const reopened = await context.newPage();
     await reopened.goto("/es");
+    await expect(reopened.getByText("Sincronizar ahora")).toHaveCount(0);
+    await queue(reopened).click();
+    await expect(
+      reopened
+        .getByRole("dialog")
+        .getByRole("button", { name: "Sincronizar ahora" }),
+    ).toBeVisible();
+    await reopened.keyboard.press("Escape");
     await expect(
       reopened.getByLabel("Nuevo gasto", { exact: true }),
     ).toBeVisible();
+  });
+});
+
+test("abre la copia local con la red bloqueada y el navegador en línea", async ({
+  page,
+  context,
+}) => {
+  await inSettings(page, async (account) => {
+    await account.seed();
+    await enable(page);
+    await page.close();
+    let release!: () => void;
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let intercepted = false;
+    await context.route(
+      (url) => url.pathname === "/",
+      async (route) => {
+        if (route.request().method() === "GET") intercepted = true;
+        await blocked;
+        await route.abort().catch(() => {});
+      },
+    );
+    try {
+      const next = await context.newPage();
+      await next.goto("/", { timeout: 6000 });
+      expect(intercepted).toBe(true);
+      await expect(next.locator(".spend-main strong")).toContainText("1.000");
+      await expect(input(next)).toBeEditable();
+    } finally {
+      release();
+    }
+  });
+});
+
+test("al demorarse el almacenamiento permite reintentar sin red", async ({
+  page,
+  context,
+}) => {
+  await inSettings(page, async () => {
+    await enable(page);
+    await page.close();
+    await context.setOffline(true);
+    const next = await context.newPage();
+    await next.addInitScript(() => {
+      if (sessionStorage.getItem("storage-delay")) return;
+      sessionStorage.setItem("storage-delay", "1");
+      const open = indexedDB.open.bind(indexedDB);
+      indexedDB.open = (...args) => {
+        const req = open(...args);
+        if (args[0] === "monai-offline")
+          req.addEventListener("success", (e) => e.stopImmediatePropagation());
+        return req;
+      };
+    });
+    await next.goto("/");
+    await expect(
+      next.getByRole("status").filter({ hasText: "La lectura" }),
+    ).toBeVisible();
+    await next.getByRole("button", { name: "Reintentar" }).click();
+    await expect(input(next)).toBeEditable();
   });
 });
 
@@ -184,7 +254,7 @@ test("la sesión sobrevive a la pérdida de caché sin indicar disponibilidad", 
 
 const input = (p: Page) => p.getByLabel("Nuevo gasto", { exact: true });
 const queue = (p: Page) =>
-  p.locator("summary").filter({ hasText: "Movimientos pendientes" });
+  p.locator("header").getByRole("button", { name: /Sincronización/ });
 async function enter(page: Page, text: string) {
   await input(page).fill(text);
   await input(page).press("Enter");
@@ -223,6 +293,7 @@ for (const browserName of ["chromium", "webkit"] as const) {
           await expect(queue(first)).toContainText("· 0");
           await enter(first, "mercado 100");
           await enter(first, "Juan me prestó 500 hasta mañana");
+          await expect(queue(first)).toContainText("· 2");
           await enter(first, "Le devolví 200 a Juan");
           await totals(first, 3);
           const second = await reopen(first);
@@ -380,7 +451,9 @@ test("la sesión caducada reserva la cola para su titular", async ({
     await enter(page, "mercado 100");
     await expect(queue(page)).toContainText("· 1");
     await context.clearCookies();
-    const expired = page.waitForResponse(
+    // La primera respuesta puede llegar a Inicio o a la pestaña de Ajustes.
+    const expired = context.waitForEvent(
+      "response",
       (r) => r.url().includes("/api/offline") && r.status() === 401,
     );
     await context.setOffline(false);

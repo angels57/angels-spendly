@@ -13,24 +13,27 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OfflinePage() {
   const [to, t] = await Promise.all([getLocalHref(), getDictionary()]);
   return (
-    <OfflineBootstrap>
-      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-4 px-4 py-10 text-center">
-        <span className="text-5xl">📡</span>
-        <h1 className="text-2xl font-extrabold tracking-tight">
-          {t.offline.title}
-        </h1>
-        <p className="text-muted-foreground">
-          {t.offline.body(APP_SHORT_NAME)}
-        </p>
-        {/* Recarga completa (no el router del cliente): el service worker sirve
+    <>
+      <span hidden data-offline-shell />
+      <OfflineBootstrap>
+        <main className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-4 px-4 py-10 text-center">
+          <span className="text-5xl">📡</span>
+          <h1 className="text-2xl font-extrabold tracking-tight">
+            {t.offline.title}
+          </h1>
+          <p className="text-muted-foreground">
+            {t.offline.body(APP_SHORT_NAME)}
+          </p>
+          {/* Recarga completa (no el router del cliente): el service worker sirve
           esta página en lugar de otra que no pudo cargarse. */}
-        <a
-          href={to("/")}
-          className={buttonVariants({ size: "lg", className: "h-11" })}
-        >
-          {t.offline.retry}
-        </a>
-      </main>
-    </OfflineBootstrap>
+          <a
+            href={to("/")}
+            className={buttonVariants({ size: "lg", className: "h-11" })}
+          >
+            {t.offline.retry}
+          </a>
+        </main>
+      </OfflineBootstrap>
+    </>
   );
 }

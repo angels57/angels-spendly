@@ -268,3 +268,34 @@ export async function linkPayment(rule: string, due: string, tx: string) {
   refresh();
   return true;
 }
+
+export async function recordPayment(
+  rule: string,
+  due: string,
+  paid: string,
+  cents: number,
+  currency: string,
+) {
+  await getCurrentUser();
+  if (
+    !z.uuid().safeParse(rule).success ||
+    !z.iso.date().safeParse(due).success ||
+    !z.iso.date().safeParse(paid).success ||
+    !z.int().positive().max(9_999_999_999).safeParse(cents).success ||
+    !currencySchema.safeParse(currency).success
+  )
+    return false;
+  const list = await getActiveList();
+  const db = await createClient();
+  const { data, error } = await db.rpc("agenda_pay", {
+    p_list: list.id,
+    p_rule: rule,
+    p_due: due,
+    p_paid: paid,
+    p_cents: cents,
+    p_currency: currency,
+  });
+  if (error || !data) return false;
+  refresh();
+  return true;
+}

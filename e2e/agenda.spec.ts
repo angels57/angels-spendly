@@ -109,7 +109,11 @@ test("agenda and early settlement", async ({ page }) => {
       .throwOnError();
     for (const route of ["plan/tasks", "recurring"]) {
       await page.goto("/es/" + route);
-      await expect(page.locator(".v4-banner:visible")).toBeVisible();
+      await expect(
+        page.locator(
+          route === "recurring" ? ".payment-summary" : ".v4-banner:visible",
+        ),
+      ).toBeVisible();
       await expect(
         page
           .locator("details summary:visible")
@@ -155,6 +159,34 @@ test("agenda and early settlement", async ({ page }) => {
     await member
       .rpc("generate_recurring", { p_list_id: list.id, p_until: due })
       .throwOnError();
+    // Reaching the due date no longer posts expenses.
+    const rule = await local
+      .from("recurring_transactions")
+      .select("id,next_run")
+      .eq("list_id", list.id)
+      .eq("note", "Casa")
+      .single()
+      .throwOnError();
+    expect(rule.data.next_run).toBe(due);
+    const args = {
+      p_list: list.id,
+      p_rule: rule.data.id,
+      p_due: due,
+      p_paid: today,
+      p_cents: 29500000,
+      p_currency: "COP",
+    };
+    const results = await Promise.all([
+      member.rpc("agenda_pay", args).throwOnError(),
+      member.rpc("agenda_pay", args).throwOnError(),
+    ]);
+    expect(results.map((r) => r.data).sort()).toEqual([false, true]);
+    const posted = await local
+      .from("transactions")
+      .select("amount,agenda_due")
+      .eq("recurring_id", rule.data.id)
+      .throwOnError();
+    expect(posted.data).toEqual([{ amount: 295000, agenda_due: due }]);
     const tx = await local
       .from("transactions")
       .select("agenda_due,occurred_on")
