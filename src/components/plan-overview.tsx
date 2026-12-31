@@ -19,7 +19,6 @@ import { dateLocale, fromISODate } from "@/lib/dates";
 import { getSummary } from "@/lib/data";
 import { available, type Plan, type payPeriod } from "@/lib/pay-plan";
 import { pace, comparisonWindow } from "@/lib/plan-pace";
-import { PurchasePreview } from "./purchase-preview";
 
 type Period = ReturnType<typeof payPeriod>;
 type Props = {
@@ -209,33 +208,26 @@ export async function PlanOverview({
                   ? workspaceText[locale].unallocated
                   : money(x.limit)}
               </small>
-              <div className="mt-2 h-1.5 rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: Math.min(100, x.ratio * 100) + "%",
-                    background:
-                      x.ratio > 1
-                        ? "var(--destructive)"
-                        : x.key === "obligations" && x.ratio === 1
-                          ? "#37bf99"
-                          : nearLimit(x.amount, x.limit)
-                            ? "#edab58"
-                            : "var(--primary)",
-                  }}
-                />
-              </div>
+              {x.limit > 0 && (
+                <div className="mt-2 h-1.5 rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: Math.min(100, x.ratio * 100) + "%",
+                      background:
+                        x.ratio > 1
+                          ? "var(--destructive)"
+                          : x.key === "obligations" && x.ratio === 1
+                            ? "#37bf99"
+                            : nearLimit(x.amount, x.limit)
+                              ? "#edab58"
+                              : "var(--primary)",
+                    }}
+                  />
+                </div>
+              )}
             </div>
           ))}
-          <div className="plan-tools">
-            {" "}
-            <PurchasePreview
-              key={period.from + plan.currency}
-              currency={plan.currency}
-              remaining={result.remaining}
-              categories={categories}
-            />
-          </div>
         </div>
         <aside className="v4-side">
           {risk && (

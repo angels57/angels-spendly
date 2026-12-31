@@ -271,7 +271,7 @@ La tarjeta violeta lleva líneas curvas finas en una esquina, como el grabado de
 
 ### Tarjeta violeta
 
-Es la firma de Spendly. Muestra el concepto y sus fechas, una cifra grande, una frase que la explica y, tras una línea fina, un dato secundario. En pantallas anchas el dato secundario pasa a la derecha. Incluye el botón para ocultar importes.
+Es la firma de Spendly. Muestra el concepto y sus fechas, una cifra grande, una frase que la explica y, tras una línea fina, un dato secundario. En pantallas anchas el dato secundario pasa a la derecha. Incluye el botón para ocultar importes. En Inicio la cifra grande es lo que queda hasta cobrar, y el único simulador se abre desde un botón translúcido de la tarjeta (blanco al 12 %).
 
 ### Registro rápido
 
@@ -283,7 +283,7 @@ Emoji sobre su pastel (40 px), nombre y categoría a la izquierda, importe con s
 
 ### Sugerencia
 
-Tinte violeta al 8 %, sin borde ni sombra. Lleva una etiqueta corta, una conclusión, una frase y una sola acción. Hay una por pantalla.
+Tinte violeta al 8 %, sin borde ni sombra. Lleva una etiqueta corta, una conclusión, una frase y una sola acción, siempre debajo del texto en el móvil. Los pagos vencidos van primero. Hay una por pantalla.
 
 ### Motion
 

@@ -4,7 +4,7 @@ import { HeaderQueue } from "./offline-queue";
 
 import { PersonalLoans } from "./personal-loans";
 import { OutlookDialog } from "./outlook-dialog";
-import type { Outlook } from "@/lib/outlook";
+import { untilPayday, type Outlook } from "@/lib/outlook";
 import { assistantText, adviceText } from "@/i18n/assistant";
 import type { Advice } from "@/lib/home-assistant";
 import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "./ui/dialog";
@@ -12,6 +12,7 @@ import { cashLabels, spendingMessage } from "@/i18n/cash";
 import Link from "next/link";
 import { useState } from "react";
 import {
+  CalendarCheck,
   ReceiptText,
   Sparkles,
   ArrowRight,
@@ -41,6 +42,7 @@ type Props = {
   payday?: string;
   dues: { day: string; label: string; cents: number }[];
   savings: number;
+  wantsLeft: number | null;
 };
 export function CashView({
   firstUse,
@@ -58,6 +60,7 @@ export function CashView({
   payday: serverPayday,
   dues: serverDues,
   savings,
+  wantsLeft,
 }: Props) {
   const local = useLocalHome();
   const totals = local?.view ?? serverTotals;
@@ -80,8 +83,15 @@ export function CashView({
       month: "short",
       ...(year ? { year: "numeric" } : {}),
     });
-  const reserved = dues.reduce((n, d) => n + d.cents, savings);
   const primary = pay ?? month;
+  // Payday bills are paid with the next income, so they stay out of this one.
+  const left =
+    pay && payday
+      ? untilPayday(totals.balanceCents, dues, savings, payday)
+      : null;
+  const bills = left && payday ? dues.filter((d) => d.day < payday) : dues;
+  const reserved = bills.reduce((n, d) => n + d.cents, savings);
+  const showAdvice = !(firstUse && !dues.length && advice.kind === "setup");
   const close = end ?? (local?.view.staleMonth ? local.view.asOf : today);
   const range =
     (primary.from.slice(0, 7) === close.slice(0, 7) && locale === "es"
@@ -122,12 +132,35 @@ export function CashView({
         <div className="spend-main">
           <header>
             <h2>
-              <ReceiptText size={18} />
-              {pay ? labels.payExpenses : labels.monthExpenses}
+              {left ? <CalendarCheck size={18} /> : <ReceiptText size={18} />}
+              {left
+                ? left.left < 0
+                  ? labels.short
+                  : labels.left
+                : pay
+                  ? labels.payExpenses
+                  : labels.monthExpenses}
             </h2>
-            <small>{range}</small>
+            <small>
+              {left && payday ? labels.payday(date(payday)) : range}
+            </small>
           </header>
-          <strong className="outflow">{amount(primary.expenses)}</strong>
+          <strong className={left && left.left < 0 ? "outflow" : ""}>
+            {amount(left ? Math.abs(left.left) : primary.expenses)}
+          </strong>
+          {left && (
+            <>
+              <p className="spend-basis">
+                {hidden
+                  ? "••••••"
+                  : labels.reserved(money(left.due), money(savings))}
+              </p>
+              <p className="spend-total">
+                <span>{labels.payExpenses}</span>{" "}
+                <b>{amount(primary.expenses)}</b>
+              </p>
+            </>
+          )}
           <p className="spend-caption">
             {hidden
               ? "••••••"
@@ -138,6 +171,17 @@ export function CashView({
                   !!pay,
                 )}
           </p>
+          {!hidden && !local?.limited && showAdvice && (
+            <OutlookDialog
+              dues={dues}
+              insights={insights}
+              currency={currency}
+              balance={totals.balanceCents}
+              savings={savings}
+              wantsLeft={wantsLeft}
+              today={today}
+            />
+          )}
         </div>
         <Dialog>
           <DialogTrigger disabled={hidden} className="balance-trigger">
@@ -204,7 +248,7 @@ export function CashView({
                   <h3>
                     {labels.total} · {money(reserved)}
                   </h3>
-                  {dues.map((d, i) => (
+                  {bills.map((d, i) => (
                     <p key={i}>
                       {date(d.day)} · {d.label} · {money(d.cents)}
                     </p>
@@ -231,36 +275,26 @@ export function CashView({
           balance={totals.balanceCents}
         />
       )}
-      {!hidden &&
-        !local?.limited &&
-        !(firstUse && !dues.length && advice.kind === "setup") && (
-          <article
-            className="spend-advice"
-            aria-label={t.name}
-            data-advice={advice.kind}
-          >
-            <div>
-              <span>
-                <Sparkles size={19} />
-                {t.name}
-              </span>
-              <h2>{tip.title}</h2>
-              <p>{tip.body}</p>
-              <OutlookDialog
-                dues={dues}
-                insights={insights}
-                currency={currency}
-                balance={totals.balanceCents}
-                savings={savings}
-                today={today}
-              />
-            </div>
-            <Link href={to(tip.path)}>
-              {tip.cta}
-              <ArrowRight size={17} />
-            </Link>
-          </article>
-        )}
+      {!hidden && !local?.limited && showAdvice && (
+        <article
+          className="spend-advice"
+          aria-label={t.name}
+          data-advice={advice.kind}
+        >
+          <div>
+            <span>
+              <Sparkles size={19} />
+              {t.name}
+            </span>
+            <h2>{tip.title}</h2>
+            <p>{tip.body}</p>
+          </div>
+          <Link href={to(tip.path)}>
+            {tip.cta}
+            <ArrowRight size={17} />
+          </Link>
+        </article>
+      )}
     </div>
   );
 }

@@ -45,7 +45,7 @@ export const guide: Record<"es" | "en", Guide> = {
       savings: "Transferir el ahorro y anotarlo en el bolsillo",
       extra: "Apartar para abonos adicionales",
       wants: "Revisar el límite de gustos",
-      buffer: "Dejar el margen sin comprometer",
+      buffer: "Dejar libre el dinero sin asignar",
       records: "Revisar categorías y eliminar duplicados",
       limits: "Comprobar los límites mensuales",
       bank: "Conciliar los registros con el banco",
@@ -59,15 +59,19 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Mes y quincena",
-            "La tarjeta compara los gastos con todos los ingresos registrados en el mismo período y moneda, incluidas las primas. Toca Saldo actual para ver el desglose y los meses anteriores.",
+            "Te queda hasta cobrar es tu saldo menos los pagos previstos antes del cobro y el ahorro pendiente. Debajo ves los gastos de la quincena frente a tus ingresos. Toca Saldo actual para ver el desglose.",
           ],
           [
             "Hasta el próximo cobro",
-            "El saldo actual parte de la base indicada y suma los ingresos menos los gastos desde esa fecha. Sin una base, incluye todo el historial. Las reservas pendientes se muestran aparte y no reducen el saldo.",
+            "El saldo actual parte de la base indicada y suma los ingresos menos los gastos desde esa fecha. Sin una base, incluye todo el historial. Los pagos y el ahorro pendientes no reducen el saldo, pero sí lo que te queda hasta cobrar.",
           ],
           [
             "Sugerencia de Spendly",
-            "Primero se revisan los pagos que no cubre el saldo y las cuotas cercanas. Luego se revisan gastos, ahorro y tareas. Las sugerencias no mueven dinero.",
+            "Primero se revisan los pagos que no cubre el saldo, los vencidos y los más cercanos. Luego se revisan gastos, ahorro y tareas. Las sugerencias no mueven dinero.",
+          ],
+          [
+            "Antes de comprar",
+            "En Proyección y simulador escribe, por ejemplo, «zapatos 300 mil». Verás si tienes el dinero y si entra en tus gustos. No se registra ningún gasto.",
           ],
           [
             "Al registrar una compra",
@@ -144,11 +148,7 @@ export const guide: Record<"es" | "en", Guide> = {
           ],
           [
             "Cierre y cobro",
-            "El último día de la quincena es el anterior al próximo cobro. El dinero sin asignar es el margen previsto para imprevistos.",
-          ],
-          [
-            "Simular una compra",
-            "Revisa el límite de gustos de la quincena y el límite mensual de la categoría. La simulación no registra gastos.",
+            "El último día de la quincena es el anterior al próximo cobro. El dinero sin asignar es tu reserva para imprevistos.",
           ],
         ],
       },
@@ -164,8 +164,8 @@ export const guide: Record<"es" | "en", Guide> = {
             "Divide los gastos mensuales entre los dos cobros y reserva con anticipación para los vencimientos. Separa el ahorro del abono extra.",
           ],
           [
-            "Gustos y margen",
-            "Selecciona solo las categorías que salen de gustos. Deja un margen para imprevistos y evita aumentar el límite para ocultar excesos.",
+            "Gustos y dinero sin asignar",
+            "Selecciona solo las categorías que salen de gustos. Deja dinero sin asignar para imprevistos y evita aumentar el límite para ocultar excesos.",
           ],
         ],
       },
@@ -178,7 +178,7 @@ export const guide: Record<"es" | "en", Guide> = {
           ],
           [
             "Ritmo de gasto",
-            "Consumir el 75 % el día 10 deja menos margen que hacerlo el día 25. Al recibir otra quincena el límite mensual sigue vigente.",
+            "Consumir el 75 % el día 10 te deja menos que hacerlo el día 25. Al recibir otra quincena el límite mensual sigue vigente.",
           ],
           [
             "Clasifica con intención",
@@ -279,7 +279,7 @@ export const guide: Record<"es" | "en", Guide> = {
       savings: "Transfer savings and record the deposit in a pocket",
       extra: "Reserve extra loan payments",
       wants: "Check your fun money limit",
-      buffer: "Keep the buffer available",
+      buffer: "Keep the unassigned money available",
       records: "Review categories and remove duplicates",
       limits: "Check monthly limits",
       bank: "Reconcile entries with your bank",
@@ -293,15 +293,19 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Month and pay period",
-            "Spending is compared with all income in the same period and currency, including bonuses. Open Current balance for a breakdown and previous months.",
+            "Left until payday is your balance minus bills due before payday and pending savings. Below it, spending is compared with your income. Open Current balance for a breakdown.",
           ],
           [
             "Until payday",
-            "Your balance includes the opening amount plus income minus expenses since that date. Without an opening amount it covers all records. Upcoming reserves are shown separately.",
+            "Your balance includes the opening amount plus income minus expenses since that date. Without an opening amount it covers all records. Bills and pending savings do not reduce it, but they do reduce what is left until payday.",
           ],
           [
             "Spendly suggests",
-            "Shortfalls and upcoming payments come first, followed by spending, savings and tasks. Suggestions never move money.",
+            "Shortfalls, overdue bills and the nearest payments come first, followed by spending, savings and tasks. Suggestions never move money.",
+          ],
+          [
+            "Before you buy",
+            "In Forecast and simulator, type for example “shoes 100”. You will see whether you have the money and whether it fits your fun money. Nothing is recorded.",
           ],
           [
             "Log purchases",
@@ -373,10 +377,6 @@ export const guide: Record<"es" | "en", Guide> = {
             "Compare expenses with planned bills, needs, wants and extra payments. Savings are tracked separately.",
           ],
           ["Closing", "The period ends the day before your next payday."],
-          [
-            "Preview purchases",
-            "Compare the spending limit and monthly category cap without recording an expense.",
-          ],
         ],
       },
       "/plan/edit": {
@@ -392,7 +392,7 @@ export const guide: Record<"es" | "en", Guide> = {
           ],
           [
             "Fun money",
-            "Select only eligible categories. Keep a buffer for surprises and avoid raising limits to hide overspending.",
+            "Select only eligible categories. Keep some money unassigned for surprises and avoid raising limits to hide overspending.",
           ],
         ],
       },
@@ -456,7 +456,7 @@ export const guide: Record<"es" | "en", Guide> = {
           ],
           [
             "Cash flow",
-            "Subtract expenses, net savings and net reserves from income. Unallocated expenses are different from your planned buffer.",
+            "Subtract expenses, net savings and net reserves from income. Unallocated expenses are different from unassigned money in your plan.",
           ],
           [
             "Previous reports",

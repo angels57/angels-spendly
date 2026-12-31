@@ -10,7 +10,7 @@ export const workspaceText = {
     history: "Historial de versiones",
     income: "¿Ya recibiste tu sueldo? Revisa los ingresos sin categoría. →",
     difference: "Diferencia",
-    unallocated: "Sin asignar",
+    unallocated: "Gastos fuera del plan",
   },
   en: {
     current: "Current version",
@@ -23,6 +23,6 @@ export const workspaceText = {
     history: "Version history",
     income: "Review uncategorized income before adding your paycheck again. →",
     difference: "Difference",
-    unallocated: "Unallocated",
+    unallocated: "Spending outside the plan",
   },
 };

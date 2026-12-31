@@ -1,4 +1,4 @@
-import { urgent } from "./agenda";
+import { dueOn, urgent } from "./agenda";
 import { shift, type Activity } from "./period-report";
 import { isSalary } from "./pay-tasks";
 type Due = { day: string; cents: number; label: string };
@@ -36,6 +36,17 @@ export function recommend({
   const due = dues.reduce((s, d) => s + d.cents, 0);
   if (balance < due)
     return { kind: "shortfall", due, gap: due - balance } as const;
+  const overdue = dues.filter((d) => d.day < today);
+  if (overdue.length) {
+    const cents = overdue.reduce((s, d) => s + d.cents, 0);
+    return {
+      kind: "overdue",
+      count: overdue.length,
+      cents,
+      first: overdue[0],
+      left: balance - cents,
+    } as const;
+  }
   const batch = urgent(dues, today);
   if (batch && dues.filter((d) => d.day === batch.day).length > 1)
     return { kind: "batch", batch } as const;
@@ -44,8 +55,15 @@ export function recommend({
       c.day <= shift(today, 7) &&
       dues.some((d) => d.day === c.day && d.cents === c.cents),
   );
-  if (credit && balance >= credit.cents)
-    return { kind: "credit", credit, left: balance - credit.cents } as const;
+  if (credit) {
+    if (dues[0].day < credit.day)
+      return { kind: "batch", batch: dueOn(dues, dues[0].day) } as const;
+    const committed = dues.reduce(
+      (s, d) => s + (d.day <= credit.day ? d.cents : 0),
+      0,
+    );
+    return { kind: "credit", credit, left: balance - committed } as const;
+  }
   const expenses = a.rows.filter((r) => r.kind === "expense");
   const spent = expenses.reduce((s, r) => s + r.cents, 0);
   const unclassified = a.rows.reduce(

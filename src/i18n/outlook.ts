@@ -1,14 +1,14 @@
 export const copy = {
   es: {
-    closing: "Margen al cierre",
+    closing: "Te quedaría al cierre",
     withPurchase: "con la compra",
-    reserved: "Después de cubrir los pagos y reservar",
+    reserved: "Estimado tras pagos, gasto variable y un ahorro de",
     newDaily: "Nuevo límite diario",
     reserve: "Ahorro pendiente",
     daily: "Límite diario orientativo",
     days: "Días hasta el cobro, incluido hoy",
     basisDaily:
-      "Se usa el menor margen entre el presupuesto y el saldo tras apartar pagos y ahorro pendiente.",
+      "Se usa el valor más bajo entre lo que resta del presupuesto y el saldo tras apartar pagos y ahorro pendiente.",
     adjust: "Ajuste sugerido",
     reduce: "Para cumplir el plan, reduce los gastos variables previstos en",
     budgetGap:
@@ -34,15 +34,21 @@ export const copy = {
     setup:
       "Sin presupuesto aún no puedo estimar el cierre. Configurar presupuesto",
     ask: "Simular una compra",
-    hint: "¿Puedo gastar $100.000?",
-    invalid: "Escribe un único monto positivo.",
+    hint: "Zapatos 300 mil",
+    invalid: "Escribe un solo monto, por ejemplo: zapatos 300 mil.",
     after: "Saldo al cierre con la compra",
     now: "Saldo inmediato",
     goal: "Después de reservar el ahorro pendiente",
     shortfall: "Se estima un faltante al cierre.",
     risk: "Con esta compra faltaría dinero al cierre.",
     ok: "La compra cabe en tu presupuesto.",
-    note: "La simulación no registra gastos.",
+    okWants: (left: string) =>
+      "Tienes el dinero y entra en tus gustos. Te quedarían " +
+      left +
+      " para gustos.",
+    overWants: (excess: string) =>
+      "Tienes el dinero, pero supera tus gustos en " + excess + ".",
+    note: "La simulación no registra gastos. Compara la compra con tu saldo y con lo disponible para gustos.",
     week: "Últimos 7 días",
     income: "Ingresos",
     expense: "Gastos",
@@ -60,9 +66,9 @@ export const copy = {
     review: "Revisar movimientos",
   },
   en: {
-    closing: "Closing margin",
+    closing: "You would have at closing",
     withPurchase: "with purchase",
-    reserved: "After paying bills and setting aside",
+    reserved: "Estimate after bills, variable spending and savings of",
     newDaily: "New daily limit",
     reserve: "Pending savings",
     daily: "Indicative daily limit",
@@ -92,15 +98,21 @@ export const copy = {
     limited: "Only scheduled payments are deducted during the first two days.",
     setup: "Set up a budget to forecast your balance.",
     ask: "Simulate a purchase",
-    hint: "Can I spend $100?",
-    invalid: "Enter one positive amount.",
+    hint: "Shoes 100",
+    invalid: "Enter a single amount, for example: shoes 100.",
     after: "Closing balance with purchase",
     now: "Immediate balance",
     goal: "After setting aside your remaining savings goal",
     shortfall: "A shortfall is projected at closing.",
     risk: "With this purchase, you’d finish the period short.",
     ok: "This purchase fits your budget.",
-    note: "Simulations do not create transactions.",
+    okWants: (left: string) =>
+      "You have the money and it fits your fun money. You would have " +
+      left +
+      " left for fun.",
+    overWants: (excess: string) =>
+      "You have the money, but it exceeds your fun money by " + excess + ".",
+    note: "Simulations do not create transactions. The purchase is compared with your balance and your available fun money.",
     week: "Last 7 days",
     income: "Income",
     expense: "Expenses",

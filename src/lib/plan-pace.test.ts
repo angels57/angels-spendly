@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { pace, comparisonWindow, purchaseCents } from "./plan-pace";
+import { pace, comparisonWindow } from "./plan-pace";
 const period = { from: "2026-12-15", end: "2026-12-30", to: "2026-12-31" };
 it("includes today and excludes payday without rounding up", () => {
   expect(
@@ -37,11 +37,4 @@ it("matches equal days across February and the new year", () => {
       schedule,
     ).previous.to,
   ).toBe("2026-12-18");
-});
-it("rejects ambiguous, negative and invalid purchases", () => {
-  expect(purchaseCents("19,75", "EUR", "es")).toBe(1975);
-  expect(purchaseCents("50.000", "COP", "es")).toBe(5000000);
-  expect(purchaseCents("1,200.55", "USD", "en")).toBe(120055);
-  for (const v of ["0", "-5", "2e3", "50.000", "12,5", ""])
-    expect(purchaseCents(v, "COP", "en")).toBeNull();
 });

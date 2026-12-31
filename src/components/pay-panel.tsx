@@ -25,7 +25,12 @@ import {
   type Category,
 } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import { available, payPeriod, planSchema } from "@/lib/pay-plan";
+import {
+  afterCommitments,
+  available,
+  payPeriod,
+  planSchema,
+} from "@/lib/pay-plan";
 import { getDictionary, getLocale, getLocalHref } from "@/i18n/server";
 import { fromISODate, dateLocale } from "@/lib/dates";
 import { CreditPanel } from "./credit-panel";
@@ -101,14 +106,13 @@ export async function PayPanel({
       : null;
   const upcoming = next && current ? next.due - current.due : 0;
   const result =
-    period && plan ? available(plan, categories, rows, month) : null;
-  if (result && current && plan) {
-    result.remaining = Math.min(
-      result.remaining,
-      plan.wants - result.spent + result.buffer - current.total,
-    );
-    result.buffer = Math.max(0, result.buffer - current.total);
-  }
+    period && plan
+      ? afterCommitments(
+          plan,
+          available(plan, categories, rows, month),
+          current?.total ?? 0,
+        )
+      : null;
   const date = (iso: string) =>
     fromISODate(iso).toLocaleDateString(dateLocale(locale), {
       day: "numeric",

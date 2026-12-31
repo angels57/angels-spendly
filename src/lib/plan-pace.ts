@@ -1,5 +1,4 @@
-import type { Locale } from "@/i18n/config";
-import { currencyDecimals, toCents } from "./money";
+import { currencyDecimals } from "./money";
 import { shift } from "./period-report";
 import { payPeriod, type Plan } from "./pay-plan";
 import { fromISODate } from "./dates";
@@ -49,20 +48,4 @@ export function comparisonWindow(
     previous: { from: previous.from, to: shift(previous.from, days) },
     current: { from: period.from, to: shift(period.from, days) },
   };
-}
-
-export function purchaseCents(value: string, currency: string, locale: Locale) {
-  const grouped =
-    locale === "es"
-      ? /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/
-      : /^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/;
-  if (grouped.test(value))
-    value = value.replaceAll(locale === "es" ? "." : ",", "");
-  const pattern =
-    currencyDecimals(currency) === 0
-      ? /^\d{1,10}$/
-      : /^\d{1,10}([.,]\d{1,2})?$/;
-  if (!pattern.test(value)) return null;
-  const amount = toCents(value.replace(",", "."));
-  return amount > 0 ? amount : null;
 }

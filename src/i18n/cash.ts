@@ -1,5 +1,10 @@
 export const cashLabels = {
   es: {
+    left: "Te queda hasta cobrar",
+    short: "Te falta hasta cobrar",
+    payday: (day: string) => "Cobras el " + day,
+    reserved: (due: string, savings: string) =>
+      "Ya aparta " + due + " de pagos y " + savings + " de ahorro.",
     payment: "Cuota",
     opening: "Base del",
     setup: "Configurar quincena",
@@ -21,6 +26,11 @@ export const cashLabels = {
     history: "Categorías y meses anteriores",
   },
   en: {
+    left: "Left until payday",
+    short: "Short until payday",
+    payday: (day: string) => "Payday " + day,
+    reserved: (due: string, savings: string) =>
+      "After setting aside " + due + " for bills and " + savings + " to save.",
     payment: "Payment",
     opening: "Opening balance on",
     setup: "Set up pay period",

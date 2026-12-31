@@ -34,6 +34,18 @@ export const planSchema = z
 export function margin(p: Pick<Plan, (typeof amounts)[number]>) {
   return p.income - p.obligations - p.needs - p.savings - p.extra - p.wants;
 }
+/** Personal loans use unassigned money first, then discretionary money. */
+export function afterCommitments(
+  p: Pick<Plan, (typeof amounts)[number]>,
+  r: ReturnType<typeof available>,
+  due: number,
+) {
+  return {
+    ...r,
+    remaining: Math.min(r.remaining, p.wants - r.spent + r.buffer - due),
+    buffer: Math.max(0, r.buffer - due),
+  };
+}
 export function payPeriod(
   now: Date,
   p: Pick<Plan, "first_day" | "second_day">,

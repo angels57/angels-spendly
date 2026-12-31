@@ -108,9 +108,13 @@ export function parseAmount(text: string): number | null {
 }
 
 type Amount = { cents: number; span: Span; currency: CurrencyCode | null };
+type Candidate = Amount & { marked: boolean; negative: boolean };
 
-export function findAmount(text: string): Amount | null {
-  const candidates: (Amount & { marked: boolean })[] = [];
+// "-500" es negativo; en "pan - 500" el guion solo separa.
+const NEGATIVE_BEFORE = /(?:^|\s)[-−]$/;
+
+export function findAmounts(text: string): Candidate[] {
+  const candidates: Candidate[] = [];
   for (const m of text.matchAll(AMOUNT_RE)) {
     const start = m.index!;
     const end = start + m[0].length;
@@ -125,9 +129,21 @@ export function findAmount(text: string): Amount | null {
     const cents = toCents(m[2]) * multiplier(m[3]);
     const currency = currencyOf(`${m[1] ?? ""} ${m[4] ?? ""}`);
     if (cents > 0) {
-      candidates.push({ cents, span: { start, end }, currency, marked });
+      const negative = NEGATIVE_BEFORE.test(text.slice(0, start));
+      candidates.push({
+        cents,
+        span: { start, end },
+        currency,
+        marked,
+        negative,
+      });
     }
   }
+  return candidates;
+}
+
+export function findAmount(text: string): Amount | null {
+  const candidates = findAmounts(text).filter((c) => !c.negative);
   if (candidates.length === 0) return null;
   // Prioridad: el que lleva símbolo de moneda; si no, el mayor
   // ("2 cafés 8" → 8).
@@ -162,6 +178,48 @@ function toCents(raw: string): number {
         raw.slice(lastSep + 1)
       : raw.replace(/[.,]/g, "");
   return Math.round(Number(normalized) * 100);
+}
+
+// Por debajo de esto, en pesos colombianos casi siempre faltó "mil".
+const LOW_COP = 100_000;
+
+/** Señales de que el importe leído puede no ser el que se quiso escribir. */
+export function reviewAmount(
+  input: string,
+  categories: ParserCategory[],
+  currency: string,
+  locale: "es" | "en",
+) {
+  const text = input.trim();
+  const rule = recipientRule(text, categories);
+  // Mismo largo que el texto, para poder insertar en la posición original.
+  const searchable = rule
+    ? text.slice(0, rule.span.start) +
+      " ".repeat(rule.span.end - rule.span.start) +
+      text.slice(rule.span.end)
+    : text;
+  const all = findAmounts(searchable);
+  const amount = findAmount(searchable);
+  const pesos = currency === "COP" && (amount?.currency ?? "COP") === "COP";
+  let thousands: string | null = null;
+  if (amount && pesos && amount.cents < LOW_COP) {
+    const { start, end } = amount.span;
+    const digits = /\d(?:[\d.,]*\d)?/.exec(text.slice(start, end))!;
+    const at = start + digits.index + digits[0].length;
+    const word = locale === "es" ? " mil" : " thousand";
+    thousands = text.slice(0, at) + word + text.slice(at);
+  }
+  return {
+    negative: !amount && all.some((c) => c.negative),
+    multiple: all.some(
+      (c) =>
+        !c.negative &&
+        amount !== null &&
+        c.span.start !== amount.span.start &&
+        (c.marked || (pesos && c.cents >= LOW_COP)),
+    ),
+    thousands,
+  };
 }
 
 // Fecha ---------------------------------------------------------------------

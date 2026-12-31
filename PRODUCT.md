@@ -45,8 +45,10 @@ Une en una sola respuesta el saldo actual, los pagos pendientes, el ahorro del p
 **Términos que no se deben mezclar**
 
 - **Saldo actual:** dinero que hay hoy según el saldo confirmado y los movimientos.
+- **Te queda hasta cobrar:** saldo menos los pagos previstos antes del cobro y el ahorro pendiente. Es la cifra principal de Inicio.
 - **Disponible para gustos:** lo que queda del límite de gustos hasta el cobro. No es el saldo de la cuenta.
-- **Margen:** diferencia frente al presupuesto o al plan.
+- **Margen del presupuesto:** diferencia frente al presupuesto de gastos. Es el único uso de «margen».
+- **Sin asignar:** ingreso del plan que no se destinó a ningún gasto ni ahorro.
 - **Proyección:** estimación hasta el cobro. No es un dato registrado.
 
 **Sin decidir**

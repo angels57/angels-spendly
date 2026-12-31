@@ -1,7 +1,6 @@
 import { shift, type Activity } from "./period-report";
-import { purchaseCents } from "./plan-pace";
+import { findAmounts } from "./parser";
 import { currencyDecimals, toCents } from "./money";
-import type { Locale } from "@/i18n/config";
 import type { Plan } from "./pay-plan";
 
 type Movement = {
@@ -127,20 +126,43 @@ export function outlook(
   };
 }
 export type Outlook = ReturnType<typeof outlook>;
-export function simulate(question: string, currency: string, locale: Locale) {
-  const raw = question
-    .trim()
-    .replace(/^(?:¿?puedo (?:gastar|comprar por)|can i spend)\s+/i, "")
-    .replace(/^\$\s*/, "")
-    .replace(/\?$/, "")
-    .trim();
-  return purchaseCents(raw, currency, locale);
+/** Reads the amount like quick entry, but only accepts one unambiguous figure. */
+export function simulate(question: string, currency: string) {
+  const all = findAmounts(question);
+  const marked = all.filter((a) => a.marked);
+  const [amount, other] = marked.length ? marked : all;
+  if (
+    !amount ||
+    other ||
+    amount.negative ||
+    (amount.currency && amount.currency !== currency) ||
+    (currencyDecimals(currency) === 0 && amount.cents % 100) ||
+    amount.cents > 999_999_999_999
+  )
+    return null;
+  return amount.cents;
 }
 
-// A cash shortfall takes precedence over exceeding a spending target.
-export function projectionStatus(cashAfterSavings: number, budgetLeft: number) {
+// A cash shortfall comes first, then discretionary money, then the budget.
+export function projectionStatus(
+  cashAfterSavings: number,
+  budgetLeft: number,
+  wantsLeft = 0,
+) {
   if (cashAfterSavings < 0) return "shortfall";
+  if (wantsLeft < 0) return "overWants";
   return budgetLeft < 0 ? "overBudget" : "withinBudget";
+}
+
+/** Recorded money left until payday. Bills due on payday use the next income. */
+export function untilPayday(
+  balance: number,
+  dues: { day: string; cents: number }[],
+  savings: number,
+  payday: string,
+) {
+  const due = dues.reduce((n, d) => n + (d.day < payday ? d.cents : 0), 0);
+  return { due, left: balance - due - savings };
 }
 
 export function closingMargin(

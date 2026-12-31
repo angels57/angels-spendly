@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "1.3.0",
+    es: "Inicio muestra cuánto te queda hasta cobrar, después de apartar pagos y ahorro. Hay un solo simulador, entiende frases como «zapatos 300 mil» y te dice si tienes el dinero y si entra en tus gustos. Las sugerencias empiezan por los pagos vencidos. Puedes deshacer un gasto o un pago recién guardado, y la app avisa si un importe parece incompleto.",
+    en: "Home shows how much is left until payday after setting aside bills and savings. There is now one simulator. It understands phrases like “shoes 300 thousand” and tells you whether you have the money and whether it fits your fun money. Suggestions start with overdue payments. You can undo an expense or payment you just saved, and the app warns you when an amount looks incomplete.",
+  },
+  {
     version: "1.2.2",
     es: "Los gastos normales ya no salen en rojo: ese color queda para excesos, errores y borrados. Las tarjetas violetas y el verde de los ingresos son iguales en toda la app, y el registro rápido se ve mejor en el tema oscuro.",
     en: "Regular expenses are no longer shown in red, which is now kept for overspending, errors and deletions. Violet cards and the green used for income match across the app, and quick entry looks cleaner in the dark theme.",

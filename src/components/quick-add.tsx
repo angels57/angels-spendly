@@ -23,7 +23,8 @@ import type { Category, TransactionRow } from "@/lib/data";
 import { dateLocale, dayLabel, fromISODate } from "@/lib/dates";
 import { NO_CATEGORY_COLOR } from "@/lib/schemas";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
-import { parseExpense, type CategoryHistory } from "@/lib/parser";
+import { parseExpense, reviewAmount, type CategoryHistory } from "@/lib/parser";
+import { savedToast } from "./undo-toast";
 import { useT, useLocale } from "@/i18n/provider";
 
 // Si el texto no indica categoría: la de "otros" (nombre por idioma).
@@ -108,6 +109,7 @@ export function QuickAdd({
         : null,
     [text, categories, history, local, today],
   );
+  const review = reviewAmount(text, categories, currency, locale);
   const loan = parsePersonal(text, today, personal ?? [], payday);
   const lt = loanLabels[locale];
   const issue = !loan
@@ -182,7 +184,13 @@ export function QuickAdd({
       return;
     }
     if (parsed.amountCents === null) {
-      setError(t.quickAdd.missingAmount + " " + t.quickAdd.missingAmountHint);
+      setError(
+        review.negative
+          ? t.quickAdd.negative
+          : t.quickAdd.missingAmount +
+              ". " +
+              t.quickAdd.missingAmountHint(currency === "COP"),
+      );
       input.current?.focus();
       return;
     }
@@ -264,11 +272,16 @@ export function QuickAdd({
       }
       reset();
       request.current = null;
-      toast.success(
+      savedToast(
         t.quickAdd.saved(
           category?.emoji ?? "💸",
           formatMoney(amountCents, entry, locale),
-        ),
+        ) +
+          (payload.date === today
+            ? ""
+            : " · " + dayLabel(payload.date, locale)),
+        requestId,
+        t,
       );
     });
   }
@@ -390,6 +403,31 @@ export function QuickAdd({
                       formatMoney(remainingAfter, currency, locale),
                     )}
               </span>
+            )}
+          </div>
+        )}
+        {parsed && !loan && parsed.amountCents !== null && (
+          <div aria-live="polite" className="px-2 text-sm">
+            {review.multiple && (
+              <p className="font-semibold">
+                {t.quickAdd.multiple(
+                  formatMoney(parsed.amountCents, entryCurrency, locale),
+                )}
+              </p>
+            )}
+            {review.thousands && (
+              <button
+                type="button"
+                className="min-h-11 cursor-pointer font-bold text-primary hover:underline"
+                onClick={() => {
+                  setText(review.thousands!);
+                  input.current?.focus();
+                }}
+              >
+                {t.quickAdd.thousands(
+                  formatMoney(parsed.amountCents * 1000, currency, locale),
+                )}
+              </button>
             )}
           </div>
         )}

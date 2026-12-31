@@ -225,6 +225,83 @@ test("agenda and early settlement", async ({ page }) => {
       .eq("recurring_id", rule.data.id)
       .throwOnError();
     expect(restored.data).toEqual(posted.data);
+    // Undo right after confirming a payment in the calendar.
+    const later = new Date(today + "T12:00:00Z");
+    later.setUTCDate(later.getUTCDate() - 2);
+    const overdue = later.toISOString().slice(0, 10);
+    const light = await local
+      .from("recurring_transactions")
+      .insert({
+        ...base,
+        note: "Energía",
+        kind: "expense",
+        amount: 90000,
+        start_date: overdue,
+        next_run: overdue,
+      })
+      .select("id")
+      .single()
+      .throwOnError();
+    const count = async () =>
+      (
+        await local
+          .from("transactions")
+          .select("id")
+          .eq("recurring_id", light.data.id)
+          .throwOnError()
+      ).data!.length;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/es");
+    const advice = page.locator(".spend-advice:visible");
+    await expect(advice).toHaveAttribute("data-advice", "overdue");
+    await expect(advice).toContainText("Energía");
+    await advice.getByRole("link", { name: "Ir a pagar" }).click();
+    await page
+      .locator(".payment-row:visible")
+      .filter({ hasText: "Energía" })
+      .first()
+      .click();
+    await page.getByRole("button", { name: "Confirmar pago" }).click();
+    await expect(page.getByText(/Energía · .*pago registrado/)).toBeVisible();
+    expect(await count()).toBe(1);
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect.poll(count).toBe(0);
+    // One simulator answers with cash and discretionary money.
+    await page.goto("/es");
+    await page.getByRole("button", { name: "Proyección y simulador" }).click();
+    const question = page.getByLabel("Simular una compra");
+    await question.fill("zapatos 300 mil");
+    await expect(page.getByRole("dialog")).toContainText(
+      /Tienes el dinero, pero supera tus gustos en .*200\.000/,
+    );
+    await question.fill("libro 50 mil");
+    await expect(page.getByRole("dialog")).toContainText(
+      /entra en tus gustos.*50\.000/,
+    );
+    await page.keyboard.press("Escape");
+    // Doubtful amounts warn before saving, and a saved expense can be undone.
+    const entry = page.getByLabel("Nuevo gasto", { exact: true });
+    await entry.fill("almuerzo -500");
+    await entry.press("Enter");
+    await expect(page.getByText(/sin el signo menos/)).toBeVisible();
+    await entry.fill("café 5 mil y taxi 12 mil");
+    await expect(page.getByText(/Solo se guardará/)).toBeVisible();
+    await entry.fill("almuerzo 25");
+    await page.getByRole("button", { name: /Quisiste decir/ }).click();
+    await expect(entry).toHaveValue("almuerzo 25 mil");
+    await entry.press("Enter");
+    const saved = async () =>
+      (
+        await local
+          .from("transactions")
+          .select("amount")
+          .eq("list_id", list.id)
+          .eq("note", "Almuerzo")
+          .throwOnError()
+      ).data;
+    await expect.poll(saved).toEqual([{ amount: 25000 }]);
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect.poll(saved).toEqual([]);
     const tx = await local
       .from("transactions")
       .select("agenda_due,occurred_on")

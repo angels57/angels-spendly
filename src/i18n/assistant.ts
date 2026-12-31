@@ -80,6 +80,34 @@ export function adviceText(
             : "View transactions",
         a.due ? "/recurring" : "/transactions",
       );
+    case "overdue": {
+      const many = a.count > 1;
+      return card(
+        es
+          ? many
+            ? "Tienes " + a.count + " pagos vencidos"
+            : "Tienes un pago vencido"
+          : many
+            ? "You have " + a.count + " overdue payments"
+            : "You have an overdue payment",
+        (es
+          ? a.first.label + " venció el " + date(a.first.day) + ". "
+          : a.first.label + " was due " + date(a.first.day) + ". ") +
+          (es
+            ? (many ? "Suman " : "Son ") +
+              money(a.cents) +
+              " y después te quedarían " +
+              money(a.left) +
+              "."
+            : (many ? "They total " : "It is ") +
+              money(a.cents) +
+              ", leaving " +
+              money(a.left) +
+              "."),
+        es ? "Ir a pagar" : "Go to payments",
+        "/recurring",
+      );
+    }
     case "batch":
       return card(
         (es ? "Reserva " : "Set aside ") + money(a.batch.cents),
@@ -112,17 +140,17 @@ export function adviceText(
                   ? " vence el "
                   : " vence ") +
               when +
-              ". Si separas la cuota, el saldo sería de " +
+              ". Con todo lo pendiente hasta ese día, te quedarían " +
               money(a.left) +
               "."
           : c.label +
               " · " +
               when +
-              ". After this payment, your balance would be " +
+              ". After everything due by then, you would have " +
               money(a.left) +
               ".",
         es ? "Revisar cuota" : "Review payment",
-        c.linked ? "/plan/credits" : "/recurring",
+        "/recurring",
       );
     }
     case "over":

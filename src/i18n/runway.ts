@@ -2,7 +2,6 @@ export const runwayCopy = {
   es: {
     summary: "Resumen",
     timeline: "Hasta el cobro",
-    end: "Margen al cierre",
     reserve: "Tras apartar el ahorro pendiente",
     risk: "Primer faltante estimado",
     covered: "Pagos y ahorro cubiertos hasta el cierre",
@@ -11,7 +10,7 @@ export const runwayCopy = {
     bills: "Próximos pagos",
     empty: "Sin pagos registrados antes del cobro.",
     calendar: "Ver agenda",
-    daily: "Margen por día",
+    daily: "Lo que quedaría cada día",
     defer: "Si esperas al próximo sueldo",
     now: "Si compras hoy",
     note: "Simulación sin registrar gastos. Al aplazar, el costo pasa a la siguiente quincena.",
@@ -21,16 +20,12 @@ export const runwayCopy = {
     limited:
       "Aún no hay tres días de historial en la quincena. El cálculo no incluye gastos variables.",
     compare: "Efecto de aplazar",
-    after: "Margen tras el ahorro",
     amount: "Compra opcional",
     reset: "Quitar compra",
-    short: "Faltante al cierre",
-    budget: "La compra supera el presupuesto proyectado.",
   },
   en: {
     summary: "Overview",
     timeline: "Until payday",
-    end: "Closing margin",
     reserve: "After setting aside pending savings",
     risk: "First estimated shortfall",
     covered: "Payments and savings covered through closing",
@@ -39,7 +34,7 @@ export const runwayCopy = {
     bills: "Upcoming bills",
     empty: "No bills scheduled before payday.",
     calendar: "View calendar",
-    daily: "Daily margin",
+    daily: "What would be left each day",
     defer: "If you wait until payday",
     now: "If you buy today",
     note: "No expenses are recorded. Deferring moves the cost to the next pay period.",
@@ -49,10 +44,7 @@ export const runwayCopy = {
     limited:
       "Less than three days of history this period. Variable spending is excluded.",
     compare: "Effect of waiting",
-    after: "After savings",
     amount: "Optional purchase",
     reset: "Clear purchase",
-    short: "Closing shortfall",
-    budget: "This purchase exceeds the projected budget.",
   },
 };

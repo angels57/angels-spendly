@@ -26,6 +26,7 @@ export function OutlookDialog({
   currency,
   balance,
   savings,
+  wantsLeft,
   today,
 }: {
   dues: Upcoming[];
@@ -33,6 +34,7 @@ export function OutlookDialog({
   currency: string;
   balance: number;
   savings: number;
+  wantsLeft: number | null;
   today: string;
 }) {
   const locale = useLocale(),
@@ -40,7 +42,7 @@ export function OutlookDialog({
     to = useLocalHref();
   const [timeline, setTimeline] = useState(false);
   const [question, setQuestion] = useState("");
-  const amount = simulate(question, currency, locale);
+  const amount = simulate(question, currency);
   const money = (n: number) => formatMoney(n, currency, locale);
   const date = (s: string) =>
     fromISODate(s).toLocaleDateString(dateLocale(locale), {
@@ -60,17 +62,28 @@ export function OutlookDialog({
   const base = p && dailyPlan(p, savings, 0, currency);
   const scenario = p && dailyPlan(p, savings, amount ?? 0, currency);
   const margin = p ? closingMargin(p.close, savings, amount ?? 0) : 0;
-  const status = projectionStatus(margin, (p?.margin ?? 0) - (amount ?? 0));
+  // Discretionary money only matters once there is a purchase to judge.
+  const wantsAfter =
+    amount && wantsLeft !== null ? wantsLeft - amount : undefined;
+  const status = projectionStatus(
+    margin,
+    (p?.margin ?? 0) - (amount ?? 0),
+    wantsAfter,
+  );
   const verdict =
     status === "shortfall"
       ? amount
         ? t.risk
         : t.shortfall
-      : status === "overBudget"
-        ? t.alert
-        : amount
-          ? t.ok
-          : null;
+      : status === "overWants"
+        ? t.overWants(money(-(wantsAfter ?? 0)))
+        : status === "overBudget"
+          ? t.alert
+          : amount
+            ? wantsAfter === undefined
+              ? t.ok
+              : t.okWants(money(wantsAfter))
+            : null;
   const delta = week && previous ? week.expense - previous.expense : 0;
   return (
     <Dialog
@@ -81,7 +94,7 @@ export function OutlookDialog({
         }
       }}
     >
-      <DialogTrigger className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-primary">
+      <DialogTrigger className="spend-simulate">
         <ChartNoAxesCombined size={17} />
         {t.open}
         <ChevronRight size={15} />
@@ -116,6 +129,7 @@ export function OutlookDialog({
               currency,
               today,
               savings,
+              wantsLeft,
             }}
           />
         ) : !insights ? (

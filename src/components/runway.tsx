@@ -17,6 +17,7 @@ export function Runway({
   today,
   balance,
   savings,
+  wantsLeft,
   dues,
   p,
   currency,
@@ -26,6 +27,7 @@ export function Runway({
   today: string;
   balance: number;
   savings: number;
+  wantsLeft: number | null;
   dues: Upcoming[];
   p: NonNullable<Outlook["projection"]>;
   currency: string;
@@ -41,7 +43,7 @@ export function Runway({
       day: "numeric",
       month: "short",
     });
-  const amount = simulate(question, currency, locale);
+  const amount = simulate(question, currency);
   const { days, last, first, payday } = runway(
     today,
     balance,
@@ -51,6 +53,8 @@ export function Runway({
     amount ?? 0,
   );
   const overBudget = p.margin < (amount ?? 0);
+  const wantsShort =
+    amount && wantsLeft !== null ? Math.max(0, amount - wantsLeft) : 0;
   const bills = days.flatMap((d) => d.bills);
   const line = (label: string, value: number) => (
     <div className="flex flex-wrap justify-between gap-x-2 py-1">
@@ -82,12 +86,16 @@ export function Runway({
             </>
           ) : (
             <>
-              {overBudget ? (
-                <TriangleAlert size={18} />
+              {wantsShort || overBudget ? (
+                <TriangleAlert className="shrink-0" size={18} />
               ) : (
-                <CircleCheck size={18} />
+                <CircleCheck className="shrink-0" size={18} />
               )}
-              {overBudget ? copy[locale].alert : t.covered}
+              {wantsShort
+                ? copy[locale].overWants(money(wantsShort))
+                : overBudget
+                  ? copy[locale].alert
+                  : t.covered}
             </>
           )}
         </div>

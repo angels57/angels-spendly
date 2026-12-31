@@ -4,6 +4,7 @@ import {
   available,
   planSchema,
   margin,
+  afterCommitments,
   type Plan,
 } from "./pay-plan";
 import type { SummaryRow } from "./data";
@@ -94,5 +95,18 @@ describe("pay period", () => {
     expect(available(p, categories, [], [row, row, row]).remaining).toBe(
       2000000,
     );
+  });
+});
+
+it("reduces discretionary money when personal loans exceed the unassigned amount", () => {
+  const result = available(p, categories, [row], []);
+  expect(result.remaining).toBe(6500000);
+  expect(afterCommitments(p, result, 0)).toMatchObject({
+    remaining: 6500000,
+    buffer: 12350000,
+  });
+  expect(afterCommitments(p, result, 14350000)).toMatchObject({
+    remaining: 4500000,
+    buffer: 0,
   });
 });

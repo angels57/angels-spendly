@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   learnCategories,
+  parseAmount,
   parseExpense,
+  reviewAmount,
   type HistoryEntry,
   type ParserCategory,
 } from "./index";
@@ -311,5 +313,47 @@ describe("reglas de destinatario de la lista", () => {
     ])
       expect(parseExpense(text, rules, NOW, history).categoryId).toBeNull();
     expect(parseExpense("Nequi 4321 5000", [], NOW).ruleLabel).toBeUndefined();
+  });
+});
+
+describe("reviewAmount: importes dudosos", () => {
+  const review = (text: string, currency = "COP") =>
+    reviewAmount(text, categories, currency, "es");
+  it("no lee un negativo como gasto", () => {
+    for (const text of ["-500", "almuerzo -25000", "-$500"]) {
+      expect(parse(text).amountCents).toBeNull();
+      expect(review(text).negative).toBe(true);
+    }
+    expect(parseAmount("-25")).toBeNull();
+    expect(parse("almuerzo - 25000").amountCents).toBe(2500000);
+    expect(review("almuerzo - 25000").negative).toBe(false);
+  });
+  it("propone miles en pesos colombianos si el importe es muy bajo", () => {
+    expect(review("almuerzo 25").thousands).toBe("almuerzo 25 mil");
+    expect(review("25 pesos de pan ayer").thousands).toBe(
+      "25 mil pesos de pan ayer",
+    );
+    expect(parse("25 mil pesos de pan ayer").amountCents).toBe(2500000);
+    for (const text of ["almuerzo 25 mil", "bus 3200", "pan 1000", "almuerzo"])
+      expect(review(text).thousands).toBeNull();
+    expect(review("lunch 25", "USD").thousands).toBeNull();
+    expect(review("almuerzo 25 usd").thousands).toBeNull();
+    expect(reviewAmount("lunch 25", [], "COP", "en").thousands).toBe(
+      "lunch 25 thousand",
+    );
+  });
+  it("conserva el destinatario al proponer miles", () => {
+    const rules = [
+      { id: "food", name: "Comida", keywords: ["Desayuno → Nequi 4321"] },
+    ];
+    expect(reviewAmount("Nequi 4321 pan 6", rules, "COP", "es").thousands).toBe(
+      "Nequi 4321 pan 6 mil",
+    );
+  });
+  it("avisa de un segundo importe, no de una cantidad", () => {
+    expect(review("café 5 mil y taxi 12 mil").multiple).toBe(true);
+    expect(review("café 5000 y taxi 12000").multiple).toBe(true);
+    expect(review("2 cafés 8 mil").multiple).toBe(false);
+    expect(review("almuerzo 25 mil ayer").multiple).toBe(false);
   });
 });

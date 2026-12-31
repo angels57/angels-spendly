@@ -97,3 +97,37 @@ it("distinguishes a withdrawal against a goal from having no goal", () => {
   expect(savingsGap(0, -500)).toBe(0);
   expect(savingsGap(10000, 12000)).toBe(0);
 });
+it("puts overdue bills before a credit and subtracts all of them", () => {
+  const s = state();
+  s.dues = [
+    { label: "Internet", day: "2026-01-10", cents: 100000 },
+    { label: "Luz", day: "2026-01-12", cents: 200000 },
+    credit,
+  ];
+  expect(recommend(s)).toEqual({
+    kind: "overdue",
+    count: 2,
+    cents: 300000,
+    first: s.dues[0],
+    left: s.balance - 300000,
+  });
+});
+it("suggests the nearest bill, not a later credit", () => {
+  const s = state();
+  s.today = "2026-01-08";
+  const bill = { label: "Banco", day: "2026-01-11", cents: 100000 };
+  s.dues = [bill, credit];
+  expect(recommend(s)).toMatchObject({
+    kind: "batch",
+    batch: { day: bill.day, cents: 100000 },
+  });
+});
+it("subtracts every bill due by the credit date", () => {
+  const s = state();
+  s.dues = [credit, { ...credit, label: "Luz", cents: 100000 }];
+  s.today = "2026-01-08";
+  expect(recommend(s)).toMatchObject({
+    kind: "credit",
+    left: s.balance - credit.cents - 100000,
+  });
+});

@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { agenda } from "@/i18n/agenda";
-import { useLocale } from "@/i18n/provider";
+import { useLocale, useLocalHref, useT } from "@/i18n/provider";
 import {
   formatAmountInput,
   formatMoney,
@@ -35,6 +35,7 @@ import {
   linkPayment,
 } from "@/app/[lang]/(app)/recurring/actions";
 import { Dialog, DialogTitle, DialogContent } from "./ui/dialog";
+import { savedToast } from "./undo-toast";
 export type Entry = {
   id: string;
   amount: number;
@@ -89,6 +90,8 @@ export function Agenda({
   back: string;
   edit: (r?: RecurringRow) => void;
 }) {
+  const dict = useT(),
+    to = useLocalHref();
   const l = useLocale(),
     t = agenda[l],
     fmt = (n: number, c: string = currency) => formatMoney(n, c, l),
@@ -216,6 +219,10 @@ export function Agenda({
           set(null);
           choose("");
           setOffset(0);
+          const message =
+            label(r) + " · " + fmt(cents, r.currency) + " · " + t.saved;
+          if (typeof ok === "object" && ok.id) savedToast(message, ok.id, dict);
+          else toast.success(message);
           return;
         }
       } catch {}
@@ -452,22 +459,43 @@ export function Agenda({
           {!paid.length && (
             <p className="py-4 text-muted-foreground">{t.empty}</p>
           )}
-          {paid.map((x) => (
-            <div key={x.id} className="v4-row">
-              <span>
-                {x.note || date(x.occurred_on)}
-                <small>
-                  {x.note ? date(x.occurred_on) + " · " : ""}
-                  {x.agenda_due && x.agenda_due > x.occurred_on
-                    ? t.early + " → " + date(x.agenda_due)
-                    : x.source === "recurring"
-                      ? t.auto
-                      : t.paid}
-                </small>
-              </span>
-              <strong>{fmt(toCents(x.amount), x.currency)}</strong>
-            </div>
-          ))}
+          {paid.map((x) => {
+            const row = (
+              <>
+                <span>
+                  {x.note || date(x.occurred_on)}
+                  <small>
+                    {x.note ? date(x.occurred_on) + " · " : ""}
+                    {x.agenda_due && x.agenda_due > x.occurred_on
+                      ? t.early + " → " + date(x.agenda_due)
+                      : x.source === "recurring"
+                        ? t.auto
+                        : t.registeredOne}
+                  </small>
+                </span>
+                <strong>{fmt(toCents(x.amount), x.currency)}</strong>
+              </>
+            );
+            // Loan payments are not transactions, so there is nothing to open.
+            return x.source === "personal" ? (
+              <div key={x.id} className="v4-row">
+                {row}
+              </div>
+            ) : (
+              <Link
+                key={x.id}
+                className="v4-row"
+                href={to(
+                  "/transactions?month=" +
+                    x.occurred_on.slice(0, 7) +
+                    (x.note ? "&q=" + encodeURIComponent(x.note) : ""),
+                )}
+              >
+                {row}
+                <ChevronRight />
+              </Link>
+            );
+          })}
         </>
       )}
       <Dialog

@@ -121,7 +121,9 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
       .first();
     await expect(hero).toContainText("1.923.000");
     await page.reload();
-    await expect(hero).not.toContainText("200.000");
+    // Pending savings lower what is left, never the balance itself.
+    await expect(hero.locator(".balance-trigger")).not.toContainText("200.000");
+    await expect(hero.locator(".balance-trigger")).toContainText("1.923.000");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,
@@ -199,7 +201,8 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
     await page.goto("/es");
     await expect(hero).toBeVisible();
     await expect(hero.locator(".spend-caption")).toContainText("97,2 %");
-    await expect(hero.locator("strong")).toContainText("3.229.240");
+    await expect(hero.locator(".spend-total")).toContainText("3.229.240");
+    await expect(hero).toContainText(/Te (queda|falta) hasta cobrar/);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: "/private/tmp/spendly-check-home.png" });
 
@@ -334,7 +337,7 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
           await expect(
             dialog.getByText(/Primer faltante estimado/),
           ).toBeVisible();
-          await dialog.getByText("Margen por día").click();
+          await dialog.getByText("Lo que quedaría cada día").click();
           await optional.blur();
           await dialog.evaluate((el) => (el.scrollTop = 0));
           await page.screenshot({

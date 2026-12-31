@@ -296,6 +296,12 @@ export async function recordPayment(
     p_currency: currency,
   });
   if (error || !data) return false;
+  // Only used to offer Undo: the payment is saved even if this read fails.
+  const { data: payment } = await db
+    .from("transactions")
+    .select("id")
+    .match({ list_id: list.id, recurring_id: rule, agenda_due: due })
+    .maybeSingle();
   refresh();
-  return true;
+  return { id: payment?.id ?? null };
 }

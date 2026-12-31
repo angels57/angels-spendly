@@ -1,12 +1,22 @@
 import { getPersonal } from "@/lib/personal-data";
-import { cashFlow, outstanding } from "@/lib/personal";
+import { cashFlow, commitments, outstanding } from "@/lib/personal";
 import { outlook } from "@/lib/outlook";
 import { recommend } from "@/lib/home-assistant";
 import { toCents } from "@/lib/money";
 import { homeSummary } from "@/lib/home-summary";
 import { cashLabels } from "@/i18n/cash";
-import { getSummary, getPayPlan, getCurrentUser } from "@/lib/data";
-import { payPeriod, planSchema } from "@/lib/pay-plan";
+import {
+  getCategories,
+  getSummary,
+  getPayPlan,
+  getCurrentUser,
+} from "@/lib/data";
+import {
+  afterCommitments,
+  available,
+  payPeriod,
+  planSchema,
+} from "@/lib/pay-plan";
 import { activitySchema, shift } from "@/lib/period-report";
 import { toISODate } from "@/lib/parser";
 import { createClient } from "@/lib/supabase/server";
@@ -64,6 +74,7 @@ export async function CashDashboard({
       payday={period?.to}
       dues={dues?.data ?? []}
       savings={savings}
+      wantsLeft={data.wantsLeft}
     />
   );
 }
@@ -93,7 +104,7 @@ export async function dashboardData(
   const activity = (from: string) =>
     db.rpc("period_activity", { ...args, p_from: from, p_to: shift(today, 1) });
   const until = period?.to ?? shift(today, 8);
-  const [history, month, pay, dues, rules, loans, movements] =
+  const [history, month, pay, dues, rules, loans, movements, categories] =
     await Promise.all([
       getSummary(list.id, { from: anchor?.confirmed_on, to: shift(today, 1) }),
       activity(start),
@@ -129,6 +140,7 @@ export async function dashboardData(
             : shift(today, -13),
         )
         .lte("occurred_on", today),
+      valid ? getCategories(list.id).catch(() => null) : null,
     ]);
   const m = activitySchema.safeParse(month.data).data,
     p = activitySchema.safeParse(pay?.data).data;
@@ -169,6 +181,23 @@ export async function dashboardData(
     valid && valid.savings > 0 && p
       ? Math.max(0, valid.savings - p.savings)
       : 0;
+  const spending = (a: typeof m) =>
+    a.rows.map((r) => ({
+      kind: r.kind,
+      categoryId: r.category_id,
+      currency: list.currency,
+      amountCents: r.cents,
+      count: r.entries,
+    }));
+  // The same figure Budget shows as available for discretionary spending.
+  const wantsLeft =
+    plan.data && categories && period && p
+      ? afterCommitments(
+          plan.data,
+          available(plan.data, categories, spending(p), spending(m)),
+          commitments(personal ?? [], period).total,
+        ).remaining
+      : null;
   const credits = (rules.data ?? []).flatMap((rule) => {
     const loan = loans.data?.find((l) => l.rule_id === rule.id);
     if (
@@ -221,5 +250,6 @@ export async function dashboardData(
     start,
     p,
     savings,
+    wantsLeft,
   };
 }

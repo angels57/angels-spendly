@@ -6,6 +6,7 @@ import {
   simulate,
   dailyPlan,
   runway,
+  untilPayday,
 } from "./outlook";
 import { recommend } from "./home-assistant";
 const today = "2026-12-30";
@@ -96,10 +97,36 @@ it("compares adjacent weeks without counting future income", () => {
   expect(r.projection).toBeNull();
 });
 it("accepts localized questions and rejects ambiguous amounts", () => {
-  expect(simulate("¿Puedo gastar $100.000?", "COP", "es")).toBe(10000000);
-  expect(simulate("Can I spend $20.50?", "USD", "en")).toBe(2050);
+  expect(simulate("¿Puedo gastar $100.000?", "COP")).toBe(10000000);
+  expect(simulate("Can I spend $20.50?", "USD")).toBe(2050);
   for (const value of ["-30", "100 y 200", "0", "1.20"])
-    expect(simulate(value, "COP", "es")).toBeNull();
+    expect(simulate(value, "COP")).toBeNull();
+});
+it("understands the same phrases as quick entry", () => {
+  for (const value of ["300 mil", "zapatos 300 mil", "¿Puedo gastar 300 mil?"])
+    expect(simulate(value, "COP")).toBe(30000000);
+  expect(simulate("19,75", "EUR")).toBe(1975);
+  expect(simulate("1,200.55", "USD")).toBe(120055);
+  for (const value of ["", "zapatos", "2e3", "5 mil y 12 mil", "30 usd"])
+    expect(simulate(value, "COP")).toBeNull();
+});
+it("answers with cash first, then discretionary money, then the budget", () => {
+  expect(projectionStatus(-1, 5, -5)).toBe("shortfall");
+  expect(projectionStatus(100, -5, -5)).toBe("overWants");
+  expect(projectionStatus(100, -5, 0)).toBe("overBudget");
+  expect(projectionStatus(100, 5, 0)).toBe("withinBudget");
+});
+it("reserves bills before payday and pending savings, not payday bills", () => {
+  const dues = [
+    { day: "2026-12-28", cents: 1000 },
+    { day: "2027-01-02", cents: 2000 },
+    { day: "2027-01-03", cents: 4000 },
+  ];
+  expect(untilPayday(10000, dues, 500, "2027-01-03")).toEqual({
+    due: 3000,
+    left: 6500,
+  });
+  expect(untilPayday(1000, dues, 500, "2027-01-03").left).toBe(-2500);
 });
 it("prioritizes uncovered bills over predicted overruns", () => {
   const input = {

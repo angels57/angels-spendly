@@ -1381,6 +1381,35 @@ body:has(.spendly-shell) {
   font-size: 0.88rem;
   margin-top: 4px;
 }
+.spend-basis,
+.spend-total {
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.spend-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  margin-top: 12px;
+}
+.spend-simulate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: #ffffff1f;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.spend-simulate:hover {
+  background: #ffffff2b;
+}
 .balance-trigger {
   width: 100%;
   border-top: 1px solid #ffffff50;
@@ -1668,6 +1697,13 @@ body:has(.spendly-shell) {
   height: 7px;
   border-radius: 8px;
   background: #ffffff40;
+}
+/* The page rule for progress bars paints a near-white track, which reads as full. */
+.spendly-shell:has([data-page="/plan/tasks"]) .v4-banner progress {
+  background: #ffffff40;
+}
+.spendly-shell .v4-banner progress::-webkit-progress-bar {
+  background: transparent;
 }
 .v4-banner progress::-webkit-progress-value {
   background: white;
@@ -2137,7 +2173,7 @@ body:has(.spendly-shell) {
   padding: 10px 16px;
   background: var(--primary);
   color: var(--primary-foreground);
-  margin-block: 6px;
+  margin-block: 12px 6px;
 }
 @media (min-width: 701px) {
   .home-layout,
@@ -2210,14 +2246,11 @@ body:has(.spendly-shell) {
 
 @media (min-width: 390px) and (max-width: 700px) {
   .home-summary > .spend-advice {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 6px;
     padding-bottom: 12px;
   }
+}
+@media (min-width: 701px) and (max-width: 999px) {
   .home-summary > .spend-advice > a {
-    padding-inline: 12px;
     margin-block: 0;
   }
 }

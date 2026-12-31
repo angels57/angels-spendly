@@ -121,7 +121,7 @@ test("accessibility and page budget across screens", async ({ page }) => {
         await expect(entry).toBeDisabled();
         await expect(entry).toHaveValue("Cafe " + width);
         await expect(
-          page.getByText(/Sin conexión. Lo que guardes/),
+          page.getByRole("status").filter({ hasText: "Sin conexión" }),
         ).toBeVisible();
       } finally {
         await page.context().setOffline(false);

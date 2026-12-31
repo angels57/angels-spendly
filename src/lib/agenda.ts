@@ -49,7 +49,12 @@ export function urgent(
   today: string,
 ) {
   const day = dues.find((d) => d.day <= shift(today, 1))?.day;
-  if (!day) return null;
+  return day ? dueOn(dues, day) : null;
+}
+export function dueOn(
+  dues: { day: string; cents: number; label: string }[],
+  day: string,
+) {
   const rows = dues.filter((d) => d.day === day);
   return {
     day,

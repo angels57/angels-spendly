@@ -113,15 +113,8 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await expect(panel).toContainText("Distribución del ingreso");
     await expect(panel).toContainText("al día");
     await expect(panel).toContainText("Sin registros previos");
-    await panel.getByText("Simular una compra").click();
-    const purchase = panel.getByLabel(/Importe de la compra/);
-    await purchase.fill("50.000");
-    await expect(panel.getByText(/Te quedarían/)).toContainText("15.000");
-    await purchase.fill("70000");
-    await expect(panel.getByText(/Te excederías/)).toContainText("5.000");
-    await purchase.fill("-25");
-    await expect(purchase).toHaveAttribute("aria-invalid", "true");
-    await panel.getByText("Simular una compra").click();
+    // There is one simulator, on Home.
+    await expect(panel.getByText("Simular una compra")).toHaveCount(0);
     await panel.locator(".tracking-split summary").click();
     await panel.getByRole("link", { name: "Ahorro", exact: true }).click();
     await expect(page.locator('input[name="savings"]:visible')).toBeFocused();
@@ -312,7 +305,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       for (const screen of ["budget", "credits", "savings", "report"]) {
         await page.goto("/es/plan/" + screen);
-        await expect(page.locator(".tracking-banner")).toBeVisible();
+        await expect(page.locator(".tracking-banner:visible")).toBeVisible();
         if (screen !== "budget")
           await expect(page.locator(".tracking .spend-advice")).toHaveCount(0);
         expect(
