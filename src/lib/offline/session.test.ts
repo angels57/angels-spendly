@@ -68,10 +68,13 @@ it("bloquea con 401 y recupera la cola solo para A", async () => {
     state: "accepted",
     nextAt: Infinity,
   });
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({ ...base1000, scope: b }),
+  );
   await verifySession(b);
   expect(await readSession()).toBeNull();
   await drain(a, old!.hooks);
-  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(fetch).toHaveBeenCalledTimes(3);
   await verifySession(a);
   expect(await old!.hooks.guard()).toBe(false);
   expect(await readSession(a)).toBeTruthy();
@@ -93,10 +96,13 @@ it("bloquea A al entrar B y rechaza un 403 tardío de A", async () => {
   await activate(a);
   const first = await readSession(a);
   await enqueue(a, op);
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({ ...base1000, scope: b }),
+  );
   await verifySession(b);
   expect(await readSession(a)).toBeNull();
   await drain(a, first!.hooks);
-  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledTimes(2);
   vi.mocked(fetch).mockResolvedValueOnce(
     Response.json({ ...base1000, scope: b }),
   );
@@ -138,6 +144,9 @@ it("permite salir sin IndexedDB solo sin activación previa", async () => {
 it("la pestaña de A no borra pendientes ni sale cuando B entra sin activar", async () => {
   await activate(a);
   await enqueue(a, op);
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({ ...base1000, scope: b }),
+  );
   await verifySession(b);
   await expect(forget(a, true)).rejects.toThrow("session_changed");
   await expect(prepareSignOut(a, true)).rejects.toThrow("session_changed");
@@ -220,6 +229,9 @@ it("conserva la moneda de la cola aunque cambie en otro dispositivo", async () =
   await activate(a);
   await enqueue(a, op);
   const usd = { ...a, currency: "USD" as const };
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({ ...base1000, scope: usd }),
+  );
   await verifySession(usd);
   expect(await pendingCurrency(usd)).toBe("COP");
   expect(await pendingCurrency(b)).toBeNull();
@@ -230,4 +242,37 @@ it("conserva la moneda de la cola aunque cambie en otro dispositivo", async () =
   await verifySession(a);
   expect(await readSession(a)).toBeTruthy();
   expect(await pending(a)).toEqual([op]);
+});
+
+it("una activación fallida no cambia el control ni desbloquea A", async () => {
+  await activate(a);
+  await lock();
+  const before = await db.control.get("session");
+  vi.mocked(fetch).mockImplementationOnce(async () => {
+    expect(await db.control.get("session")).toEqual(before);
+    return new Response(null, { status: 401 });
+  });
+  await expect(activate(a)).rejects.toThrow();
+  expect(await db.control.get("session")).toEqual(before);
+  expect(await readAccess(a)).toBe("locked");
+});
+
+it("A obsoleta no sustituye a B al activar o verificar", async () => {
+  await activate(a);
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({ ...base1000, scope: b }),
+  );
+  await activate(b);
+  const current = await readSession(b);
+  vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 403 }));
+  await expect(activate(a)).rejects.toThrow();
+  await expect(verifySession(a)).rejects.toThrow("offline_home");
+  expect(await current!.hooks.guard()).toBe(true);
+  expect(await readAccess(a)).toBe("locked");
+});
+
+it("permite alta nueva tras cierre explícito", async () => {
+  await prepareSignOut(a, true);
+  await activate(a);
+  expect(await readSession(a)).toBeTruthy();
 });

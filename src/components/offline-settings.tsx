@@ -165,7 +165,7 @@ export function OfflineSettings({
   }
   return (
     <>
-      {enabled && session !== undefined && (
+      {enabled && access !== "locked" && session !== undefined && (
         <div className="space-y-2 p-3 text-sm">
           <p>{t.devicePrivacy}</p>
           {session && <ShellStatus key={session.generation + locale} />}

@@ -370,6 +370,12 @@ test("la sesión caducada reserva la cola para su titular", async ({
 }) => {
   await inSettings(page, async (account) => {
     await home(page);
+    const settings = await context.newPage();
+    await settings.goto("/es/settings");
+    await expect(settings.getByText("Borrar datos locales")).toBeVisible();
+    const activation = settings.getByRole("button", {
+      name: "Usar sin conexión en este dispositivo",
+    });
     await context.setOffline(true);
     await enter(page, "mercado 100");
     await expect(queue(page)).toContainText("· 1");
@@ -382,12 +388,19 @@ test("la sesión caducada reserva la cola para su titular", async ({
     await expect(page.getByText(/Sesión bloqueada/)).toBeVisible();
     await expect(input(page)).toHaveCount(0);
     await expect(queue(page)).toHaveCount(0);
+    await expect(settings.getByText("Borrar datos locales")).toHaveCount(0);
+    await expect(activation).toHaveCount(0);
     const other = await account.another(page);
     await expect(page.locator(".balance-trigger:visible")).toBeVisible();
     await expect(
       page.locator(".ledger-row").filter({ hasText: /mercado/i }),
     ).toHaveCount(0);
     await expect(queue(page)).toHaveCount(0);
+    await settings.bringToFront();
+    await expect(settings).toHaveURL(/settings/);
+    await expect(activation).toHaveCount(0);
+    await expect(settings.getByText("Borrar datos locales")).toHaveCount(0);
+    await settings.close();
     await context.setOffline(true);
     const locked = await reopen(page);
     await expect(locked.getByText(/Para abrir .*inicia sesión/)).toBeVisible();

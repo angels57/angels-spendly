@@ -101,7 +101,7 @@ export async function readAccess(expected: Scope) {
 }
 
 // Only a matching server response may unlock a previously consented scope.
-async function restore(scope: Scope, generation: string) {
+async function restore(scope: Scope, generation: string | undefined) {
   for (;;) {
     if ((await control())?.generation !== generation)
       throw new Error("session_changed");
@@ -150,8 +150,7 @@ async function restore(scope: Scope, generation: string) {
 }
 
 export async function activate(scope: Scope): Promise<void> {
-  const next = await db.transaction("rw", db.control, () => write(scope));
-  notify();
+  const generation = (await control())?.generation;
   if (typeof navigator !== "undefined") {
     try {
       await navigator.storage?.persist?.();
@@ -159,7 +158,7 @@ export async function activate(scope: Scope): Promise<void> {
       /* Persistence is optional. */
     }
   }
-  await restore(scope, next.generation);
+  await restore(scope, generation);
 }
 
 // Called once per authenticated layout mount, never in response to a lock event.
@@ -185,19 +184,29 @@ export async function verifySession(scope: Scope) {
 
       const changed =
         !previous?.identity || !sameScope(previous.identity, scope);
-      const next =
-        changed || interrupted
-          ? await write(scope, undefined, interrupted)
-          : previous;
+      const next = interrupted ? await write(scope, undefined, true) : previous;
       return {
-        changed: changed || interrupted,
-        generation: next.generation,
+        changed,
+        interrupted,
+        generation: next?.generation,
         resume: saved && enabled() && sameScope(saved, scope),
       };
     },
   );
-  if (result?.changed) notify();
-  if (result?.resume) await restore(scope, result.generation);
+  if (!result) return;
+  if (result.interrupted) notify();
+  if (result.resume) return restore(scope, result.generation);
+  if (!result.changed) return;
+
+  // Confirm the new account before revoking another tab's access. Without
+  // prior consent for this scope, discard the snapshot instead of saving it.
+  await getSnapshot(scope, [], AbortSignal.timeout(15000));
+  await db.transaction("rw", db.control, async () => {
+    if ((await control())?.generation !== result.generation)
+      throw new Error("session_changed");
+    await write(scope);
+  });
+  notify();
 }
 
 export async function pendingCurrency(scope: Scope) {
