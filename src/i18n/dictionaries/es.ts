@@ -348,7 +348,7 @@ export const es: Dictionary = {
 
     title: "Sin conexión",
     body: (app: string) =>
-      `No pudimos cargar ${app}. Revisa tu conexión y vuelve a intentarlo.`,
+      `Para abrir ${app} sin conexión, inicia sesión con internet y activa el modo sin conexión en Ajustes.`,
     retry: "Reintentar",
   },
   settings: {
@@ -364,6 +364,7 @@ export const es: Dictionary = {
     install: (app: string) => `Instalar ${app}`,
     devicePrivacy:
       "Usa esta opción solo en un dispositivo personal. Los datos quedan legibles en este perfil del navegador. Si se borra el almacenamiento, perderás los movimientos sin enviar.",
+    deviceReady: "Listo sin conexión",
     deviceEnable: "Usar sin conexión en este dispositivo",
     deviceDisable: "Borrar datos locales",
     devicePending: (n: number) =>

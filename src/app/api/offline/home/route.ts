@@ -1,3 +1,4 @@
+import { sameOrigin } from "@/lib/offline/origin";
 import { z } from "zod";
 import { makeSnapshot, type HomeRows } from "@/lib/offline/snapshot";
 import { toISODate } from "@/lib/parser";
@@ -17,8 +18,7 @@ const headers = { "Cache-Control": "private, no-store" };
 const fail = (status: number) => new Response(null, { status, headers });
 
 export async function POST(request: Request) {
-  if (request.headers.get("origin") !== new URL(request.url).origin)
-    return fail(403);
+  if (!sameOrigin(request)) return fail(403);
   try {
     const parsed = body.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return fail(400);

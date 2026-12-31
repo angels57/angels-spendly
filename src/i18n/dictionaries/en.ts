@@ -338,7 +338,7 @@ export const en = {
 
     title: "You're offline",
     body: (app: string) =>
-      `We couldn't load ${app}. Check your connection and try again.`,
+      `To open ${app} offline, sign in while online and enable offline access in Settings.`,
     retry: "Try again",
   },
   settings: {
@@ -354,6 +354,7 @@ export const en = {
     install: (app: string) => `Install ${app}`,
     devicePrivacy:
       "Use only on a personal device. Data remains readable in this browser profile. Clearing storage will erase unsent entries.",
+    deviceReady: "Ready offline",
     deviceEnable: "Use offline on this device",
     deviceDisable: "Clear local data",
     devicePending: (n: number) => `Pending entries on this device · ${n}`,

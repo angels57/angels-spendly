@@ -4,7 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { liveQuery, type Subscription } from "dexie";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { LogOut } from "lucide-react";
-import { useT } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
 import { signOut } from "@/app/[lang]/login/actions";
 import {
   activate,
@@ -98,11 +98,12 @@ export function OfflineGuard({ scope }: { scope: Scope }) {
 
 export function OfflineSettings({
   scope,
-  enabled = false,
+  enabled = process.env.NEXT_PUBLIC_OFFLINE_ENABLED === "true",
 }: {
   scope: Scope;
   enabled?: boolean;
 }) {
+  const locale = useLocale();
   const t = useT().settings;
   const session = useOfflineSession(scope);
   const [count, setCount] = useState(0);
@@ -139,6 +140,7 @@ export function OfflineSettings({
       {enabled && session !== undefined && (
         <div className="space-y-2 p-3 text-sm">
           <p>{t.devicePrivacy}</p>
+          {session && <p role="status">{t.deviceReady}</p>}
           {session ? (
             <Button
               disabled={busy}
@@ -151,7 +153,16 @@ export function OfflineSettings({
               {t.deviceDisable}
             </Button>
           ) : (
-            <Button disabled={busy} onClick={() => run(() => activate(scope))}>
+            <Button
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  if (!(await prepareShell(locale)))
+                    throw new Error("offline_shell");
+                  await activate(scope);
+                })
+              }
+            >
               {t.deviceEnable}
             </Button>
           )}
@@ -208,4 +219,25 @@ export function OfflineSettings({
       </form>
     </>
   );
+}
+
+export async function prepareShell(locale: "es" | "en"): Promise<boolean> {
+  if (!navigator.serviceWorker || process.env.NODE_ENV !== "production")
+    return false;
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    function finish(ok: boolean) {
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(ok);
+    }
+    const timer = setTimeout(() => finish(false), 30000);
+    channel.port1.onmessage = ({ data }) => finish(data === true);
+    navigator.serviceWorker.ready
+      .then(({ active }) => {
+        if (!active) return finish(false);
+        active.postMessage({ type: "prepare-shell", locale }, [channel.port2]);
+      })
+      .catch(() => finish(false));
+  });
 }
