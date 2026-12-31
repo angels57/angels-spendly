@@ -339,6 +339,8 @@ test("dos pestañas permiten cancelar o descartar antes de salir", async ({
     await context.setOffline(true);
     await enter(tab, "mercado 100");
     await expect(queue(tab)).toContainText("· 1");
+    await expect(page.locator("#list-currency")).toBeDisabled();
+    await expect(page.getByText(/Sincroniza o resuelve/)).toBeVisible();
     const logout = page.getByRole("button", { name: "Cerrar sesión" });
     await logout.click();
     await expect(page.getByText(/Movimientos pendientes.*1/)).toBeVisible();

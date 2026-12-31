@@ -116,6 +116,9 @@ async function restore(scope: Scope, generation: string) {
         async () => {
           if ((await control())?.generation !== generation)
             throw new Error("session_changed");
+          const currency = await pendingCurrency(scope);
+          if (currency && currency !== scope.currency)
+            throw new Error("pending_currency");
           await reconcile(base);
           const saved = await db.snapshots.get([scope.userId, scope.listId]);
           if (!saved || !sameScope(saved, scope))
@@ -195,6 +198,14 @@ export async function verifySession(scope: Scope) {
   );
   if (result?.changed) notify();
   if (result?.resume) await restore(scope, result.generation);
+}
+
+export async function pendingCurrency(scope: Scope) {
+  const row = await db.outbox
+    .where("[userId+listId]")
+    .equals([scope.userId, scope.listId])
+    .first();
+  return row?.op.scope.currency ?? null;
 }
 
 export function pendingCount(scope: Scope) {

@@ -11,6 +11,7 @@ import {
   lock,
   readSession,
   readAccess,
+  pendingCurrency,
   readSavedHome,
   verifySession,
 } from "./session";
@@ -213,4 +214,20 @@ it("recupera una pausa interrumpida antes de invalidar la sesión", async () => 
   expect(await pendingRows(a)).toMatchObject([
     { state: "pending", leaseUntil: 0 },
   ]);
+});
+
+it("conserva la moneda de la cola aunque cambie en otro dispositivo", async () => {
+  await activate(a);
+  await enqueue(a, op);
+  const usd = { ...a, currency: "USD" as const };
+  await verifySession(usd);
+  expect(await pendingCurrency(usd)).toBe("COP");
+  expect(await pendingCurrency(b)).toBeNull();
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({ ...base1000, scope: usd }),
+  );
+  await expect(activate(usd)).rejects.toThrow("pending_currency");
+  await verifySession(a);
+  expect(await readSession(a)).toBeTruthy();
+  expect(await pending(a)).toEqual([op]);
 });

@@ -374,6 +374,10 @@ export const es: Dictionary = {
     deviceDiscard: "Descartar pendientes y salir",
     deviceLocked:
       "Sesión bloqueada. Vuelve a iniciar sesión con internet para continuar.",
+    currencyPending:
+      "Sincroniza o resuelve los movimientos pendientes antes de cambiar la moneda.",
+    currencyRestore: (code: string) =>
+      `Hay movimientos pendientes en ${code}. Vuelve a seleccionar ${code} y abre Inicio con internet para sincronizarlos. Si no eres el titular de la lista, pídele que restaure esa moneda.`,
     deviceError:
       "No se pudieron actualizar los datos locales. Revisa los pendientes e inténtalo de nuevo.",
     signOut: "Cerrar sesión",

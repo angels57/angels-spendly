@@ -48,7 +48,11 @@ async function Settings() {
           <CurrencySettings
             // Si la moneda cambia en otro sitio, el selector se reinicia.
             key={list.currency}
-            currency={list.currency}
+            scope={{
+              userId: user.id,
+              listId: list.id,
+              currency: list.currency,
+            }}
           />
         </div>
         <div className="flex flex-col gap-2 px-4 py-3">

@@ -362,6 +362,10 @@ export const en = {
     deviceCancel: "Cancel",
     deviceDiscard: "Discard pending entries and sign out",
     deviceLocked: "Session locked. Sign in again while online to continue.",
+    currencyPending:
+      "Sync or resolve pending entries before changing the currency.",
+    currencyRestore: (code: string) =>
+      `You have pending entries in ${code}. Select ${code} again and open Home while online to sync them. If you don’t own this list, ask the owner to restore that currency.`,
     deviceError:
       "Could not update local data. Check pending entries and try again.",
     signOut: "Sign out",
