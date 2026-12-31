@@ -96,6 +96,27 @@ export function OfflineGuard({ scope }: { scope: Scope }) {
   ) : null;
 }
 
+function ShellStatus() {
+  const locale = useLocale();
+  const t = useT().settings;
+  const [ready, setReady] = useState<boolean>();
+  useEffect(() => {
+    let active = true;
+    void prepareShell(locale).then((ok) => {
+      if (active) setReady(ok);
+    });
+    return () => {
+      active = false;
+    };
+  }, [locale]);
+  if (ready === undefined) return null;
+  return ready ? (
+    <p role="status">{t.deviceReady}</p>
+  ) : (
+    <p role="alert">{t.deviceError}</p>
+  );
+}
+
 export function OfflineSettings({
   scope,
   enabled = process.env.NEXT_PUBLIC_OFFLINE_ENABLED === "true",
@@ -140,7 +161,7 @@ export function OfflineSettings({
       {enabled && session !== undefined && (
         <div className="space-y-2 p-3 text-sm">
           <p>{t.devicePrivacy}</p>
-          {session && <p role="status">{t.deviceReady}</p>}
+          {session && <ShellStatus key={session.generation + locale} />}
           {session ? (
             <Button
               disabled={busy}
