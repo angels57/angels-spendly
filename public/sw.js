@@ -84,7 +84,9 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   } else if (
-    !url.search &&
+    (!url.search ||
+      (url.pathname.startsWith("/_next/static/") &&
+        /^\?dpl=[\w-]+$/.test(url.search))) &&
     Object.hasOwn(assets, url.pathname) &&
     !url.pathname.endsWith("/offline")
   ) {
