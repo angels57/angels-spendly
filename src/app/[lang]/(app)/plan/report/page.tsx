@@ -327,7 +327,7 @@ async function Report({ searchParams }: Params) {
               <span className="min-[701px]:hidden">{r.budget} · </span>
               {money(budget)}
             </b>
-            <strong className="text-destructive">
+            <strong className={spent > budget ? "text-destructive" : ""}>
               <span className="min-[701px]:hidden">{r.actual} · </span>
               {money(spent)}
             </strong>

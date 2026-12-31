@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "1.2.2",
+    es: "Los gastos normales ya no salen en rojo: ese color queda para excesos, errores y borrados. Las tarjetas violetas y el verde de los ingresos son iguales en toda la app, y el registro rápido se ve mejor en el tema oscuro.",
+    en: "Regular expenses are no longer shown in red, which is now kept for overspending, errors and deletions. Violet cards and the green used for income match across the app, and quick entry looks cleaner in the dark theme.",
+  },
+  {
     version: "1.2.1",
     es: "Si borras un pago confirmado en la agenda, su cuota vuelve a quedar pendiente. Al deshacer, el pago recupera la cuota que cubría. Inicio cuenta todas las cuotas vencidas de tus gastos recurrentes.",
     en: "Deleting a payment confirmed in the calendar makes its installment pending again. Undo restores the installment it covered. Home now counts every overdue installment of your recurring expenses.",

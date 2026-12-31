@@ -138,7 +138,7 @@ export function RecurringManager({
                           </span>
                         </span>
                         <span
-                          className={`font-bold tabular-nums ${r.kind === "income" ? "text-emerald-600" : ""}`}
+                          className={`font-bold tabular-nums ${r.kind === "income" ? "text-income" : ""}`}
                         >
                           {r.kind === "income" ? "+" : "−"}
                           {formatMoney(r.amountCents, r.currency, locale)}

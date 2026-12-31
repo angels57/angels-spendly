@@ -27,6 +27,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-income: var(--income);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -64,6 +65,9 @@
   --accent: #f5f4fa;
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  --income: #107a64;
+  /* Superficie protagonista: la misma en los dos temas. */
+  --hero: linear-gradient(115deg, #503acd, #6347d6);
   --border: #eae8f1;
   --input: #d6d1e7;
   --ring: #5943cf;
@@ -99,6 +103,7 @@
   --accent: #2c2843;
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
+  --income: #74e4bd;
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: #b6a9ff;
@@ -132,6 +137,10 @@
 /* Degradado de marca (el mismo del icono). */
 @utility bg-brand {
   background-image: linear-gradient(135deg, #6a60d6 0%, #2b2470 100%);
+}
+
+@utility bg-hero {
+  background-image: var(--hero);
 }
 
 /* Animaciones (los tiempos de JS están en src/lib/motion.ts). Se anima
@@ -845,7 +854,7 @@ body:has(.spendly-shell) {
   margin-left: auto;
 }
 .plan-purple {
-  background: linear-gradient(120deg, #513cd0, #6449db);
+  background: var(--hero);
   border-color: transparent;
   color: white;
   padding: 17px 19px;
@@ -1151,9 +1160,6 @@ body:has(.spendly-shell) {
   .ledger .ledger-sub {
     display: none;
   }
-  .ledger .ledger-expense {
-    color: var(--destructive);
-  }
   .ledger .ledger-row {
     border-radius: 8px;
   }
@@ -1313,7 +1319,7 @@ body:has(.spendly-shell) {
   isolation: isolate;
   overflow: hidden;
   overflow-wrap: anywhere;
-  background: linear-gradient(115deg, #503acd, #6347d6);
+  background: var(--hero);
   border-radius: 23px;
   color: white;
   padding: 20px;
@@ -1450,12 +1456,6 @@ body:has(.spendly-shell) {
 }
 .spend-advice a:hover {
   text-decoration: underline;
-}
-.dark .home-layout .ledger-row .ledger-expense {
-  color: #ffacb7;
-}
-.home-layout .ledger-row .ledger-expense {
-  color: var(--destructive);
 }
 @media (min-width: 701px) {
   .home-layout .spend-card {
@@ -1626,7 +1626,7 @@ body:has(.spendly-shell) {
 }
 .v4-banner {
   border-radius: 24px;
-  background: linear-gradient(115deg, #503acd, #6347d6);
+  background: var(--hero);
   color: white;
   padding: 26px 30px;
   display: grid;
@@ -1720,22 +1720,10 @@ body:has(.spendly-shell) {
 }
 .v4-row i[data-tone="green"],
 .v4-row strong {
-  color: #14846d;
-}
-.dark .v4-row i[data-tone="green"],
-.dark .v4-row strong {
-  color: #74e4bd;
+  color: var(--income);
 }
 .v4-row i[data-tone="blue"] {
   color: #519cdf;
-}
-.v4-row i[data-tone="rose"],
-.v4-row b {
-  color: var(--destructive);
-}
-.dark .v4-row i[data-tone="rose"],
-.dark .v4-row b {
-  color: #ffacb7;
 }
 .v4-row b,
 .v4-row strong {
@@ -2240,7 +2228,7 @@ body:has(.spendly-shell) {
   justify-content: space-between;
   gap: 0.625rem;
   padding: 1rem;
-  background: #5540c9;
+  background: var(--hero);
   color: white;
   border-radius: 1.25rem;
   font-size: 0.875rem;

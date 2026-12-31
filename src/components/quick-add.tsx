@@ -407,7 +407,7 @@ export function QuickAdd({
             aria-label={t.quickAdd.label}
             autoComplete="off"
             enterKeyHint="send"
-            className="h-11 rounded-2xl border-0 bg-transparent text-base shadow-none focus-visible:ring-0 md:text-base"
+            className="h-11 rounded-2xl border-0 bg-transparent text-base shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
           />
           <VoiceButton
             onText={(spoken) => {

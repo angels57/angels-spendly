@@ -1,0 +1,564 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-31T20:55:10Z",
+  "title": "Design System: Angel’s Spendly",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Violeta Spendly",
+        "canonical": "#5943cf",
+        "tonalRamp": [
+          "oklch(15% 0.115 283)",
+          "oklch(26% 0.166 283)",
+          "oklch(38% 0.205 283)",
+          "oklch(49% 0.205 283)",
+          "oklch(61% 0.205 283)",
+          "oklch(72% 0.205 283)",
+          "oklch(84% 0.166 283)",
+          "oklch(95% 0.115 283)"
+        ]
+      },
+      "primary-foreground": {
+        "role": "neutral",
+        "displayName": "Texto sobre violeta",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "primary-dark": {
+        "role": "primary",
+        "displayName": "Violeta Spendly (oscuro)",
+        "canonical": "#b6a9ff",
+        "tonalRamp": [
+          "oklch(15% 0.068 290)",
+          "oklch(26% 0.099 290)",
+          "oklch(38% 0.121 290)",
+          "oklch(49% 0.121 290)",
+          "oklch(61% 0.121 290)",
+          "oklch(72% 0.121 290)",
+          "oklch(84% 0.099 290)",
+          "oklch(95% 0.068 290)"
+        ]
+      },
+      "primary-foreground-dark": {
+        "role": "neutral",
+        "displayName": "Texto sobre violeta (oscuro)",
+        "canonical": "#14112e",
+        "tonalRamp": [
+          "oklch(15% 0.031 285)",
+          "oklch(26% 0.046 285)",
+          "oklch(38% 0.056 285)",
+          "oklch(49% 0.056 285)",
+          "oklch(61% 0.056 285)",
+          "oklch(72% 0.056 285)",
+          "oklch(84% 0.046 285)",
+          "oklch(95% 0.031 285)"
+        ]
+      },
+      "hero-from": {
+        "role": "primary",
+        "displayName": "Violeta de la tarjeta, inicio",
+        "canonical": "#503acd",
+        "tonalRamp": [
+          "oklch(15% 0.120 281)",
+          "oklch(26% 0.173 281)",
+          "oklch(38% 0.214 281)",
+          "oklch(49% 0.214 281)",
+          "oklch(61% 0.214 281)",
+          "oklch(72% 0.214 281)",
+          "oklch(84% 0.173 281)",
+          "oklch(95% 0.120 281)"
+        ]
+      },
+      "hero-to": {
+        "role": "primary",
+        "displayName": "Violeta de la tarjeta, fin",
+        "canonical": "#6347d6",
+        "tonalRamp": [
+          "oklch(15% 0.116 285)",
+          "oklch(26% 0.168 285)",
+          "oklch(38% 0.208 285)",
+          "oklch(49% 0.208 285)",
+          "oklch(61% 0.208 285)",
+          "oklch(72% 0.208 285)",
+          "oklch(84% 0.168 285)",
+          "oklch(95% 0.116 285)"
+        ]
+      },
+      "hero-muted": {
+        "role": "neutral",
+        "displayName": "Texto menor en la tarjeta",
+        "canonical": "#f1efff",
+        "tonalRamp": [
+          "oklch(15% 0.012 292)",
+          "oklch(26% 0.017 292)",
+          "oklch(38% 0.021 292)",
+          "oklch(49% 0.021 292)",
+          "oklch(61% 0.021 292)",
+          "oklch(72% 0.021 292)",
+          "oklch(84% 0.017 292)",
+          "oklch(95% 0.012 292)"
+        ]
+      },
+      "hero-outflow": {
+        "role": "status",
+        "displayName": "Salida en la tarjeta",
+        "canonical": "#ffc3c3",
+        "tonalRamp": [
+          "oklch(15% 0.039 19)",
+          "oklch(26% 0.056 19)",
+          "oklch(38% 0.069 19)",
+          "oklch(49% 0.069 19)",
+          "oklch(61% 0.069 19)",
+          "oklch(72% 0.069 19)",
+          "oklch(84% 0.056 19)",
+          "oklch(95% 0.039 19)"
+        ]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "background-dark": {
+        "role": "neutral",
+        "displayName": "Papel (oscuro)",
+        "canonical": "#151324",
+        "tonalRamp": [
+          "oklch(15% 0.019 288)",
+          "oklch(26% 0.027 288)",
+          "oklch(38% 0.034 288)",
+          "oklch(49% 0.034 288)",
+          "oklch(61% 0.034 288)",
+          "oklch(72% 0.034 288)",
+          "oklch(84% 0.027 288)",
+          "oklch(95% 0.019 288)"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#201d35",
+        "tonalRamp": [
+          "oklch(15% 0.025 288)",
+          "oklch(26% 0.037 288)",
+          "oklch(38% 0.045 288)",
+          "oklch(49% 0.045 288)",
+          "oklch(61% 0.045 288)",
+          "oklch(72% 0.045 288)",
+          "oklch(84% 0.037 288)",
+          "oklch(95% 0.025 288)"
+        ]
+      },
+      "foreground-dark": {
+        "role": "neutral",
+        "displayName": "Tinta (oscuro)",
+        "canonical": "oklch(0.985 0 0)",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "card-dark": {
+        "role": "neutral",
+        "displayName": "Tarjeta (oscuro)",
+        "canonical": "#201d35",
+        "tonalRamp": [
+          "oklch(15% 0.025 288)",
+          "oklch(26% 0.037 288)",
+          "oklch(38% 0.045 288)",
+          "oklch(49% 0.045 288)",
+          "oklch(61% 0.045 288)",
+          "oklch(72% 0.045 288)",
+          "oklch(84% 0.037 288)",
+          "oklch(95% 0.025 288)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Bruma",
+        "canonical": "#f5f4fa",
+        "tonalRamp": [
+          "oklch(15% 0.004 294)",
+          "oklch(26% 0.007 294)",
+          "oklch(38% 0.008 294)",
+          "oklch(49% 0.008 294)",
+          "oklch(61% 0.008 294)",
+          "oklch(72% 0.008 294)",
+          "oklch(84% 0.007 294)",
+          "oklch(95% 0.004 294)"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Bruma (oscuro)",
+        "canonical": "#2c2843",
+        "tonalRamp": [
+          "oklch(15% 0.027 290)",
+          "oklch(26% 0.039 290)",
+          "oklch(38% 0.049 290)",
+          "oklch(49% 0.049 290)",
+          "oklch(61% 0.049 290)",
+          "oklch(72% 0.049 290)",
+          "oklch(84% 0.039 290)",
+          "oklch(95% 0.027 290)"
+        ]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Tinta suave",
+        "canonical": "#69657d",
+        "tonalRamp": [
+          "oklch(15% 0.021 293)",
+          "oklch(26% 0.031 293)",
+          "oklch(38% 0.038 293)",
+          "oklch(49% 0.038 293)",
+          "oklch(61% 0.038 293)",
+          "oklch(72% 0.038 293)",
+          "oklch(84% 0.031 293)",
+          "oklch(95% 0.021 293)"
+        ]
+      },
+      "muted-foreground-dark": {
+        "role": "neutral",
+        "displayName": "Tinta suave (oscuro)",
+        "canonical": "#bebad0",
+        "tonalRamp": [
+          "oklch(15% 0.017 294)",
+          "oklch(26% 0.025 294)",
+          "oklch(38% 0.031 294)",
+          "oklch(49% 0.031 294)",
+          "oklch(61% 0.031 294)",
+          "oklch(72% 0.031 294)",
+          "oklch(84% 0.025 294)",
+          "oklch(95% 0.017 294)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Línea",
+        "canonical": "#eae8f1",
+        "tonalRamp": [
+          "oklch(15% 0.007 296)",
+          "oklch(26% 0.010 296)",
+          "oklch(38% 0.012 296)",
+          "oklch(49% 0.012 296)",
+          "oklch(61% 0.012 296)",
+          "oklch(72% 0.012 296)",
+          "oklch(84% 0.010 296)",
+          "oklch(95% 0.007 296)"
+        ]
+      },
+      "input": {
+        "role": "neutral",
+        "displayName": "Contorno de campo",
+        "canonical": "#d6d1e7",
+        "tonalRamp": [
+          "oklch(15% 0.017 296)",
+          "oklch(26% 0.025 296)",
+          "oklch(38% 0.030 296)",
+          "oklch(49% 0.030 296)",
+          "oklch(61% 0.030 296)",
+          "oklch(72% 0.030 296)",
+          "oklch(84% 0.025 296)",
+          "oklch(95% 0.017 296)"
+        ]
+      },
+      "destructive": {
+        "role": "status",
+        "displayName": "Rojo exceso",
+        "canonical": "oklch(0.577 0.245 27.325)",
+        "tonalRamp": [
+          "oklch(15% 0.137 27)",
+          "oklch(26% 0.199 27)",
+          "oklch(38% 0.245 27)",
+          "oklch(49% 0.245 27)",
+          "oklch(61% 0.245 27)",
+          "oklch(72% 0.245 27)",
+          "oklch(84% 0.199 27)",
+          "oklch(95% 0.137 27)"
+        ]
+      },
+      "destructive-dark": {
+        "role": "status",
+        "displayName": "Rojo exceso (oscuro)",
+        "canonical": "oklch(0.704 0.191 22.216)",
+        "tonalRamp": [
+          "oklch(15% 0.107 22)",
+          "oklch(26% 0.155 22)",
+          "oklch(38% 0.191 22)",
+          "oklch(49% 0.191 22)",
+          "oklch(61% 0.191 22)",
+          "oklch(72% 0.191 22)",
+          "oklch(84% 0.155 22)",
+          "oklch(95% 0.107 22)"
+        ]
+      },
+      "income": {
+        "role": "status",
+        "displayName": "Verde ingreso",
+        "canonical": "#107a64",
+        "tonalRamp": [
+          "oklch(15% 0.053 174)",
+          "oklch(26% 0.077 174)",
+          "oklch(38% 0.095 174)",
+          "oklch(49% 0.095 174)",
+          "oklch(61% 0.095 174)",
+          "oklch(72% 0.095 174)",
+          "oklch(84% 0.077 174)",
+          "oklch(95% 0.053 174)"
+        ]
+      },
+      "income-dark": {
+        "role": "status",
+        "displayName": "Verde ingreso (oscuro)",
+        "canonical": "#74e4bd",
+        "tonalRamp": [
+          "oklch(15% 0.066 168)",
+          "oklch(26% 0.096 168)",
+          "oklch(38% 0.118 168)",
+          "oklch(49% 0.118 168)",
+          "oklch(61% 0.118 168)",
+          "oklch(72% 0.118 168)",
+          "oklch(84% 0.096 168)",
+          "oklch(95% 0.066 168)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Importe principal de la tarjeta violeta."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título de pantalla."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Títulos de tarjeta y sugerencia."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto y campos."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Botones, filas secundarias y ayudas."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Navegación inferior y encabezados de grupo."
+      }
+    },
+    "shadows": [
+      {
+        "name": "quick-add",
+        "value": "0 3px 14px #4124810d",
+        "purpose": "Separa el registro rápido del contenido."
+      },
+      {
+        "name": "selected",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "Opción activa de un control segmentado."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press",
+        "value": "150ms ease-out",
+        "purpose": "Respuesta al tocar, con escala de 0,97."
+      },
+      {
+        "name": "row-in",
+        "value": "280ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Entrada de una fila nueva."
+      },
+      {
+        "name": "row-confirmed",
+        "value": "1s ease-out",
+        "purpose": "Apaga el resaltado de una fila confirmada."
+      },
+      {
+        "name": "drawer",
+        "value": "450ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Apertura de paneles."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "701px"
+      },
+      {
+        "name": "desktop",
+        "value": "1000px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal de un bloque.",
+      "html": "<button class=\"ds-btn-primary\">Añadir movimiento</button>",
+      "css": ".ds-btn-primary{font-family:var(--font-nunito,Nunito),sans-serif;min-height:44px;padding:0 14px;border:1px solid transparent;border-radius:var(--radius,14px);font-size:14px;font-weight:700;cursor:pointer;transition:background-color 150ms ease-out,scale 150ms ease-out;background:var(--primary);color:var(--primary-foreground);}.ds-btn-primary:hover{background:color-mix(in srgb,var(--primary) 80%,transparent)}.ds-btn-primary:focus-visible{border-color:var(--ring);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 50%,transparent);}.ds-btn-primary:active{scale:.97}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Acción secundaria junto a la principal.",
+      "html": "<button class=\"ds-btn-outline\">Recurrentes</button>",
+      "css": ".ds-btn-outline{font-family:var(--font-nunito,Nunito),sans-serif;min-height:44px;padding:0 14px;border:1px solid transparent;border-radius:var(--radius,14px);font-size:14px;font-weight:700;cursor:pointer;transition:background-color 150ms ease-out,scale 150ms ease-out;background:var(--background);color:var(--foreground);border-color:var(--border);}.ds-btn-outline:hover{background:var(--muted)}.ds-btn-outline:focus-visible{border-color:var(--ring);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 50%,transparent);}.ds-btn-outline:active{scale:.97}"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo de 44 px con texto de 16 px.",
+      "html": "<input class=\"ds-input\" aria-label=\"Buscar\" placeholder=\"Buscar…\">",
+      "css": ".ds-input{font-family:var(--font-nunito,Nunito),sans-serif;height:44px;width:100%;box-sizing:border-box;padding:4px 10px;border:1px solid var(--input);border-radius:var(--radius,14px);background:transparent;color:var(--foreground);font-size:16px}.ds-input::placeholder{color:var(--muted-foreground)}.ds-input:focus-visible{border-color:var(--ring);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 50%,transparent);}"
+    },
+    {
+      "name": "Registro rápido",
+      "kind": "custom",
+      "refersTo": "quick-add",
+      "description": "Anotar un gasto en lenguaje natural, siempre visible.",
+      "html": "<form class=\"ds-quick\" onsubmit=\"return false\"><input aria-label=\"Nuevo gasto\" placeholder=\"Escribe un gasto o préstamo…\"><button aria-label=\"Guardar\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/></svg></button></form>",
+      "css": ".ds-quick{font-family:var(--font-nunito,Nunito),sans-serif;display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid color-mix(in srgb,var(--primary) 20%,transparent);border-radius:21px;background:var(--card);box-shadow:0 3px 14px #4124810d}.ds-quick:focus-within{box-shadow:0 0 0 2px var(--primary)}.ds-quick input{font-family:var(--font-nunito,Nunito),sans-serif;flex:1;min-width:0;height:44px;padding:4px 10px;border:0;outline:0;background:transparent;color:var(--foreground);font-size:16px}.ds-quick input::placeholder{color:var(--muted-foreground)}.ds-quick button{display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--primary);color:var(--primary-foreground);cursor:pointer;transition:scale 150ms ease-out}.ds-quick button:hover{background:color-mix(in srgb,var(--primary) 80%,transparent)}.ds-quick button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-quick button:active{scale:.97}"
+    },
+    {
+      "name": "Tarjeta violeta",
+      "kind": "card",
+      "refersTo": "hero-card",
+      "description": "Superficie protagonista: una cifra y su explicación.",
+      "html": "<section class=\"ds-hero\"><h2>Gastos de la quincena</h2><strong>$ 25.000</strong><p>Has gastado el 1,6 % de tus ingresos.</p><button><span>Saldo actual</span><b>$ 1.426.100</b><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></button></section>",
+      "css": ".ds-hero{font-family:var(--font-nunito,Nunito),sans-serif;padding:20px;border-radius:23px;background:var(--hero);color:#fff;font-weight:700;font-variant-numeric:tabular-nums}.ds-hero h2{margin:0;font-size:15px;font-weight:800}.ds-hero strong{display:block;margin-top:7px;color:#ffc3c3;font-size:39px;line-height:1.2;font-weight:900;letter-spacing:-.035em}.ds-hero p{margin:4px 0 0;font-size:14px}.ds-hero button{font-family:var(--font-nunito,Nunito),sans-serif;display:flex;align-items:center;gap:7px;width:100%;min-height:44px;margin-top:16px;padding:11px 0 0;border:0;border-top:1px solid #ffffff50;background:none;color:#fff;font-size:14.4px;font-weight:700;cursor:pointer}.ds-hero b{margin-left:auto;font-size:19.4px;font-weight:850}.ds-hero button:hover{color:#f1efff}.ds-hero button:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:6px}"
+    },
+    {
+      "name": "Tarjeta de plan",
+      "kind": "card",
+      "refersTo": "plan-card",
+      "description": "Acceso a una parte del plan, con su avance.",
+      "html": "<a class=\"ds-card\" href=\"#\"><span class=\"ds-card-h\"><i><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><path d=\"M2 10h20\"/></svg></i><b>Créditos</b><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></span><span class=\"ds-card-p\"><span></span></span><small>$ 280.000 de $ 580.000</small></a>",
+      "css": ".ds-card{font-family:var(--font-nunito,Nunito),sans-serif;display:block;padding:15px 17px;border:1px solid var(--border);border-radius:21px;background:var(--card);color:var(--foreground);text-decoration:none}.ds-card:hover{border-color:var(--primary)}.ds-card:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-card-h{display:flex;align-items:center;gap:10px}.ds-card-h b{font-size:18.9px;font-weight:900;letter-spacing:-.025em}.ds-card-h>svg{margin-left:auto}.ds-card i{display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:color-mix(in srgb,var(--primary) 11%,var(--background));color:var(--primary)}.ds-card-p{display:block;height:7px;margin:14px 0 7px;border-radius:15px;background:var(--muted)}.ds-card-p span{display:block;width:48%;height:100%;border-radius:inherit;background:var(--primary)}.ds-card small{color:var(--muted-foreground);font-size:13px;font-weight:650}"
+    },
+    {
+      "name": "Fila de movimiento",
+      "kind": "custom",
+      "description": "Emoji de categoría, nombre e importe con signo.",
+      "html": "<button class=\"ds-row\"><i>🥑</i><span><b>Almuerzo</b><small>Súper · Hoy</small></span><strong>−$ 25.000</strong></button>",
+      "css": ".ds-row{font-family:var(--font-nunito,Nunito),sans-serif;display:flex;align-items:center;gap:12px;width:100%;padding:8px 4px;border:0;border-radius:25.2px;background:var(--background);color:var(--foreground);text-align:left;font-size:16px;cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color 150ms ease-out,scale 150ms ease-out}.ds-row:hover,.ds-row:focus-visible{background:var(--muted);outline:none}.ds-row:active{scale:.97}.ds-row i{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;background:#e1f295;font-size:18px;font-style:normal}.ds-row b{display:block;font-weight:800}.ds-row small{color:var(--muted-foreground);font-size:14px}.ds-row strong{margin-left:auto;font-weight:700}"
+    },
+    {
+      "name": "Control segmentado",
+      "kind": "custom",
+      "refersTo": "segmented-control",
+      "description": "Elegir una de pocas opciones: idioma o tema.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Idioma\"><button aria-pressed=\"false\">English</button><button aria-pressed=\"true\">Español</button></div>",
+      "css": ".ds-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:19.6px;background:var(--muted)}.ds-seg button{font-family:var(--font-nunito,Nunito),sans-serif;height:40px;border:0;border-radius:14px;background:transparent;color:var(--muted-foreground);font-size:14px;font-weight:600;cursor:pointer;transition:background-color 150ms}.ds-seg button:hover{color:var(--foreground)}.ds-seg button[aria-pressed=true]{background:var(--background);color:var(--foreground);box-shadow:0 1px 3px 0 rgb(0 0 0/.1),0 1px 2px -1px rgb(0 0 0/.1)}.ds-seg button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Navegación inferior",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Destinos principales en el móvil.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Principal\"><a href=\"#\" aria-current=\"page\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg>Inicio</a><a href=\"#\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3 4 7l4 4\"/><path d=\"M4 7h16\"/><path d=\"m16 21 4-4-4-4\"/><path d=\"M20 17H4\"/></svg>Movimientos</a></nav>",
+      "css": ".ds-nav{font-family:var(--font-nunito,Nunito),sans-serif;display:grid;grid-template-columns:1fr 1fr;padding:6px;border-top:1px solid var(--border);background:var(--background)}.ds-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;border-radius:12px;color:var(--muted-foreground);font-size:12px;font-weight:700;text-decoration:none}.ds-nav a:hover{background:var(--muted)}.ds-nav a[aria-current]{color:var(--primary);font-weight:900}.ds-nav a:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}"
+    },
+    {
+      "name": "Sugerencia",
+      "kind": "custom",
+      "description": "Una conclusión y una sola acción.",
+      "html": "<section class=\"ds-tip\"><small>Sugerencia de Spendly</small><h2>Faltan $ 50.000 para tu meta</h2><p>Completa el ahorro de esta quincena en tus bolsillos.</p><a href=\"#\">Revisar ahorros</a></section>",
+      "css": ".ds-tip{font-family:var(--font-nunito,Nunito),sans-serif;padding:16px 18px;border-radius:18px;background:color-mix(in srgb,var(--primary) 8%,var(--background));color:var(--foreground)}.ds-tip small{color:var(--primary);font-size:14px;font-weight:850}.ds-tip h2{margin:8px 0 4px;font-size:18.9px;line-height:1.22;font-weight:850;letter-spacing:-.018em}.ds-tip p{margin:0 0 10px;color:var(--muted-foreground);font-size:14.4px;line-height:1.42;font-weight:600}.ds-tip a{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:10px 16px;border-radius:14px;background:var(--primary);color:var(--primary-foreground);font-size:14px;font-weight:850;text-decoration:none}.ds-tip a:hover{text-decoration:underline}.ds-tip a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La billetera a mano",
+    "overview": "Abrir Spendly debe sentirse como sacar la billetera: una tarjeta violeta con la cifra que importa y, alrededor, papel claro y tranquilo. La respuesta se ve antes de leer nada más. Lo demás son filas, separadores finos y espacio.\n\nEl tono es cercano y rápido. Lo ponen la letra redondeada, los emojis de categoría y las esquinas amplias. La seriedad la ponen las cifras: grandes, alineadas y siempre con signo o etiqueta.\n\nEl diseño rechaza cuatro cosas: parecer un banco, acumular tarjetas, repetir bloques violetas y añadir adornos o juegos.",
+    "keyCharacteristics": [
+      "Una sola superficie violeta protagonista por pantalla.",
+      "Nunito en toda la interfaz, con pesos altos (700 a 900) para cifras y títulos.",
+      "Superficies planas, separadas con líneas finas y tintes suaves de violeta.",
+      "Esquinas redondeadas en todo, desde el botón hasta la tarjeta principal.",
+      "Emojis sobre pasteles para las categorías; iconos de línea para la interfaz.",
+      "Tema claro y oscuro con la misma jerarquía."
+    ],
+    "rules": [
+      {
+        "name": "The One Violet Card Rule",
+        "body": "Cada pantalla tiene como mucho una superficie violeta protagonista. Si aparecen dos, una sobra.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means Trouble Rule",
+        "body": "El rojo indica un exceso, un error o un borrado. Un gasto normal va en Tinta y con signo menos.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never Color Alone Rule",
+        "body": "Un color de estado siempre va con signo, etiqueta o icono.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Las cifras usan ancho fijo (`tabular-nums`) en toda la app, para comparar importes en columna.",
+        "section": "typography"
+      },
+      {
+        "name": "The Whole Amount Rule",
+        "body": "Un importe se lee completo y en una línea. Si no cabe, se reduce la letra o cambia el diseño; nunca se corta.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Paper Rule",
+        "body": "Tarjetas, filas y sugerencias no llevan sombra. Se separan con una línea o con un tinte.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** poner la respuesta en la tarjeta violeta y el desglose debajo.",
+      "**Do** separar los elementos de una lista con líneas finas en lugar de tarjetas.",
+      "**Do** escribir cada importe con signo o con una etiqueta que diga qué es.",
+      "**Do** mantener 44 × 44 px de área táctil y campos de 16 px.",
+      "**Do** comprobar cada cambio en claro y oscuro, en los dos idiomas y desde 320 px.",
+      "**Do** usar los tokens de `src/app/globals.css` antes que un color nuevo."
+    ],
+    "donts": [
+      "**Don't** parecer un banco: nada de azul corporativo, tablas densas ni tono frío.",
+      "**Don't** poner tarjetas dentro de tarjetas ni repetir sombras.",
+      "**Don't** usar más de una superficie violeta protagonista por pantalla.",
+      "**Don't** añadir medallas, confeti, mascotas ni gráficos decorativos sin escala.",
+      "**Don't** pintar de rojo un gasto normal.",
+      "**Don't** crear variantes del degradado violeta: siempre `--hero`, o `bg-hero` en los componentes."
+    ]
+  }
+}

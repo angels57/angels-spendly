@@ -123,7 +123,7 @@ export function OutlookDialog({
         ) : (
           <>
             {p ? (
-              <section className="rounded-2xl bg-gradient-to-br from-[#523cc5] to-[#6549d7] p-4 text-white sm:p-5">
+              <section className="rounded-2xl bg-hero p-4 text-white sm:p-5">
                 <div role="status">
                   {verdict && (
                     <p className="mb-3 border-b border-white/30 pb-3 text-base font-extrabold">
@@ -296,9 +296,7 @@ export function OutlookDialog({
                           <span>{x.name ?? t.unknown}</span>
                           <b
                             className={
-                              x.delta > 0
-                                ? "text-destructive"
-                                : "text-emerald-700 dark:text-emerald-300"
+                              x.delta > 0 ? "text-destructive" : "text-income"
                             }
                           >
                             {x.delta > 0 ? "+" : ""}

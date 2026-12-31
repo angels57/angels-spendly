@@ -118,7 +118,7 @@ export function InstallRow() {
   if (state === "installed" || installed) {
     return (
       <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        <Check className="size-4 text-emerald-600" />
+        <Check className="size-4 text-income" />
         {t.install.installed}
       </p>
     );

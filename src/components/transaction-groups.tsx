@@ -291,10 +291,9 @@ function TransactionItem({
       <span
         className={cn(
           "font-bold tabular-nums",
-          !income && "ledger-expense",
           recentDate &&
             "max-w-[54%] text-right font-extrabold [overflow-wrap:anywhere]",
-          income && "text-emerald-700 dark:text-emerald-400",
+          income && "text-income",
         )}
       >
         {income ? "+" : "−"}

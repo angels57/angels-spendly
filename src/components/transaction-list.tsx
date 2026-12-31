@@ -100,7 +100,7 @@ export function TransactionList({
               <dl className="flex flex-wrap justify-between gap-2 tabular-nums">
                 <div>
                   <dt className="text-muted-foreground">{t.common.incomes}</dt>
-                  <dd className="font-bold text-emerald-700 dark:text-emerald-400">
+                  <dd className="font-bold text-income">
                     {incomeCents > 0 && "+"}
                     {formatMoney(incomeCents, currency, locale)}
                   </dd>

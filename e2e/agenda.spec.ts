@@ -111,7 +111,9 @@ test("agenda and early settlement", async ({ page }) => {
       await page.goto("/es/" + route);
       await expect(
         page.locator(
-          route === "recurring" ? ".payment-summary" : ".v4-banner:visible",
+          route === "recurring"
+            ? ".payment-summary:visible"
+            : ".v4-banner:visible",
         ),
       ).toBeVisible();
       await expect(
@@ -145,6 +147,17 @@ test("agenda and early settlement", async ({ page }) => {
         });
       }
     }
+    // Un pago pendiente no es un exceso: va en el color del texto.
+    expect(
+      await page
+        .locator(".payment-row b")
+        .first()
+        .evaluate(
+          (el) =>
+            getComputedStyle(el).color ===
+            getComputedStyle(document.body).color,
+        ),
+    ).toBe(true);
     await page
       .locator(".v4-row:visible")
       .filter({ hasText: "Caja Social" })

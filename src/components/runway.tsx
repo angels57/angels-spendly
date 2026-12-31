@@ -61,7 +61,7 @@ export function Runway({
   return (
     <>
       <section
-        className="rounded-2xl bg-gradient-to-br from-[#523cc5] to-[#6549d7] p-4 text-white sm:p-5"
+        className="rounded-2xl bg-hero p-4 text-white sm:p-5"
         aria-live="polite"
       >
         <p>
@@ -117,7 +117,7 @@ export function Runway({
                   {d.day === today ? t.today : date(d.day)}
                 </small>
               </div>
-              <b className="text-destructive">{money(d.cents)}</b>
+              <b>{money(d.cents)}</b>
             </div>
           ))}
           {payday.length > 0 && (

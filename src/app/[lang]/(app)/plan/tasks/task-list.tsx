@@ -150,15 +150,7 @@ export function TaskList({
             disabled={auto || pending}
             onChange={() => toggle(id, !ok)}
           />
-          <i
-            data-tone={
-              ok || id === "savings"
-                ? "green"
-                : id === "obligations"
-                  ? "rose"
-                  : "blue"
-            }
-          >
+          <i data-tone={ok || id === "savings" ? "green" : "blue"}>
             <Icon />
           </i>
         </label>
