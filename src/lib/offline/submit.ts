@@ -1,3 +1,5 @@
+import type { TransactionFilters, TransactionRow } from "../data";
+import type { Snapshot } from "./snapshot";
 import { toISODate } from "../parser";
 import { transactionInputSchema } from "../schemas";
 import type { Operation, Scope } from "./model";
@@ -69,4 +71,36 @@ export async function discardRejected({ scope, hooks }: Session, id: string) {
       return;
     await db.outbox.delete([scope.userId, scope.listId, id]);
   });
+}
+
+export function pendingTransactions(
+  rows: OutboxRow[],
+  view: Snapshot,
+  filters: TransactionFilters = {},
+): TransactionRow[] {
+  const { from, to, q, categoryId } = filters;
+  return activeOperations(rows)
+    .flatMap((op) => {
+      if (op.type !== "tx" || view.acknowledgedIds.includes(op.id)) return [];
+      const input = op.input;
+      if (
+        (from && input.date < from) ||
+        (to && input.date >= to) ||
+        (categoryId && (input.categoryId ?? "none") !== categoryId) ||
+        (q && !input.note.toLowerCase().includes(q.toLowerCase()))
+      )
+        return [];
+      return [
+        {
+          ...input,
+          id: op.id,
+          occurredOn: input.date,
+          category:
+            view.categories.find((c) => c.id === input.categoryId) ?? null,
+          recurring: false,
+          pending: true,
+        },
+      ];
+    })
+    .reverse();
 }

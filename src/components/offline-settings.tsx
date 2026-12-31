@@ -23,19 +23,29 @@ import { Button } from "./ui/button";
 
 type Session = Awaited<ReturnType<typeof readSession>>;
 export function useOfflineSession({ userId, listId, currency }: Scope) {
-  const [session, setSession] = useState<Session>(null);
+  // undefined mientras se resuelve el ámbito. null confirma el modo normal.
+  const [resolved, setResolved] = useState<{
+    scope: Scope;
+    session: Session;
+  }>();
   useEffect(() => {
     const expected = { userId, listId, currency };
     let channel: BroadcastChannel | undefined;
     let subscription: Subscription;
     function observe() {
       subscription?.unsubscribe();
+      function resolve(session: Session) {
+        setResolved((current) =>
+          current &&
+          sameScope(current.scope, expected) &&
+          current.session?.generation === session?.generation
+            ? current
+            : { scope: expected, session },
+        );
+      }
       subscription = liveQuery(() => readSession(expected)).subscribe({
-        next: (next) =>
-          setSession((current) =>
-            current?.generation === next?.generation ? current : next,
-          ),
-        error: () => setSession(null),
+        next: resolve,
+        error: () => resolve(null),
       });
     }
     observe();
@@ -50,9 +60,9 @@ export function useOfflineSession({ userId, listId, currency }: Scope) {
       subscription.unsubscribe();
     };
   }, [userId, listId, currency]);
-  return session && sameScope(session.scope, { userId, listId, currency })
-    ? session
-    : null;
+  return resolved && sameScope(resolved.scope, { userId, listId, currency })
+    ? resolved.session
+    : undefined;
 }
 
 export function OfflineGuard({ scope }: { scope: Scope }) {
@@ -108,7 +118,7 @@ export function OfflineSettings({
   }
   return (
     <>
-      {enabled && (
+      {enabled && session !== undefined && (
         <div className="space-y-2 p-3 text-sm">
           <p>{t.devicePrivacy}</p>
           {session ? (

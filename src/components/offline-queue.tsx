@@ -15,7 +15,7 @@ export function OfflineQueue() {
   const loan = loanLabels[locale];
   const [busy, start] = useTransition();
   if (!local) return null;
-  const { session, view, rows, stale } = local;
+  const { session, view, rows } = local;
   const { scope, hooks } = session;
   const run = (action: () => Promise<void>) =>
     start(async () => {
@@ -31,7 +31,8 @@ export function OfflineQueue() {
       <p className="text-muted-foreground">
         {t.offline.updated} · {new Date(view.fetchedAt).toLocaleString(locale)}
       </p>
-      {stale && <p role="alert">{t.offline.stale}</p>}
+      {view.staleMonth && <p role="alert">{t.offline.staleMonth}</p>}
+      {view.stalePeriod && <p role="alert">{t.offline.stale}</p>}
       <details>
         <summary className="cursor-pointer py-2 font-semibold">
           {t.settings.devicePending(rows.length)}{" "}

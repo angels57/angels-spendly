@@ -63,7 +63,7 @@ export function QuickAdd({
   const personal = local?.view.loans ?? serverPersonal;
   const today = local?.today ?? serverToday;
   const payday = local
-    ? local.stale
+    ? local.view.stalePeriod
       ? undefined
       : local.view.period?.to
     : serverPayday;
@@ -116,7 +116,9 @@ export function QuickAdd({
       ? t.errors.save_failed
       : loan.currency && loan.currency !== currency
         ? lt.useListCurrency
-        : local?.stale && !loan.payment && (!loan.entry.due || loan.invalidDate)
+        : local?.view.stalePeriod &&
+            !loan.payment &&
+            (!loan.entry.due || loan.invalidDate)
           ? t.offline.stale
           : loan.invalidDate
             ? lt.checkDueDate
@@ -136,7 +138,7 @@ export function QuickAdd({
   const remainingAfter =
     parsed?.amountCents != null &&
     entryCurrency === currency &&
-    !local?.stale &&
+    !local?.view.staleMonth &&
     category?.budgetCents != null &&
     category.kind === "expense" &&
     parsed.date.startsWith(month)

@@ -334,6 +334,7 @@ export const es: Dictionary = {
   offline: {
     saved: "Guardado en este dispositivo",
     updated: "Saldo estimado · Última actualización",
+    staleMonth: "El resumen mensual corresponde al último mes guardado.",
     stale:
       "Periodo desactualizado. Indica una fecha concreta para los préstamos nuevos.",
     sync: "Sincronizar ahora",

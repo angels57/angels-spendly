@@ -325,6 +325,7 @@ export const en = {
   offline: {
     saved: "Saved on this device",
     updated: "Estimated balance · Last updated",
+    staleMonth: "Monthly totals are for the last saved month.",
     stale: "Outdated period. Specify a date for new loans.",
     sync: "Sync now",
     pending: "Waiting for connection",

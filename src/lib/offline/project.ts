@@ -7,6 +7,8 @@ import { sameScope } from "./store";
 
 export type View = Snapshot & {
   pendingCount: number;
+  staleMonth: boolean;
+  stalePeriod: boolean;
   commitments: ReturnType<typeof commitments>;
 };
 
@@ -17,6 +19,7 @@ export function project(
 ): View {
   const month = base.month && { ...base.month };
   const pay = base.pay && { ...base.pay };
+  const savedMonth = (month?.from ?? base.asOf).slice(0, 7);
   const spentThisMonth = { ...base.spentThisMonth };
   const loans = structuredClone(base.loans);
   let { balanceCents, incomeCents, spentCents } = base;
@@ -39,13 +42,16 @@ export function project(
       if (input.date <= today) {
         for (const totals of [month, pay]) {
           if (!totals || input.date < totals.from) continue;
+          if (totals === month && !input.date.startsWith(savedMonth)) continue;
+          if (totals === pay && base.period && input.date >= base.period.to)
+            continue;
           if (input.kind === "income") totals.income += input.amountCents;
           else totals.expenses += input.amountCents;
         }
         if (
           input.kind === "expense" &&
           input.categoryId &&
-          input.date.startsWith(today.slice(0, 7))
+          input.date.startsWith(savedMonth)
         ) {
           spentThisMonth[input.categoryId] =
             (spentThisMonth[input.categoryId] ?? 0) + input.amountCents;
@@ -127,6 +133,9 @@ export function project(
     incomeCents,
     spentCents,
     pendingCount,
+    staleMonth: !today.startsWith(savedMonth),
+    stalePeriod:
+      !!base.period && (today < base.period.from || today >= base.period.to),
     commitments: commitments(loans, period),
   };
 }

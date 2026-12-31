@@ -10,6 +10,5 @@ export const LocalHome = createContext<{
   rows: OutboxRow[];
   today: string;
   limited: boolean;
-  stale: boolean;
 } | null>(null);
 export const useLocalHome = () => useContext(LocalHome);

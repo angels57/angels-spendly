@@ -27,6 +27,7 @@ export function OfflineHome({
   children?: ReactNode;
 }) {
   const session = useOfflineSession(scope);
+  if (session === undefined) return null;
   return session ? (
     <SavedHome session={session} key={session.generation}>
       {children}
@@ -89,9 +90,6 @@ function SavedHome({
   if (!data) return <p role="alert">{t.settings.deviceError}</p>;
   const { base, rows } = data;
   const view = project(base, activeOperations(rows), today);
-  const stale = view.period
-    ? today >= view.period.to || today < view.period.from
-    : today.slice(0, 7) !== base.asOf.slice(0, 7);
   const { currency } = scope;
   const money = (cents: number) => formatMoney(cents, currency, locale);
   const month = today.slice(0, 7);
@@ -103,7 +101,6 @@ function SavedHome({
         rows,
         today,
         limited: !children || !online,
-        stale,
       }}
     >
       {children ?? (

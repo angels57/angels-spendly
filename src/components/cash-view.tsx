@@ -82,7 +82,7 @@ export function CashView({
     });
   const reserved = dues.reduce((n, d) => n + d.cents, savings);
   const primary = pay ?? month;
-  const close = end ?? today;
+  const close = end ?? (local?.view.staleMonth ? local.view.asOf : today);
   const range =
     (primary.from.slice(0, 7) === close.slice(0, 7) && locale === "es"
       ? Number(primary.from.slice(-2))

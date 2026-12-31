@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { shift } from "../period-report";
 import { beforeEach, expect, test } from "vitest";
 import {
   a,
@@ -9,7 +10,7 @@ import {
 } from "./fixtures.test-support";
 import { db, pending, pendingRows } from "./store";
 import { project } from "./project";
-import { submit, activeOperations } from "./submit";
+import { submit, activeOperations, pendingTransactions } from "./submit";
 
 import { afterEach, vi } from "vitest";
 import { saveDraft, discardRejected, type Session } from "./submit";
@@ -72,7 +73,12 @@ test("Sin red, entrada rápida y manual actualizan mes y quincena", async () => 
   ).toBe(true);
   const month = { from: day, income: 0, expenses: 0 };
   const view = project(
-    { ...base1000, month, pay: month },
+    {
+      ...base1000,
+      month,
+      pay: month,
+      period: { from: day, to: shift(day, 15), end: shift(day, 14) },
+    },
     await pending(a),
     day,
   );
@@ -140,4 +146,35 @@ test("Escritura fallida conserva el borrador y no inicia envío", async () => {
   expect(draft.input.note).toBe("Mercado");
   expect(await pending(a)).toEqual([]);
   expect(drain).not.toHaveBeenCalled();
+});
+
+test("Movimientos filtra pendientes y no duplica altas confirmadas", async () => {
+  await submit(a, expense100);
+  const rows = await pendingRows(a);
+  expect(
+    pendingTransactions(rows, base1000, {
+      from: "2027-01-01",
+      to: "2027-02-01",
+      q: "MERCADO",
+      categoryId: "none",
+    }),
+  ).toMatchObject([
+    { id: expense100.id, pending: true, occurredOn: expense100.day },
+  ]);
+  for (const filter of [
+    { to: expense100.day },
+    { from: "2027-02-01" },
+    { categoryId: a.listId },
+    { q: "otro" },
+  ])
+    expect(pendingTransactions(rows, base1000, filter)).toEqual([]);
+  expect(
+    pendingTransactions(rows, {
+      ...base1000,
+      acknowledgedIds: [expense100.id],
+    }),
+  ).toEqual([]);
+  expect(
+    pendingTransactions([{ ...rows[0], state: "review" }], base1000),
+  ).toEqual([]);
 });

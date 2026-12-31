@@ -2,7 +2,7 @@
 import { useLocalHome } from "./offline-context";
 
 import { useOptimistic, useRef } from "react";
-import { activeOperations } from "@/lib/offline/submit";
+import { pendingTransactions } from "@/lib/offline/submit";
 import { ManualAdd } from "./manual-add";
 import { QuickAdd } from "@/components/quick-add";
 import { TransactionGroups } from "@/components/transaction-groups";
@@ -56,19 +56,15 @@ export function DashboardFeed({
   if (local && selectedMonth === month) {
     const { view, rows } = local;
 
-    const queued = activeOperations(rows)
-      .flatMap((op) =>
-        op.type === "tx" && !view.acknowledgedIds.includes(op.id)
-          ? [{ ...op.input, id: op.id, pending: true }]
-          : [],
-      )
-      .reverse();
-    recent = [...queued, ...view.recent].map((tx) => ({
-      ...tx,
-      occurredOn: tx.date,
-      category: categories.find((c) => c.id === tx.categoryId) ?? null,
-      recurring: false,
-    }));
+    recent = [
+      ...pendingTransactions(rows, view),
+      ...view.recent.map((tx) => ({
+        ...tx,
+        occurredOn: tx.date,
+        category: categories.find((c) => c.id === tx.categoryId) ?? null,
+        recurring: false,
+      })),
+    ];
     firstUse = firstUse && !view.loans.length;
   }
   const wide = useWide();

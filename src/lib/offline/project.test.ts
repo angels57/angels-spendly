@@ -240,3 +240,39 @@ it("projects only matching categories after a refresh", () => {
     ]),
   ).toMatchObject({ pendingCount: 0, balanceCents: 100000 });
 });
+
+it("cierra el mes sin cerrar la quincena que cruza de mes", () => {
+  const month = { from: "2027-01-01", income: 0, expenses: 500 };
+  const pay = { from: "2027-01-25", income: 0, expenses: 100 };
+  const period = { from: pay.from, to: "2027-02-10", end: "2027-02-09" };
+  const day = "2027-02-01";
+  const view = project(
+    { ...base1000, month, pay, period },
+    [{ ...expense100, day, input: { ...expense100.input, date: day } }],
+    day,
+  );
+  expect(view.month).toEqual(month);
+  expect(view.pay?.expenses).toBe(10100);
+  expect(view).toMatchObject({
+    staleMonth: true,
+    stalePeriod: false,
+    balanceCents: 90000,
+  });
+});
+
+it("no atribuye a una quincena vencida los movimientos del día de pago", () => {
+  const pay = { from: base1000.period!.from, income: 0, expenses: 100 };
+  const day = base1000.period!.to;
+  const view = project(
+    { ...base1000, month: pay, pay },
+    [{ ...expense100, day, input: { ...expense100.input, date: day } }],
+    day,
+  );
+  expect(view.pay).toEqual(pay);
+  expect(view.month?.expenses).toBe(10100);
+  expect(view).toMatchObject({
+    staleMonth: false,
+    stalePeriod: true,
+    balanceCents: 90000,
+  });
+});
