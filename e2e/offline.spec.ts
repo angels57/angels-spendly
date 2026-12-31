@@ -1,4 +1,7 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { expect, test, webkit, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
@@ -491,4 +494,96 @@ test("solo guarda recursos públicos y conserva el inicio si falla la actualizac
     await expect(page.locator(".spend-main strong")).toContainText("1.000");
     await expect(input(page)).toBeEditable();
   });
+});
+
+test("una actualización parcial conserva la versión anterior al reabrir sin red", async ({
+  page,
+  context,
+}) => {
+  const worker = await readFile("public/sw.js", "utf8");
+  const integrity = (body: string) =>
+    "sha256-" + createHash("sha256").update(body).digest("base64");
+  let version = 1;
+  const downloaded: string[] = [];
+  let failScript: () => void = () => {};
+  const server = createServer(({ url }, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    const html = `<main>Inicio ${version}</main><script src="/app.js"></script>`;
+    const script = `document.querySelector("main").append(" · JS ${version}")`;
+    if (url === "/es/offline") {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.end(html, () => downloaded.push("html " + version));
+      return;
+    }
+    if (url === "/") {
+      res.setHeader("Content-Type", "text/html");
+      res.end("QA");
+      return;
+    }
+    res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+    if (url === "/sw.js") res.end(worker);
+    else if (url === "/sw-shell.js") {
+      const assets = {
+        "/es/offline": integrity(html),
+        "/app.js": integrity(script),
+      };
+      res.end("self.shell = " + JSON.stringify({ version, assets }));
+    } else if (url === "/app.js" && version === 1) res.end(script);
+    else if (url === "/app.js") {
+      downloaded.push("script solicitado");
+      failScript = () => res.writeHead(404).end();
+    } else res.writeHead(404).end();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string")
+      throw Error("Puerto local no disponible");
+    const origin = "http://127.0.0.1:" + address.port;
+    await page.goto(origin);
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register("/sw.js", {
+        updateViaCache: "none",
+      });
+      await navigator.serviceWorker.ready;
+    });
+    version = 2;
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.update();
+    });
+    await expect
+      .poll(() => downloaded)
+      .toEqual(expect.arrayContaining(["html 2", "script solicitado"]));
+    await expect
+      .poll(() =>
+        page.evaluate(
+          async () => (await navigator.serviceWorker.ready).installing?.state,
+        ),
+      )
+      .toBe("installing");
+    failScript();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          async () => (await navigator.serviceWorker.ready).installing,
+        ),
+      )
+      .toBeNull();
+    expect(
+      await page.evaluate(async () => {
+        const cache = await caches.open("spendly-shell-2");
+        return (await cache.keys()).length;
+      }),
+    ).toBe(0);
+    await context.setOffline(true);
+    await page.close();
+    const reopened = await context.newPage();
+    await reopened.goto(origin + "/es");
+    await expect(reopened.locator("main")).toHaveText("Inicio 1 · JS 1");
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
 });
