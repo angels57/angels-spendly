@@ -1,8 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, webkit, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
-async function inSettings(page: Page, check: () => Promise<void>) {
+type Account = {
+  signIn: (page: Page) => Promise<void>;
+  another: (page: Page) => Promise<Account>;
+  seed: () => Promise<void>;
+  snapshot: (page: Page) => Promise<{ loans: unknown[]; balanceCents: number }>;
+  expenses: () => Promise<unknown>;
+};
+test.setTimeout(25000);
+async function inSettings(
+  page: Page,
+  check: (account: Account) => Promise<void>,
+) {
   await page.setViewportSize({ width: 390, height: 844 });
   const { API_URL, SERVICE_ROLE_KEY } = process.env;
   if (
@@ -22,7 +33,7 @@ async function inSettings(page: Page, check: () => Promise<void>) {
   });
   const { admin } = local.auth;
   const ids: string[] = [];
-  async function login(target: Page) {
+  async function login(target: Page): Promise<Account> {
     const email = `finance-${randomUUID()}@example.com`;
     const password = `Qa1!${randomUUID()}`;
     const { data, error } = await admin.createUser({
@@ -33,16 +44,71 @@ async function inSettings(page: Page, check: () => Promise<void>) {
     });
     if (error) throw error;
     ids.push(data.user.id);
-    await target.goto("/es/login");
-    await target.locator('[name="email"]').fill(email);
-    await target.locator('[name="password"]').fill(password);
-    await target.locator('button[type="submit"]').click();
-    await expect(target).toHaveURL(/\/es\/?$/);
+    async function signIn(target: Page) {
+      await target.goto("/es/login");
+      await target.locator('[name="email"]').fill(email);
+      await target.locator('[name="password"]').fill(password);
+      await target.locator('button[type="submit"]').click();
+      await expect(target).toHaveURL(/\/es\/?$/);
+    }
+    await signIn(target);
+    const { data: list } = await local
+      .from("lists")
+      .select("id,currency")
+      .eq("owner_id", data.user.id)
+      .single()
+      .throwOnError();
+    const scope = {
+      userId: data.user.id,
+      listId: list.id,
+      currency: list.currency,
+    };
+    return {
+      signIn,
+      another: login,
+      async seed() {
+        const occurred_on = await target.evaluate(() =>
+          new Date().toLocaleDateString("sv-SE"),
+        );
+        await local
+          .from("transactions")
+          .insert({
+            list_id: list.id,
+            created_by: data.user.id,
+            kind: "income",
+            amount: 1000,
+            currency: list.currency,
+            occurred_on,
+          })
+          .throwOnError();
+      },
+      async expenses() {
+        return (
+          await local
+            .from("transactions")
+            .select("amount,source")
+            .eq("list_id", list.id)
+            .eq("kind", "expense")
+            .throwOnError()
+        ).data;
+      },
+      async snapshot(page) {
+        return page.evaluate(async (scope) => {
+          const response = await fetch("/api/offline/home", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ scope, ids: [] }),
+          });
+          if (!response.ok) throw Error(String(response.status));
+          return response.json();
+        }, scope);
+      },
+    };
   }
   try {
-    await login(page);
+    const account = await login(page);
     await page.goto("/es/settings");
-    await check();
+    await check(account);
   } finally {
     for (const id of ids) {
       await local.from("lists").delete().eq("owner_id", id).throwOnError();
@@ -110,5 +176,319 @@ test("la sesión sobrevive a la pérdida de caché sin indicar disponibilidad", 
       page.getByText(/No se pudieron actualizar los datos locales/),
     ).toBeVisible();
     await expect(page.getByText("Listo sin conexión")).toHaveCount(0);
+  });
+});
+
+const input = (p: Page) => p.getByLabel("Nuevo gasto", { exact: true });
+const queue = (p: Page) =>
+  p.locator("summary").filter({ hasText: "Movimientos pendientes" });
+async function enter(page: Page, text: string) {
+  await input(page).fill(text);
+  await input(page).press("Enter");
+  await expect(input(page)).toHaveValue("");
+}
+async function reopen(page: Page) {
+  const context = page.context();
+  await page.close();
+  const next = await context.newPage();
+  await next.goto("/es");
+  return next;
+}
+async function totals(page: Page, count: number) {
+  await expect(queue(page)).toContainText("· " + count);
+  await expect(page.locator(".spend-main strong")).toContainText("1.200");
+  await expect(page.locator(".spend-main p")).toContainText(/Gastos.*100$/);
+  await expect(page.getByText(/^Debo · .*300$/)).toBeVisible();
+}
+for (const browserName of ["chromium", "webkit"] as const) {
+  test(
+    browserName + " recupera y concilia tres movimientos",
+    async ({ browser, baseURL }) => {
+      const engine = browserName === "webkit" ? await webkit.launch() : browser;
+      const context = await engine.newContext({
+        baseURL,
+        locale: "es-CO",
+        viewport: { width: 390, height: 844 },
+      });
+      try {
+        const page = await context.newPage();
+        await inSettings(page, async (account) => {
+          await account.seed();
+          await enable(page);
+          await context.setOffline(true);
+          const first = await reopen(page);
+          await expect(queue(first)).toContainText("· 0");
+          await enter(first, "mercado 100");
+          await enter(first, "Juan me prestó 500 hasta mañana");
+          await enter(first, "Le devolví 200 a Juan");
+          await totals(first, 3);
+          const second = await reopen(first);
+          await totals(second, 3);
+          await context.setOffline(false);
+          await expect(queue(second)).toContainText("· 0");
+          await expect(
+            second.locator(".balance-trigger:visible"),
+          ).toContainText("1.200");
+          expect(await account.expenses()).toEqual([
+            { amount: 100, source: "text" },
+          ]);
+          const base = await account.snapshot(second);
+          expect(base.balanceCents).toBe(120000);
+          expect(base.loans).toMatchObject([
+            { principal: 50000, payments: [{ cents: 20000 }] },
+          ]);
+          await context.setOffline(true);
+          await totals(await reopen(second), 0);
+        });
+      } finally {
+        await context.close();
+        if (engine !== browser) await engine.close();
+      }
+    },
+  );
+}
+
+async function home(page: Page) {
+  await enable(page);
+  await page.goto("/es");
+  await expect(queue(page)).toContainText("· 0");
+}
+
+test("un segundo dispositivo liquida antes de enviar el abono", async ({
+  page,
+  context,
+  browser,
+  baseURL,
+}) => {
+  await inSettings(page, async (account) => {
+    await account.seed();
+    await home(page);
+    await enter(page, "Juan me prestó 500 hasta mañana");
+    await expect
+      .poll(async () => (await account.snapshot(page)).balanceCents)
+      .toBe(150000);
+    await expect(queue(page)).toContainText("· 0");
+    await context.setOffline(true);
+    await enter(page, "Le devolví 200 a Juan");
+    await expect(queue(page)).toContainText("· 1");
+    const other = await browser.newPage({ baseURL });
+    try {
+      await account.signIn(other);
+      await other.getByRole("button", { name: "Pagar", exact: true }).click();
+      await other
+        .getByRole("dialog")
+        .getByRole("button", { name: /Pagar/ })
+        .click();
+      await expect(other.locator(".balance-trigger:visible")).toContainText(
+        "1.000",
+      );
+    } finally {
+      await other.close();
+    }
+    await context.setOffline(false);
+    await expect(queue(page)).toContainText("Requiere revisión");
+    await expect(page.getByText(/^Debo · .*0$/)).toBeVisible();
+    await expect(page.locator(".balance-trigger:visible")).toContainText(
+      "1.000",
+    );
+    expect(await account.snapshot(page)).toMatchObject({
+      balanceCents: 100000,
+      loans: [{ payments: [{ cents: 50000 }] }],
+    });
+  });
+});
+
+test("sin espacio conserva el texto y evita la confirmación", async ({
+  page,
+  context,
+}) => {
+  await inSettings(page, async () => {
+    await home(page);
+    await context.setOffline(true);
+    await page.evaluate(() => {
+      const add = IDBObjectStore.prototype.add;
+      IDBObjectStore.prototype.add = function (...args) {
+        if (this.name === "outbox")
+          throw new DOMException("full", "QuotaExceededError");
+        return add.apply(this, args);
+      };
+    });
+    await input(page).fill("mercado 100");
+    await input(page).press("Enter");
+    await expect(page.getByText(/No se pudo guardar/)).toBeVisible();
+    await expect(input(page)).toHaveValue("mercado 100");
+    await expect(queue(page)).toContainText("· 0");
+    await expect(page.getByText("Guardado en este dispositivo")).toHaveCount(0);
+  });
+});
+
+test("dos pestañas permiten cancelar o descartar antes de salir", async ({
+  page,
+  context,
+}) => {
+  await inSettings(page, async (account) => {
+    await enable(page);
+    const tab = await context.newPage();
+    await tab.goto("/es");
+    await expect(queue(tab)).toContainText("· 0");
+    await context.setOffline(true);
+    await enter(tab, "mercado 100");
+    await expect(queue(tab)).toContainText("· 1");
+    const logout = page.getByRole("button", { name: "Cerrar sesión" });
+    await logout.click();
+    await expect(page.getByText(/Movimientos pendientes.*1/)).toBeVisible();
+    await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await expect(queue(tab)).toContainText("· 1");
+    await logout.click();
+    await context.route("**/api/offline**", (route) => route.abort());
+    await context.setOffline(false);
+    await page
+      .getByRole("button", { name: "Descartar pendientes y salir" })
+      .click();
+    await expect(page).toHaveURL(/login/);
+    await expect(queue(tab)).toHaveCount(0);
+    expect(await account.expenses()).toEqual([]);
+    await context.setOffline(true);
+    const locked = await reopen(tab);
+    await expect(locked.getByText(/Para abrir .*inicia sesión/)).toBeVisible();
+  });
+});
+
+test("la sesión caducada reserva la cola para su titular", async ({
+  page,
+  context,
+}) => {
+  await inSettings(page, async (account) => {
+    await home(page);
+    await context.setOffline(true);
+    await enter(page, "mercado 100");
+    await expect(queue(page)).toContainText("· 1");
+    await context.clearCookies();
+    const expired = page.waitForResponse(
+      (r) => r.url().includes("/api/offline") && r.status() === 401,
+    );
+    await context.setOffline(false);
+    await expired;
+    await expect(queue(page)).toHaveCount(0);
+    const other = await account.another(page);
+    await expect(page.locator(".balance-trigger:visible")).toBeVisible();
+    await expect(
+      page.locator(".ledger-row").filter({ hasText: /mercado/i }),
+    ).toHaveCount(0);
+    await expect(queue(page)).toHaveCount(0);
+    await context.setOffline(true);
+    const locked = await reopen(page);
+    await expect(locked.getByText(/Para abrir .*inicia sesión/)).toBeVisible();
+    expect(await other.expenses()).toEqual([]);
+    expect(await account.expenses()).toEqual([]);
+    await locked.close();
+    await context.clearCookies();
+    await context.setOffline(false);
+    const restored = await context.newPage();
+    await account.signIn(restored);
+    await expect(queue(restored)).toContainText("· 0");
+    expect(await account.expenses()).toEqual([{ amount: 100, source: "text" }]);
+  });
+});
+
+test("sin IndexedDB conserva la entrada en línea y el cierre", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "indexedDB", { value: undefined });
+  });
+  await inSettings(page, async (account) => {
+    await page.goto("/es");
+    await expect(input(page)).toBeEditable();
+    await enter(page, "mercado 100");
+    await expect(page.locator(".balance-trigger:visible")).toContainText("100");
+    await expect(queue(page)).toHaveCount(0);
+    expect(await account.expenses()).toEqual([{ amount: 100, source: "text" }]);
+    await page.goto("/es/settings");
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await expect(page).toHaveURL(/login/);
+  });
+});
+
+test("Movimientos mantiene el gasto manual al sincronizar", async ({
+  page,
+  context,
+}) => {
+  await inSettings(page, async (account) => {
+    await enable(page);
+    await page.goto("/es/transactions");
+    await expect(
+      page.getByRole("button", { name: "Añadir movimiento" }),
+    ).toBeEnabled();
+    await context.setOffline(true);
+    await page.getByRole("button", { name: "Añadir movimiento" }).click();
+    const form = page.getByRole("dialog");
+    await form.getByLabel("Monto").fill("100");
+    await form.getByLabel("Nota").fill("Farmacia local");
+    await form.getByRole("button", { name: "Añadir", exact: true }).click();
+    const row = page
+      .locator(".ledger-row")
+      .filter({ hasText: "Farmacia local" });
+    await expect(row).toHaveAttribute("aria-busy", "true");
+    await context.setOffline(false);
+    await expect(row).toBeEnabled();
+    await expect(row).toHaveCount(1);
+    expect(await account.expenses()).toEqual([
+      { amount: 100, source: "manual" },
+    ]);
+  });
+});
+
+test("solo guarda recursos públicos y conserva el inicio si falla la actualización", async ({
+  page,
+  context,
+}) => {
+  await inSettings(page, async (account) => {
+    await account.seed();
+    await home(page);
+    await account.snapshot(page);
+    const paths = await page.evaluate(async () => {
+      const result: string[] = [];
+      for (const key of await caches.keys()) {
+        const cache = await caches.open(key);
+        for (const request of await cache.keys()) {
+          const url = new URL(request.url);
+          const response = await cache.match(request, { ignoreVary: true });
+          if (
+            url.origin !== location.origin ||
+            url.search ||
+            request.headers.has("authorization") ||
+            !response?.ok ||
+            response.url !== request.url ||
+            /private/i.test(response.headers.get("cache-control") ?? "")
+          )
+            throw Error("Recurso privado o inesperado");
+          result.push(url.pathname);
+        }
+      }
+      return result;
+    });
+    expect(paths).toContain("/es/offline");
+    for (const path of paths)
+      expect(path).toMatch(
+        /^\/(?:_next\/static\/|icons\/|manifest\.webmanifest$|(?:en|es)\/offline$)/,
+      );
+    await context.setOffline(true);
+    const failed = await page.evaluate(async () => {
+      try {
+        await navigator.serviceWorker.register("/sw.js?update=offline", {
+          updateViaCache: "none",
+        });
+        return false;
+      } catch {
+        return (
+          (await navigator.serviceWorker.ready).active?.state === "activated"
+        );
+      }
+    });
+    expect(failed).toBe(true);
+    await page.reload();
+    await expect(page.locator(".spend-main strong")).toContainText("1.000");
+    await expect(input(page)).toBeEditable();
   });
 });

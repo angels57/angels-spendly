@@ -119,7 +119,7 @@ function ShellStatus() {
 
 export function OfflineSettings({
   scope,
-  enabled = process.env.NEXT_PUBLIC_OFFLINE_ENABLED === "true",
+  enabled = process.env.NEXT_PUBLIC_OFFLINE_ENABLED !== "false",
 }: {
   scope: Scope;
   enabled?: boolean;
