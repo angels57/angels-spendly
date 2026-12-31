@@ -130,6 +130,8 @@ export type DeletedTransaction = TransactionInput & {
   id: string;
   source: (typeof SOURCES)[number];
   recurringId: string | null;
+  /** Cuota de la agenda que cubría el pago. */
+  agendaDue: string | null;
 };
 
 export async function deleteTransaction(
@@ -146,7 +148,7 @@ export async function deleteTransaction(
     .delete()
     .eq("id", id)
     .select(
-      "id, amount, kind, currency, occurred_on, category_id, note, source, recurring_id",
+      "id, amount, kind, currency, occurred_on, category_id, note, source, recurring_id, agenda_due",
     )
     .maybeSingle();
   if (error || !data) {
@@ -167,6 +169,7 @@ export async function deleteTransaction(
       note: data.note,
       source: data.source,
       recurringId: data.recurring_id,
+      agendaDue: data.agenda_due,
     },
   };
 }
@@ -180,6 +183,7 @@ export async function restoreTransaction(
       id: z.uuid(),
       source: z.enum(SOURCES),
       recurringId: z.uuid().nullable(),
+      agendaDue: z.iso.date().nullable(),
     })
     .safeParse(deleted);
   if (!parsed.success) return { ok: false, error: SAVE_ERROR };
@@ -198,6 +202,7 @@ export async function restoreTransaction(
       note: parsed.data.note,
       source: parsed.data.source,
       recurring_id: parsed.data.recurringId,
+      agenda_due: parsed.data.agendaDue,
     },
   });
   if (error) return { ok: false, error: SAVE_ERROR };

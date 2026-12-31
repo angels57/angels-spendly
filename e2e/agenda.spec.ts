@@ -187,6 +187,31 @@ test("agenda and early settlement", async ({ page }) => {
       .eq("recurring_id", rule.data.id)
       .throwOnError();
     expect(posted.data).toEqual([{ amount: 295000, agenda_due: due }]);
+    // Deleting the payment reopens the installment. Undo covers it again.
+    const nextRun = async () =>
+      (
+        await local
+          .from("recurring_transactions")
+          .select("next_run")
+          .eq("id", rule.data.id)
+          .single()
+          .throwOnError()
+      ).data!.next_run;
+    await page.goto("/es/transactions");
+    await page.getByRole("button", { name: /Casa/ }).first().click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Eliminar movimiento" })
+      .click();
+    await expect.poll(nextRun).toBe(due);
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await expect.poll(nextRun).not.toBe(due);
+    const restored = await local
+      .from("transactions")
+      .select("amount,agenda_due")
+      .eq("recurring_id", rule.data.id)
+      .throwOnError();
+    expect(restored.data).toEqual(posted.data);
     const tx = await local
       .from("transactions")
       .select("agenda_due,occurred_on")

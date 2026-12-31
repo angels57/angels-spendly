@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "1.2.1",
+    es: "Si borras un pago confirmado en la agenda, su cuota vuelve a quedar pendiente. Al deshacer, el pago recupera la cuota que cubría. Inicio cuenta todas las cuotas vencidas de tus gastos recurrentes.",
+    en: "Deleting a payment confirmed in the calendar makes its installment pending again. Undo restores the installment it covered. Home now counts every overdue installment of your recurring expenses.",
+  },
+  {
     version: "1.2.0",
     es: "Confirma los pagos nuevos y existentes desde la agenda con Pagar o vincula un gasto. Consulta también tus créditos y abona a préstamos personales. Los ingresos recurrentes siguen registrándose automáticamente. Consulta la sincronización desde el icono de nube en la barra superior de Inicio.",
     en: "Confirm new and existing payments in the calendar with Pay or link an expense. Review your credits and repay personal loans there too. Recurring income is still recorded automatically. Check sync status from the cloud icon at the top of Home.",

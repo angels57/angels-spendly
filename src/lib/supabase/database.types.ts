@@ -688,6 +688,7 @@ export type Database = {
         Args: { p_category_id: string }
         Returns: string
       }
+      agenda_advance: { Args: { p_rule: string }; Returns: undefined }
       agenda_pay: { Args: { p_list: string; p_rule: string; p_due: string; p_paid: string; p_cents: number; p_currency: string }; Returns: boolean }
       agenda_link:{Args:{p_list:string;p_rule:string;p_due:string;p_tx:string};Returns:boolean}
       generate_recurring: {

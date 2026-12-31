@@ -5,12 +5,17 @@ export function monthStart(iso: string, offset = 0) {
   d.setUTCMonth(d.getUTCMonth() + offset);
   return d.toISOString().slice(0, 10);
 }
-export function schedule(r: RecurringRow, end: string) {
+/** `paid`: cuotas ya cubiertas, posibles después de nextRun si se borró un pago anterior. */
+export function schedule(
+  r: RecurringRow,
+  end: string,
+  paid: ReadonlySet<string> = new Set(),
+) {
   const dates: string[] = [];
   if (!r.nextRun || r.kind !== "expense") return dates;
   let day = r.nextRun;
   while (day < end && (!r.endDate || day <= r.endDate)) {
-    dates.push(day);
+    if (!paid.has(day)) dates.push(day);
     if (r.frequency === "weekly") {
       day = shift(day, 7);
       continue;

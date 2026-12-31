@@ -38,3 +38,9 @@ it("combines same-day dues and excludes day eight", () => {
   expect(urgent(rows, "2028-01-31")?.cents).toBe(20);
   expect(weekAhead(rows, "2028-01-31")).toHaveLength(2);
 });
+it("omits installments already paid after a gap", () => {
+  expect(schedule(r, "2028-04-01", new Set(["2028-02-29"]))).toEqual([
+    "2028-01-31",
+    "2028-03-31",
+  ]);
+});

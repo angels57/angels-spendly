@@ -111,7 +111,15 @@ export function Agenda({
   );
   const all: Event[] = [
     ...rules.flatMap((r) =>
-      schedule(r, [end, shift(today, 7)].sort()[1]).map((day) => ({
+      schedule(
+        r,
+        [end, shift(today, 7)].sort()[1],
+        new Set(
+          entries.flatMap((x) =>
+            x.recurring_id === r.id ? [x.agenda_due ?? x.occurred_on] : [],
+          ),
+        ),
+      ).map((day) => ({
         day,
         r,
         rule: r,
