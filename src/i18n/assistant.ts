@@ -3,30 +3,13 @@ import type { Locale } from "./config";
 import { shift } from "@/lib/period-report";
 export const assistantText = {
   es: {
-    name: "Sugerencia de Spendly",
-    detail: "Ver detalle",
-    title: "Detalle financiero",
-    due: "Pagos pendientes",
-    end: "Cierre",
-    next: "Próximo cobro",
     show: "Mostrar cifras de esta tarjeta",
     hide: "Ocultar cifras de esta tarjeta",
   },
   en: {
-    name: "Spendly suggests",
-    detail: "View details",
-    title: "Financial details",
-    due: "Upcoming payments",
-    end: "Closing date",
-    next: "Next payday",
     show: "Show figures on this card",
     hide: "Hide figures on this card",
   },
-};
-// Dues before payday are already out of "left until payday".
-const RESERVED = {
-  es: " Ya está descontado de lo que te queda hasta cobrar.",
-  en: " It is already taken out of what is left until payday.",
 };
 export function adviceText(
   a: Advice,
@@ -100,8 +83,7 @@ export function adviceText(
           : a.first.label + " was due " + date(a.first.day) + ". ") +
           (es
             ? (many ? "Suman " : "Son ") + money(a.cents) + "."
-            : (many ? "They total " : "It is ") + money(a.cents) + ".") +
-          (a.reserved ? (es ? RESERVED.es : RESERVED.en) : ""),
+            : (many ? "They total " : "It is ") + money(a.cents) + "."),
         es ? "Ir a pagar" : "Go to payments",
         "/recurring",
       );
@@ -138,9 +120,8 @@ export function adviceText(
                   ? " vence el "
                   : " vence ") +
               when +
-              "." +
-              (a.reserved ? RESERVED.es : "")
-          : c.label + " · " + when + "." + (a.reserved ? RESERVED.en : ""),
+              "."
+          : c.label + " · " + when + ".",
         es ? "Revisar cuota" : "Review payment",
         "/recurring",
       );

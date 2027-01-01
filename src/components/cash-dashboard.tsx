@@ -3,13 +3,14 @@ import { cashFlow, commitments, outstanding } from "@/lib/personal";
 import { outlook, setAside } from "@/lib/outlook";
 import { recommend, savingsGap } from "@/lib/home-assistant";
 import { toCents } from "@/lib/money";
-import { homeSummary } from "@/lib/home-summary";
+import { homeSummary, spentCategories } from "@/lib/home-summary";
 import { cashLabels } from "@/i18n/cash";
 import {
   getCategories,
   getSummary,
   getPayPlan,
   getCurrentUser,
+  type Category,
 } from "@/lib/data";
 import {
   afterCommitments,
@@ -20,9 +21,9 @@ import {
 import { activitySchema, shift } from "@/lib/period-report";
 import { toISODate } from "@/lib/parser";
 import { createClient } from "@/lib/supabase/server";
-import type { CurrencyCode } from "@/lib/money";
+import type { CurrencyCode, CurrencyTotals } from "@/lib/money";
 import { CashView } from "./cash-view";
-import { getLocale } from "@/i18n/server";
+import { getDictionary, getLocale } from "@/i18n/server";
 import { cookies } from "next/headers";
 import { HIDE_AMOUNTS } from "@/lib/hide-cookie";
 
@@ -30,20 +31,27 @@ export async function CashDashboard({
   firstUse,
   list,
   now,
-  children,
+  categories,
+  others,
+  closing,
+  fallback,
 }: {
   firstUse: boolean;
-  children: React.ReactNode;
+  categories: Category[];
+  others: CurrencyTotals[];
+  closing: React.ReactNode;
+  /** The month on its own, when the balances cannot be loaded. */
+  fallback: React.ReactNode;
   list: { id: string; currency: CurrencyCode };
   now: Date;
 }) {
   const data = await dashboardData(list, now);
   if (!data)
     return (
-      <>
+      <div className="home-summary">
         <p role="alert">{cashLabels[await getLocale()].load}</p>
-        {children}
-      </>
+        {fallback}
+      </div>
     );
   const {
     advice,
@@ -53,12 +61,13 @@ export async function CashDashboard({
     opening,
     totals,
     today,
-    summary,
     m,
     start,
-    p,
     savings,
   } = data;
+  const spent = m.rows.flatMap((r) =>
+    r.kind === "expense" ? [{ categoryId: r.category_id, cents: r.cents }] : [],
+  );
   return (
     <CashView
       hideAmounts={(await cookies()).get(HIDE_AMOUNTS)?.value === "1"}
@@ -68,14 +77,21 @@ export async function CashDashboard({
       firstUse={firstUse}
       insights={data.insights}
       advice={advice}
-      end={period?.end}
-      history={children}
+      closing={closing}
       currency={list.currency}
       today={today}
-      totals={totals}
+      balance={totals.balanceCents}
       anchor={anchor ? { date: anchor.confirmed_on, opening } : undefined}
-      month={summary(m, start)}
-      pay={p && period ? summary(p, period.from) : null}
+      month={{
+        from: start,
+        expenses: spent.reduce((n, r) => n + r.cents, 0),
+      }}
+      categories={spentCategories(
+        spent,
+        categories,
+        (await getDictionary()).common.uncategorized,
+      )}
+      others={others}
       payday={period?.to}
       dues={dues?.data ?? []}
       savings={savings}
@@ -187,14 +203,6 @@ export async function dashboardData(
     (period && !p)
   )
     return null;
-  const summary = (a: typeof m, from: string) => ({
-    from,
-    income: a.rows.reduce((n, r) => n + (r.kind === "income" ? r.cents : 0), 0),
-    expenses: a.rows.reduce(
-      (n, r) => n + (r.kind === "expense" ? r.cents : 0),
-      0,
-    ),
-  });
   const totals = homeSummary(history, list.currency);
   const pocketed = setAside(totals.incomeCents - totals.spentCents, flow.data);
   const planned = (future?.data ?? []).map((tx) => ({
@@ -268,7 +276,6 @@ export async function dashboardData(
   const advice = recommend({
     projection: insights?.projection,
     today,
-    payday: period?.to,
     balance: spendable,
     planned: planned.reduce((n, d) => n + d.cents, 0),
     dues: dues.data,
@@ -288,10 +295,8 @@ export async function dashboardData(
     opening,
     totals,
     today,
-    summary,
     m,
     start,
-    p,
     savings,
     wantsLeft,
   };

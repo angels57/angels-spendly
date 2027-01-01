@@ -121,7 +121,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await page.getByRole("link", { name: "Cancelar" }).click();
     await expect(panel.locator(".plan-tools strong")).toContainText("65.000");
     await page.goto("/es");
-    await expect(page.locator(".spend-advice:visible")).toHaveAttribute(
+    await expect(page.locator(".home-notice:visible")).toHaveAttribute(
       "data-advice",
       "shortfall",
     );

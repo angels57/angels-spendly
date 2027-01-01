@@ -1,31 +1,26 @@
 "use client";
 import { useLocalHome } from "./offline-context";
 import { HeaderQueue } from "./offline-queue";
-
+import { MonthCard } from "./month-card";
 import { PersonalLoans } from "./personal-loans";
 import { OutlookDialog } from "./outlook-dialog";
 import { untilPayday, type Outlook } from "@/lib/outlook";
-import { assistantText, adviceText } from "@/i18n/assistant";
-import type { Advice } from "@/lib/home-assistant";
+import { adviceText } from "@/i18n/assistant";
+import { isUrgent, type Advice } from "@/lib/home-assistant";
+import { spentCategories, type SpentCategory } from "@/lib/home-summary";
 import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "./ui/dialog";
-import { cashLabels, spendingMessage } from "@/i18n/cash";
+import { cashLabels } from "@/i18n/cash";
 import Link from "next/link";
 import { useHiddenAmounts } from "@/lib/hidden-amounts";
+import { ArrowRight, CalendarClock, ChevronRight } from "lucide-react";
+import { useLocale, useLocalHref, useT } from "@/i18n/provider";
 import {
-  CalendarCheck,
-  ReceiptText,
-  Sparkles,
-  ArrowRight,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Wallet,
-} from "lucide-react";
-import { useLocale, useLocalHref } from "@/i18n/provider";
-import { formatMoney } from "@/lib/money";
+  formatMoney,
+  type CurrencyCode,
+  type CurrencyTotals,
+} from "@/lib/money";
 import { fromISODate, dateLocale } from "@/lib/dates";
 
-type Summary = { income: number; expenses: number; from: string };
 type Bill = { day: string; label: string; cents: number };
 type Props = {
   hideAmounts: boolean;
@@ -35,15 +30,16 @@ type Props = {
   personal: import("@/lib/personal").PersonalLoan[] | null;
   firstUse: boolean;
   insights: Outlook | null;
-  history: React.ReactNode;
+  /** How last month closed, during the first days of this one. */
+  closing: React.ReactNode;
   advice: Advice;
-  end?: string;
   anchor?: { date: string; opening: number };
-  currency: string;
+  currency: CurrencyCode;
   today: string;
-  totals: { incomeCents: number; spentCents: number; balanceCents: number };
-  month: Summary;
-  pay: Summary | null;
+  balance: number;
+  month: { expenses: number; from: string };
+  categories: SpentCategory[];
+  others: CurrencyTotals[];
   payday?: string;
   dues: Bill[];
   savings: number;
@@ -56,37 +52,49 @@ export function CashView({
   firstUse,
   insights,
   personal: serverPersonal,
-  history,
+  closing,
   advice,
-  end: serverEnd,
   anchor,
   currency,
   today: serverToday,
-  totals: serverTotals,
+  balance: serverBalance,
   month: serverMonth,
-  pay: serverPay,
+  categories: serverCategories,
+  others,
   payday: serverPayday,
   dues: serverDues,
   savings,
   wantsLeft,
 }: Props) {
   const local = useLocalHome();
-  const totals = local?.view ?? serverTotals;
+  const t = useT();
+  const locale = useLocale(),
+    labels = cashLabels[locale],
+    to = useLocalHref();
+  const balance = local?.view.balanceCents ?? serverBalance;
   const personal = local?.view.loans ?? serverPersonal;
   const today = local?.today ?? serverToday;
   const dues = [
     ...(local?.view.dues ?? serverDues),
     ...planned.filter((d) => d.day > today),
   ].sort((a, b) => a.day.localeCompare(b.day));
-  const spendable = totals.balanceCents - pocketed;
+  const spendable = balance - pocketed;
   const month = local?.view.month ?? serverMonth;
-  const pay = local?.view.pay === undefined ? serverPay : local.view.pay;
-  const end = local ? local.view.period?.end : serverEnd;
+  // Entries still waiting on this device count too, in their category.
+  let categories = serverCategories;
+  if (local?.view.month) {
+    const spent = Object.entries(local.view.spentThisMonth ?? {}).map(
+      ([categoryId, cents]) => ({ categoryId, cents }),
+    );
+    const rest = month.expenses - spent.reduce((n, r) => n + r.cents, 0);
+    categories = spentCategories(
+      [...spent, { categoryId: null, cents: rest }],
+      local.view.categories,
+      t.common.uncategorized,
+    );
+  }
   const payday = local ? local.view.period?.to : serverPayday;
-  const locale = useLocale(),
-    labels = cashLabels[locale],
-    to = useLocalHref();
-  const [hidden, setHidden] = useHiddenAmounts(hideAmounts);
+  const [hidden] = useHiddenAmounts(hideAmounts);
   const money = (n: number) => formatMoney(n, currency, locale);
   const amount = (n: number) => (hidden ? "••••••" : money(n));
   const date = (s: string, year = false) =>
@@ -95,232 +103,130 @@ export function CashView({
       month: "short",
       ...(year ? { year: "numeric" } : {}),
     });
-  const primary = pay ?? month;
   // Payday bills are paid with the next income, so they stay out of this one.
-  const left =
-    pay && payday ? untilPayday(spendable, dues, savings, payday) : null;
-  const bills = left && payday ? dues.filter((d) => d.day < payday) : dues;
-  const reserved = bills.reduce((n, d) => n + d.cents, savings + pocketed);
-  const loansFlow =
-    totals.balanceCents -
-    (anchor?.opening ?? 0) -
-    totals.incomeCents +
-    totals.spentCents;
-  const showAdvice = !(firstUse && !dues.length && advice.kind === "setup");
-  const close = end ?? (local?.view.staleMonth ? local.view.asOf : today);
-  const range =
-    (primary.from.slice(0, 7) === close.slice(0, 7) && locale === "es"
-      ? Number(primary.from.slice(-2))
-      : date(primary.from)) +
-    " – " +
-    date(close);
-  const t = assistantText[locale];
-  const tip = adviceText(advice, locale, today, money, date);
+  const { due, left } = untilPayday(spendable, dues, savings, payday ?? "9999");
+  const answer = left < 0 ? labels.short : labels.left;
+  const reserved = due + savings + pocketed;
+  const notice =
+    !local?.limited &&
+    isUrgent(advice) &&
+    !(firstUse && !dues.length && advice.kind === "setup")
+      ? adviceText(advice, locale, today, amount, date)
+      : null;
+  const minus = (label: React.ReactNode, cents: number) =>
+    cents > 0 && (
+      <div>
+        <dt>{label}</dt>
+        <dd>−{money(cents)}</dd>
+      </div>
+    );
   return (
-    <div className="home-summary">
-      <section className="spend-card">
-        <svg
-          aria-hidden
-          className="pointer-events-none absolute top-0 right-0"
-          width="140"
-          height="135"
-        >
-          {Array.from({ length: 24 }, (_, i) => (
-            <path
-              key={i}
-              d={`M ${i * 4} -10 Q 84 ${95 - i * 4} 156 ${62 + i * 3}`}
-              fill="none"
-              stroke="#fff"
-              strokeOpacity=".19"
-            />
-          ))}
-        </svg>
-
-        <button
-          className="spend-eye"
-          type="button"
-          aria-label={hidden ? t.show : t.hide}
-          onClick={() => setHidden(!hidden)}
-        >
-          {hidden ? <EyeOff size={20} /> : <Eye size={20} />}
-        </button>
-        <div className="spend-main">
-          <header>
-            <h2>
-              {left ? <CalendarCheck size={18} /> : <ReceiptText size={18} />}
-              {left
-                ? left.left < 0
-                  ? labels.short
-                  : labels.left
-                : pay
-                  ? labels.payExpenses
-                  : labels.monthExpenses}
-            </h2>
-            <small>
-              {left && payday ? labels.payday(date(payday)) : range}
-            </small>
-          </header>
-          <strong className={left && left.left < 0 ? "outflow" : ""}>
-            {amount(left ? Math.abs(left.left) : primary.expenses)}
-          </strong>
-          {left && (
-            <>
-              <p className="spend-basis">
-                {hidden
-                  ? "••••••"
-                  : labels.reserved(money(left.due), money(savings + pocketed))}
-              </p>
-              <p className="spend-total">
-                <span>{labels.payExpenses}</span>{" "}
-                <b>{amount(primary.expenses)}</b>
-              </p>
-            </>
-          )}
-          <p className="spend-caption">
-            {hidden
-              ? "••••••"
-              : spendingMessage(
-                  primary.expenses,
-                  primary.income,
-                  locale,
-                  !!pay,
-                )}
-          </p>
-          {!hidden && !local?.limited && showAdvice && (
-            <OutlookDialog
-              dues={dues}
-              insights={insights}
-              currency={currency}
-              balance={spendable}
-              savings={savings}
-              wantsLeft={wantsLeft}
-              today={today}
-            />
-          )}
-        </div>
-        <Dialog>
-          <DialogTrigger disabled={hidden} className="balance-trigger">
-            <span>
-              <Wallet size={19} />
-              <span>{labels.actual}</span> · {date(today)}
-            </span>
-            <b className={totals.balanceCents < 0 ? "outflow" : ""}>
-              {amount(totals.balanceCents)}
-            </b>
-            <small>
-              <span>{t.detail}</span>
-              <ChevronRight size={17} />
-            </small>
-          </DialogTrigger>
-          <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain sm:max-w-lg">
-            <DialogTitle>{t.title}</DialogTitle>
-            <div className="cash-detail">
-              <h3>
-                {labels.actual} · {date(today, true)}
-              </h3>
-              <b>{money(totals.balanceCents)}</b>
-              <p>
-                {anchor
-                  ? labels.opening +
-                    " " +
-                    date(anchor.date, true) +
-                    " · " +
-                    money(anchor.opening)
-                  : labels.historyTotal}
-              </p>
-              <p>
-                {labels.income} {money(totals.incomeCents)} · {labels.expenses}{" "}
-                {money(totals.spentCents)}
-                {loansFlow !== 0 && (
-                  <>
-                    {" "}
-                    · {labels.loans} {money(loansFlow)}
-                  </>
-                )}
-              </p>
-              {pay && (
-                <>
-                  <h3>
-                    {labels.payExpenses} · {range}
-                  </h3>
-                  <p>
-                    {labels.income} {money(pay.income)} · {labels.period}{" "}
-                    {money(pay.income - pay.expenses)}
-                  </p>
-                  {payday && (
-                    <p>
-                      {t.next} · {date(payday)}
-                    </p>
-                  )}
-                  {anchor && anchor.date >= pay.from && (
-                    <p>{labels.explanation}</p>
-                  )}
-                </>
-              )}
-              <h3>
-                {labels.monthExpenses} · {money(month.expenses)}
-              </h3>
-              <p>
-                {labels.income} {money(month.income)} · {labels.monthly}{" "}
-                {money(month.income - month.expenses)}
-              </p>
-              {reserved > 0 && (
-                <>
-                  <h3>
-                    {labels.total} · {money(reserved)}
-                  </h3>
-                  {bills.map((d, i) => (
-                    <p key={i}>
-                      {date(d.day)} · {d.label} · {money(d.cents)}
-                    </p>
-                  ))}
-                  {pocketed > 0 && (
-                    <p>
-                      {labels.pocketed} · {money(pocketed)}
-                    </p>
-                  )}
-                  {savings > 0 && (
-                    <p>
-                      {labels.savings} · {money(savings)}
-                    </p>
-                  )}
-                </>
-              )}
-              <h3>{labels.history}</h3>
-            </div>
-            {history}
-          </DialogContent>
-        </Dialog>
-      </section>
-      {!hidden && <HeaderQueue />}
-      {!hidden && (
-        <PersonalLoans
-          loans={personal}
-          currency={currency}
-          today={today}
-          balance={totals.balanceCents}
-        />
-      )}
-      {!hidden && !local?.limited && showAdvice && (
-        <article
-          className="spend-advice"
-          aria-label={t.name}
-          data-advice={advice.kind}
-        >
+    <>
+      {notice && (
+        <article className="home-notice" data-advice={advice.kind}>
+          <CalendarClock aria-hidden size={20} />
           <div>
-            <span>
-              <Sparkles size={19} />
-              {t.name}
-            </span>
-            <h2>{tip.title}</h2>
-            <p>{tip.body}</p>
+            <h2>{notice.title}</h2>
+            <p>{notice.body}</p>
           </div>
-          <Link href={to(tip.path)}>
-            {tip.cta}
+          <Link href={to(notice.path)}>
+            {notice.cta}
             <ArrowRight size={17} />
           </Link>
         </article>
       )}
-    </div>
+      <div className="home-summary">
+        <MonthCard
+          month={month.from}
+          current={today.slice(0, 8) + "01"}
+          currency={currency}
+          expenses={month.expenses}
+          categories={categories}
+          others={others}
+          hideAmounts={hideAmounts}
+          offline={local?.limited}
+        >
+          <Dialog>
+            <DialogTrigger disabled={hidden} className="balance-trigger">
+              <span>
+                {payday ? answer : labels.actual}
+                <small>
+                  {payday ? labels.payday(date(payday)) : date(today)}
+                </small>
+              </span>
+              <b className={(payday ? left : balance) < 0 ? "outflow" : ""}>
+                {amount(payday ? Math.abs(left) : balance)}
+              </b>
+              <ChevronRight size={18} />
+            </DialogTrigger>
+            <DialogContent className="max-h-[88dvh] overflow-y-auto overscroll-contain p-5 sm:max-w-md">
+              <DialogTitle className="pr-8 text-xl font-extrabold">
+                {payday ? labels.how : labels.actual}
+              </DialogTitle>
+              <dl className="cash-sum">
+                <div>
+                  <dt>
+                    {labels.actual}
+                    <small>
+                      {anchor
+                        ? labels.opening +
+                          " " +
+                          date(anchor.date, true) +
+                          " · " +
+                          money(anchor.opening)
+                        : labels.historyTotal}
+                    </small>
+                  </dt>
+                  <dd className={balance < 0 ? "text-destructive" : ""}>
+                    {money(balance)}
+                  </dd>
+                </div>
+                {minus(
+                  <>
+                    {labels.bills}
+                    {!local?.limited && (
+                      <Link href={to("/recurring")}>{labels.agenda}</Link>
+                    )}
+                  </>,
+                  due,
+                )}
+                {minus(labels.savings, savings)}
+                {minus(labels.pocketed, pocketed)}
+                {(payday || reserved > 0) && (
+                  <div className="cash-total">
+                    <dt>{payday ? answer : labels.after}</dt>
+                    <dd className={left < 0 ? "text-destructive" : ""}>
+                      {money(payday ? Math.abs(left) : left)}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              {!local?.limited && (
+                <OutlookDialog
+                  dues={dues}
+                  insights={insights}
+                  currency={currency}
+                  balance={spendable}
+                  savings={savings}
+                  wantsLeft={wantsLeft}
+                  today={today}
+                />
+              )}
+            </DialogContent>
+          </Dialog>
+        </MonthCard>
+        {closing}
+        {!hidden && <HeaderQueue />}
+        {/* Plan → Loans needs a connection: without one they stay at hand here. */}
+        {!hidden && local?.limited && (
+          <PersonalLoans
+            loans={personal}
+            currency={currency}
+            today={today}
+            balance={balance}
+          />
+        )}
+      </div>
+    </>
   );
 }

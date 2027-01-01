@@ -348,11 +348,16 @@ test("un segundo dispositivo liquida antes de enviar el abono", async ({
     const other = await browser.newPage({ baseURL });
     try {
       await account.signIn(other);
+      await other.goto("/es/plan/credits");
       await other.getByRole("button", { name: "Pagar", exact: true }).click();
       await other
         .getByRole("dialog")
         .getByRole("button", { name: /Pagar/ })
         .click();
+      await expect(
+        other.getByRole("button", { name: "Pagar", exact: true }),
+      ).toHaveCount(0);
+      await other.goto("/es");
       await expect(other.locator(".balance-trigger:visible")).toContainText(
         "1.000",
       );
@@ -361,7 +366,6 @@ test("un segundo dispositivo liquida antes de enviar el abono", async ({
     }
     await context.setOffline(false);
     await expect(queue(page)).toContainText("Requiere revisión");
-    await expect(page.getByText(/^Debo · .*0$/)).toBeVisible();
     await expect(page.locator(".balance-trigger:visible")).toContainText(
       "1.000",
     );

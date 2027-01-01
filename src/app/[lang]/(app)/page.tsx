@@ -11,7 +11,8 @@ import { connection } from "next/server";
 import { DashboardSkeleton } from "@/components/skeletons";
 import { CashDashboard } from "@/components/cash-dashboard";
 
-import { MonthClosing, MonthSummary } from "@/components/month-summary";
+import { MonthCard, MonthClosing } from "@/components/month-card";
+import { homeSummary, spentCategories } from "@/lib/home-summary";
 import { DashboardFeed } from "@/components/dashboard-feed";
 import {
   getActiveList,
@@ -102,45 +103,64 @@ async function Dashboard({
   const spentIn = (rows: SummaryRow[]) =>
     totalsByCurrency(rows, list.currency)[0].spentCents;
 
-  const [user, dict] = await Promise.all([getCurrentUser(), getDictionary()]);
+  const [user, dict, store] = await Promise.all([
+    getCurrentUser(),
+    getDictionary(),
+    cookies(),
+  ]);
+  const hideAmounts = store.get(HIDE_AMOUNTS)?.value === "1";
+  const totals = homeSummary(monthTransactions, list.currency);
+  const card = (
+    <MonthCard
+      month={toISODate(month)}
+      current={toISODate(currentMonth)}
+      currency={list.currency}
+      expenses={totals.spentCents}
+      categories={spentCategories(
+        expenses(monthTransactions).map((tx) => ({
+          categoryId: tx.categoryId,
+          cents: tx.amountCents,
+        })),
+        categories,
+        dict.common.uncategorized,
+      )}
+      others={totals.others}
+      summary={{ income: totals.incomeCents, balance: totals.balanceCents }}
+      hideAmounts={hideAmounts}
+    />
+  );
   return (
     <OfflineHome
       scope={{ userId: user.id, listId: list.id, currency: list.currency }}
     >
-      {isCurrent && <h1 className="sr-only">{dict.nav.home}</h1>}
+      <h1 className="sr-only">{dict.nav.home}</h1>
       <div className={isCurrent ? "home-layout" : "home-past"}>
         {isCurrent ? (
-          <CashDashboard firstUse={firstUse} list={list} now={now}>
-            <MonthSummary
-              transactions={monthTransactions}
-              categories={categories}
-              currency={list.currency}
-              month={month}
-              now={now}
-            />
-            {closing && (
-              <MonthClosing
-                month={lastMonth}
-                previousMonth={monthBefore}
-                spentCents={spentIn(closing[0])}
-                previousSpentCents={spentIn(closing[1])}
-                currency={list.currency}
-                now={now}
-              />
-            )}
-          </CashDashboard>
-        ) : (
-          <MonthSummary
-            transactions={monthTransactions}
-            categories={categories}
-            currency={list.currency}
-            month={month}
+          <CashDashboard
+            firstUse={firstUse}
+            list={list}
             now={now}
+            categories={categories}
+            others={totals.others}
+            fallback={card}
+            closing={
+              closing && (
+                <MonthClosing
+                  month={toISODate(lastMonth)}
+                  spentCents={spentIn(closing[0])}
+                  previousSpentCents={spentIn(closing[1])}
+                  currency={list.currency}
+                  hideAmounts={hideAmounts}
+                />
+              )
+            }
           />
+        ) : (
+          card
         )}
         <DashboardFeed
           owner={user.id}
-          hideAmounts={(await cookies()).get(HIDE_AMOUNTS)?.value === "1"}
+          hideAmounts={hideAmounts}
           personal={personal}
           payday={plan ? payPeriod(now, plan).to : undefined}
           recent={recent}

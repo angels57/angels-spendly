@@ -117,13 +117,21 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
     ).toHaveCount(0);
     const hero = page
       .locator("section")
-      .filter({ hasText: "Saldo actual" })
+      .filter({ hasText: "Gastos del mes" })
       .first();
-    await expect(hero).toContainText("1.923.000");
+    // The row opens one sum; the balance is its first line.
+    const trigger = hero.locator(".balance-trigger");
+    const detail = page.getByRole("dialog");
+    const balance = async (text: string) => {
+      await trigger.click();
+      await expect(detail.locator("dd").first()).toContainText(text);
+      await page.keyboard.press("Escape");
+      await expect(detail).toBeHidden();
+    };
+    await balance("1.923.000");
     await page.reload();
     // Pending savings lower what is left, never the balance itself.
-    await expect(hero.locator(".balance-trigger")).not.toContainText("200.000");
-    await expect(hero.locator(".balance-trigger")).toContainText("1.923.000");
+    await balance("1.923.000");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,
@@ -141,7 +149,8 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
     });
     if (tx.error) throw tx.error;
     await page.reload();
-    await expect(hero).toContainText("1.913.000");
+    await expect(hero.locator(".spend-main > strong")).toContainText("10.000");
+    await balance("1.913.000");
     const check = await local.from("cash_checks").insert({
       user_id: ids[0],
       list_id: list.data!.id,
@@ -154,32 +163,29 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
     });
     if (check.error) throw check.error;
     await page.reload();
-    await expect(hero).toContainText("45.470");
-    await expect(hero.getByText("Gastos de la quincena")).toBeVisible();
-    await expect(hero.locator(".spend-caption")).toContainText(
-      "No hay ingresos",
-    );
-    const assistant = page.locator(".spend-advice:visible");
+    await balance("45.470");
+    const assistant = page.locator(".home-notice:visible");
     await expect(assistant).toHaveAttribute("data-advice", "shortfall");
-    await hero.getByText("Saldo actual", { exact: true }).click();
-    const detail = page.getByRole("dialog");
+    await trigger.click();
     for (const label of [
-      "Resultado del mes",
+      "Cómo se calcula",
       "55.470",
-      "Bicicleta",
-      "Categorías y meses anteriores",
+      "Pagos previstos",
+      "Ahorro pendiente",
+      "Te falta hasta cobrar",
     ])
       await expect(detail).toContainText(label);
     await page.keyboard.press("Escape");
     await page
       .getByRole("button", { name: "Ocultar cifras de esta tarjeta" })
       .click();
-    await expect(hero).not.toContainText("45.470");
-    await expect(assistant).toHaveCount(0);
+    await expect(hero).not.toContainText("10.000");
+    // The warning stays, without its figures.
+    await expect(assistant).toContainText("••••••");
     await page
       .getByRole("button", { name: "Mostrar cifras de esta tarjeta" })
       .click();
-    await expect(hero).toContainText("45.470");
+    await expect(hero).toContainText("10.000");
     await page.getByRole("button", { name: "Más", exact: true }).click();
     await page.getByRole("button", { name: "Categorías", exact: true }).click();
     await expect(page).toHaveURL(/categories$/);
@@ -200,8 +206,9 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
       .throwOnError();
     await page.goto("/es");
     await expect(hero).toBeVisible();
-    await expect(hero.locator(".spend-caption")).toContainText("97,2 %");
-    await expect(hero.locator(".spend-total")).toContainText("3.229.240");
+    await expect(hero.locator(".spend-main > strong")).toContainText(
+      "3.229.240",
+    );
     await expect(hero).toContainText(/Te (queda|falta) hasta cobrar/);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: "/private/tmp/spendly-check-home.png" });
@@ -280,11 +287,14 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
         await expect(scroll.locator(".app-content")).not.toBeEmpty();
         if (!route) {
           await expect(hero).toBeVisible();
-          await expect(page.locator(".spend-advice:visible")).toBeVisible();
+          await expect(page.locator(".home-notice:visible")).toBeVisible();
+          await trigger.click();
           await page
-            .getByRole("button", { name: "Proyección y simulador" })
+            .getByRole("button", { name: "Simular una compra" })
             .click();
-          const dialog = page.getByRole("dialog");
+          const dialog = page.getByRole("dialog", {
+            name: "Proyección y simulador",
+          });
           await expect(dialog.getByText("Últimos 7 días")).toBeVisible();
           await expect(
             dialog.getByText("Límite diario orientativo"),
@@ -357,6 +367,8 @@ test("saldo acumulado en Inicio sin reservas ni ingresos futuros", async ({
           ).toBeVisible();
           await page.keyboard.press("Escape");
           await expect(dialog).toBeHidden();
+          await page.keyboard.press("Escape");
+          await expect(detail).toBeHidden();
           await expect(
             page.locator(".home-feed .quick-dock:visible"),
           ).toHaveCount(width > 700 ? 1 : 0);

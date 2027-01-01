@@ -86,7 +86,7 @@ for (const lang of ["es", "en"] as const) {
       await expect(
         page.getByRole("heading", { name: t.homeDesign.first }),
       ).toBeVisible();
-      await expect(page.locator(".home-summary .spend-advice")).toHaveCount(0);
+      await expect(page.locator(".home-notice")).toHaveCount(0);
       await entry.fill("Atlas");
       await entry.press("Enter");
       await expect(

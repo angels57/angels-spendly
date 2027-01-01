@@ -252,9 +252,13 @@ test("agenda and early settlement", async ({ page }) => {
       ).data!.length;
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/es");
-    const advice = page.locator(".spend-advice:visible");
+    const advice = page.locator(".home-notice:visible");
     await expect(advice).toHaveAttribute("data-advice", "overdue");
     await expect(advice).toContainText("Energía");
+    // What is urgent comes before the month's card.
+    expect((await advice.boundingBox())!.y).toBeLessThan(
+      (await page.locator(".spend-card:visible").boundingBox())!.y,
+    );
     await advice.getByRole("link", { name: "Ir a pagar" }).click();
     await page
       .locator(".payment-row:visible")
@@ -268,16 +272,19 @@ test("agenda and early settlement", async ({ page }) => {
     await expect.poll(count).toBe(0);
     // One simulator answers with cash and discretionary money.
     await page.goto("/es");
-    await page.getByRole("button", { name: "Proyección y simulador" }).click();
-    const question = page.getByLabel("Simular una compra");
+    await page.locator(".balance-trigger:visible").click();
+    await page.getByRole("button", { name: "Simular una compra" }).click();
+    const simulator = page.getByRole("dialog", {
+      name: "Proyección y simulador",
+    });
+    const question = simulator.getByLabel("Simular una compra");
     await question.fill("zapatos 300 mil");
-    await expect(page.getByRole("dialog")).toContainText(
+    await expect(simulator).toContainText(
       /Tienes el dinero, pero supera tus gustos en .*200\.000/,
     );
     await question.fill("libro 50 mil");
-    await expect(page.getByRole("dialog")).toContainText(
-      /entra en tus gustos.*50\.000/,
-    );
+    await expect(simulator).toContainText(/entra en tus gustos.*50\.000/);
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     // Doubtful amounts warn before saving, and a saved expense can be undone.
     const entry = page.getByLabel("Nuevo gasto", { exact: true });

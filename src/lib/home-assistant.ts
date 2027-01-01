@@ -8,8 +8,6 @@ export type AdviceInput = {
   /** Expenses already recorded for a later day this period. */
   planned?: number;
   today: string;
-  /** Dues before it are already taken out of what is left. */
-  payday?: string;
   dues: Due[];
   credits: (Due & { linked: boolean })[];
   activity: Activity;
@@ -33,7 +31,6 @@ export function recommend({
   balance,
   planned = 0,
   today,
-  payday,
   dues,
   credits,
   activity: a,
@@ -50,7 +47,6 @@ export function recommend({
       count: overdue.length,
       cents,
       first: overdue[0],
-      reserved: !!payday,
     } as const;
   }
   const batch = urgent(dues, today);
@@ -67,7 +63,6 @@ export function recommend({
     return {
       kind: "credit",
       credit,
-      reserved: !!payday && credit.day < payday,
     } as const;
   }
   const expenses = a.rows.filter((r) => r.kind === "expense");
@@ -122,3 +117,16 @@ export function recommend({
   return { kind: "review" } as const;
 }
 export type Advice = ReturnType<typeof recommend>;
+
+const URGENT: Advice["kind"][] = [
+  "shortfall",
+  "overdue",
+  "batch",
+  "credit",
+  "over",
+  "forecast",
+  "setup",
+];
+/** Home only interrupts for what needs action; Plan and Tasks cover the rest. */
+export const isUrgent = (advice: Pick<Advice, "kind">) =>
+  URGENT.includes(advice.kind);

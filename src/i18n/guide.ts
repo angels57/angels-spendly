@@ -58,20 +58,20 @@ export const guide: Record<"es" | "en", Guide> = {
         title: "¿Cómo va mi presupuesto?",
         steps: [
           [
-            "Mes y quincena",
-            "Te queda hasta cobrar es tu saldo menos los pagos previstos, el ahorro de la quincena y los gastos anotados con fecha futura antes del cobro. Apartar dinero en un bolsillo no cambia esa cifra. Debajo ves los gastos de la quincena frente a tus ingresos. Toca Saldo actual para ver el desglose.",
+            "Gastos del mes",
+            "La tarjeta muestra lo que llevas gastado en el mes y las tres categorías con más gasto. Toca una para ver sus movimientos o usa las flechas para ir a otro mes. Del 1 al 5 también verás cómo cerró el mes anterior.",
           ],
           [
-            "Hasta el próximo cobro",
-            "El saldo actual parte de la base indicada y suma los ingresos menos los gastos desde esa fecha. Sin una base, incluye todo el historial. Los pagos y el ahorro pendientes no reducen el saldo, pero sí lo que te queda hasta cobrar.",
+            "Te queda hasta cobrar",
+            "Es tu saldo menos los pagos previstos, el ahorro de la quincena y los gastos anotados con fecha futura antes del cobro. Apartar dinero en un bolsillo no cambia esa cifra. Toca la fila para ver la resta. El saldo actual parte de la base indicada y suma los ingresos menos los gastos desde esa fecha. Sin una base, incluye todo el historial.",
           ],
           [
-            "Sugerencia de Spendly",
-            "Primero se revisan los pagos que no cubre el saldo, los vencidos y los más cercanos. Luego se revisan gastos, ahorro y tareas. Las sugerencias no mueven dinero.",
+            "Avisos",
+            "Arriba solo aparece lo urgente: pagos que no cubre el saldo, vencidos o muy cercanos, y excesos del presupuesto. Los avisos no mueven dinero.",
           ],
           [
             "Antes de comprar",
-            "En Proyección y simulador escribe, por ejemplo, «zapatos 300 mil». Verás si tienes el dinero y si entra en tus gustos. No se registra ningún gasto.",
+            "Toca Te queda hasta cobrar y luego Simular una compra. Escribe, por ejemplo, «zapatos 300 mil». Verás si tienes el dinero y si entra en tus gustos. No se registra ningún gasto.",
           ],
           [
             "Al registrar una compra",
@@ -119,6 +119,10 @@ export const guide: Record<"es" | "en", Guide> = {
           [
             "Vincular abonos",
             "Busca el gasto ya registrado dentro del crédito. No registres la cuota dos veces.",
+          ],
+          [
+            "Préstamos personales",
+            "Lo que debes y lo que te deben está al final de esta pantalla. Ahí puedes pagar, cobrar, cambiar la fecha o borrar.",
           ],
         ],
       },
@@ -292,20 +296,20 @@ export const guide: Record<"es" | "en", Guide> = {
         title: "How is my budget tracking?",
         steps: [
           [
-            "Month and pay period",
-            "Left until payday is your balance minus bills due, this period’s savings and expenses dated before payday. Moving money into a pocket does not change it. Below it, spending is compared with your income. Open Current balance for a breakdown.",
+            "Monthly spending",
+            "The card shows what you have spent this month and your three largest categories. Tap one to see its transactions, or use the arrows to change month. From the 1st to the 5th you also see how last month closed.",
           ],
           [
-            "Until payday",
-            "Your balance includes the opening amount plus income minus expenses since that date. Without an opening amount it covers all records. Bills and pending savings do not reduce it, but they do reduce what is left until payday.",
+            "Left until payday",
+            "It is your balance minus bills due, this period’s savings and expenses dated before payday. Moving money into a pocket does not change it. Tap the row to see the sum. Your balance includes the opening amount plus income minus expenses since that date. Without an opening amount it covers all records.",
           ],
           [
-            "Spendly suggests",
-            "Shortfalls, overdue bills and the nearest payments come first, followed by spending, savings and tasks. Suggestions never move money.",
+            "Alerts",
+            "Only what is urgent appears at the top: bills your balance cannot cover, overdue or very near payments, and overspending. Alerts never move money.",
           ],
           [
             "Before you buy",
-            "In Forecast and simulator, type for example “shoes 100”. You will see whether you have the money and whether it fits your fun money. Nothing is recorded.",
+            "Tap Left until payday, then Simulate a purchase. Type for example “shoes 100”. You will see whether you have the money and whether it fits your fun money. Nothing is recorded.",
           ],
           [
             "Log purchases",
@@ -353,6 +357,10 @@ export const guide: Record<"es" | "en", Guide> = {
           [
             "Link a payment",
             "Find the existing expense instead of recording it twice.",
+          ],
+          [
+            "Personal loans",
+            "What you owe and what you are owed is at the end of this page. There you can pay, collect, change the date or delete.",
           ],
         ],
       },

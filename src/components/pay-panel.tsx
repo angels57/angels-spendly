@@ -34,6 +34,7 @@ import {
 import { getDictionary, getLocale, getLocalHref } from "@/i18n/server";
 import { fromISODate, dateLocale } from "@/lib/dates";
 import { CreditPanel } from "./credit-panel";
+import { PersonalLoans } from "./personal-loans";
 import { formatMoney } from "@/lib/money";
 import { Pockets } from "./pockets";
 import { margin } from "@/lib/pay-plan";
@@ -245,6 +246,11 @@ export async function PayPanel({
       <>
         {heading(screen)}
         <CreditPanel listId={listId} currency={currency} today={today} />
+        <PersonalLoans
+          loans={await getPersonal(listId, currency)}
+          currency={currency}
+          today={today}
+        />
       </>,
     );
   const spent = rows.reduce(

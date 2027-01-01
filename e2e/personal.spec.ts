@@ -49,24 +49,29 @@ test("préstamos personales desde el inicio móvil", async ({ page }) => {
     await input.fill("Le devolví 200 a Juan");
     await input.press("Enter");
     await expect(page.locator(".balance-trigger")).toContainText("300");
+    // Personal loans are managed in Plan → Loans.
+    await page.goto("/es/plan/credits");
     await page.getByRole("button", { name: "Pagar", exact: true }).click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: /Pagar/ })
       .click();
-    await expect(page.locator(".balance-trigger")).not.toContainText("300");
     await expect(
       page.getByRole("button", { name: "Pagar", exact: true }),
     ).toHaveCount(0);
+    await page.goto("/es");
+    await expect(page.locator(".balance-trigger")).not.toContainText("300");
     await input.fill("Le presté 250 a Ana");
     await input.press("Enter");
     await expect(page.locator(".balance-trigger")).toContainText("250");
+    await page.goto("/es/plan/credits");
     await page.getByRole("button", { name: "Sin fecha" }).click();
     await page
       .getByLabel("Fecha de devolución", { exact: true })
       .fill("2099-12-20");
     await page.getByRole("button", { name: "Guardar fecha" }).click();
     await expect(page.getByRole("button", { name: /2099/ })).toBeVisible();
+    await page.goto("/es");
     await input.fill("Ana me devolvió 250");
     await input.press("Enter");
     await expect(page.locator(".balance-trigger")).not.toContainText("250");
@@ -86,7 +91,10 @@ test("préstamos personales desde el inicio móvil", async ({ page }) => {
     await page.goto("/es");
     await input.fill("María me prestó 750 hasta la próxima quincena");
     await input.press("Enter");
-    await expect(page.locator(".balance-trigger")).toContainText("750");
+    // 750 in hand minus 1.000 still to save.
+    await expect(page.locator(".balance-trigger")).toContainText(
+      /Te falta hasta cobrar.*250/,
+    );
     await page.goto("/es/plan");
     await expect(
       page.getByText(/Próxima quincena.*750.*250/).first(),

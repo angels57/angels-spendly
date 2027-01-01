@@ -30,7 +30,8 @@ export function PersonalLoans({
   loans: PersonalLoan[] | null;
   currency: string;
   today: string;
-  balance: number;
+  /** Left out where the balance is not loaded. */
+  balance?: number;
 }) {
   const local = useLocalHome();
   const t = useT();
@@ -81,6 +82,7 @@ export function PersonalLoans({
     );
   return (
     <section className="rounded-2xl border bg-card p-4 text-sm">
+      <h2 className="mb-2 text-base font-extrabold">{title}</h2>
       <div className="flex flex-wrap justify-between gap-2 font-semibold">
         <span>
           {lt.iOwe} · {money(pay)}
@@ -89,7 +91,7 @@ export function PersonalLoans({
           {lt.owedToMe} · {money(receive)}
         </span>
       </div>
-      {pay > 0 && (
+      {pay > 0 && balance !== undefined && (
         <p className="mt-1 text-muted-foreground">
           {lt.afterRepayment} · {money(balance - pay)}
         </p>
@@ -255,7 +257,7 @@ export function PersonalLoans({
       })}
       <details className="mt-3">
         <summary className="min-h-11 cursor-pointer py-3 font-semibold text-primary">
-          {title} · {lt.history}
+          {lt.history}
         </summary>
         {loans.map((l) => (
           <div key={l.id} className="mt-2 border-t pt-2 wrap-anywhere">

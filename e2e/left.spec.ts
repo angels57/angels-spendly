@@ -94,7 +94,7 @@ test("lo que queda hasta cobrar, préstamos y búsqueda", async ({ page }) => {
       )
       .throwOnError();
 
-    const left = page.locator(".spend-main > strong:visible");
+    const left = page.locator(".balance-trigger:visible b");
     await page.goto("/es");
     // 1.000.000 − 7.000 − 200.000 of savings still to set aside.
     await expect(left).toHaveText(/793\.000/);
@@ -134,20 +134,23 @@ test("lo que queda hasta cobrar, préstamos y búsqueda", async ({ page }) => {
     // A repayment said out loud is a repayment, and it can be undone.
     await input.fill("Le presté 100 mil a Ana");
     await input.press("Enter");
-    await expect(page.locator(".balance-trigger")).toContainText("893.000");
+    await expect(left).toContainText("653.000");
     await input.fill("Ana me pagó 20 mil");
     await input.press("Enter");
-    await expect(page.locator(".balance-trigger")).toContainText("913.000");
+    await expect(left).toContainText("673.000");
     await page.getByRole("button", { name: "Deshacer" }).first().click();
-    await expect(page.locator(".balance-trigger")).toContainText("893.000");
+    await expect(left).toContainText("653.000");
 
-    // A loan recorded by mistake can be deleted.
-    await page.getByText("Préstamos personales · Historial").click();
+    // A loan recorded by mistake can be deleted, in Plan → Loans.
+    await page.goto("/es/plan/credits");
+    await page.getByText("Historial", { exact: true }).click();
     page.once("dialog", (dialog) => dialog.accept());
     await page
       .getByRole("button", { name: /Eliminar préstamo de Ana/ })
       .click();
-    await expect(page.locator(".balance-trigger")).toContainText("993.000");
+    await expect(page.getByText("Ana")).toHaveCount(0);
+    await page.goto("/es");
+    await expect(left).toContainText("753.000");
 
     // Search without accents, in every month.
     await page.goto("/es/transactions?q=cafe");

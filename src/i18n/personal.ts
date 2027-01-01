@@ -21,7 +21,7 @@ export const loanLabels = {
     useListCurrency: "Usa la moneda de la lista",
     checkDueDate: "Revisa la fecha de devolución",
     checkBalanceOrChooseALoanOnHome:
-      "Revisa el saldo o elige el préstamo en Inicio",
+      "Revisa el saldo o elige el préstamo en Plan → Créditos",
     loanActivitySaved: "Movimiento de préstamo registrado",
     repayment: "Devolución",
     collection: "Cobro",
@@ -65,7 +65,8 @@ export const loanLabels = {
     history: "History",
     useListCurrency: "Use list currency",
     checkDueDate: "Check due date",
-    checkBalanceOrChooseALoanOnHome: "Check balance or choose a loan on Home",
+    checkBalanceOrChooseALoanOnHome:
+      "Check balance or choose a loan in Plan → Loans",
     loanActivitySaved: "Loan activity saved",
     repayment: "Repayment",
     collection: "Collection",

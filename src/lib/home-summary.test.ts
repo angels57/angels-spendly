@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { homeSummary } from "./home-summary";
+import { homeSummary, spentCategories } from "./home-summary";
 
 const expense = {
   categoryId: null,
@@ -35,4 +35,23 @@ it("shows zero for an empty month and preserves negative balances", () => {
     others: [],
   });
   expect(homeSummary([expense], "COP").balanceCents).toBe(-expense.amountCents);
+});
+
+it("ranks the month's categories, adding split rows and naming the rest", () => {
+  const food = { id: "food", name: "Comida", emoji: "🥑" };
+  expect(
+    spentCategories(
+      [
+        { categoryId: "food", cents: 100 },
+        { categoryId: null, cents: 250 },
+        { categoryId: "food", cents: 200 },
+        { categoryId: "gone", cents: 0 },
+      ],
+      [food],
+      "Sin categoría",
+    ),
+  ).toEqual([
+    { ...food, cents: 300 },
+    { id: "none", name: "Sin categoría", emoji: "💸", cents: 250 },
+  ]);
 });

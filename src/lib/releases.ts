@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "1.6.0",
+    es: "Inicio es más simple: muestra los gastos del mes, las categorías con más gasto y, en una fila, cuánto te queda hasta cobrar. Toca esa fila para ver la resta y simular una compra. Los pagos vencidos salen arriba y los préstamos personales están ahora en Plan → Créditos. Ocultar importes también funciona en los meses anteriores.",
+    en: "Home is simpler: it shows this month’s spending, your largest categories and, in one row, how much is left until payday. Tap that row to see the sum and simulate a purchase. Overdue payments appear at the top, and personal loans are now in Plan → Loans. Hiding amounts also works for previous months.",
+  },
+  {
     version: "1.5.0",
     es: "Toca el micrófono en Inicio para dictar un gasto. El modelo se descarga al primer uso y se guarda en el dispositivo. En español, TinyASR muestra el texto mientras hablas en navegadores compatibles. En Ajustes puedes cambiar a Whisper, desactivar el dictado o revisar y borrar las últimas 100 grabaciones locales y sus transcripciones.",
     en: "Tap the microphone on Home to dictate an expense. The model downloads on first use and stays on your device. In Spanish, TinyASR shows live text in supported browsers. In Settings you can switch to Whisper, turn off dictation, or review and delete your last 100 local recordings and transcripts.",

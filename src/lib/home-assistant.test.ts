@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
 import {
+  isUrgent,
   nearLimit,
   savingsGap,
   recommend,
@@ -109,10 +110,6 @@ it("puts overdue bills before a credit and subtracts all of them", () => {
     count: 2,
     cents: 300000,
     first: s.dues[0],
-    reserved: false,
-  });
-  expect(recommend({ ...s, payday: "2026-01-15" })).toMatchObject({
-    reserved: true,
   });
 });
 it("suggests the nearest bill, not a later credit", () => {
@@ -125,15 +122,13 @@ it("suggests the nearest bill, not a later credit", () => {
     batch: { day: bill.day, cents: 100000 },
   });
 });
-it("says a credit is reserved only when it is due before payday", () => {
-  const s = state();
-  s.today = "2026-01-08";
-  expect(recommend({ ...s, payday: "2026-01-15" })).toMatchObject({
-    kind: "credit",
-    reserved: true,
-  });
-  expect(recommend({ ...s, payday: credit.day })).toMatchObject({
-    kind: "credit",
-    reserved: false,
-  });
+it("interrupts Home only for what needs action", () => {
+  const overdue = { ...credit, day: "2026-01-10" };
+  expect(isUrgent(recommend({ ...state(), dues: [overdue] }))).toBe(true);
+  expect(isUrgent(recommend({ ...state(), balance: 1 }))).toBe(true);
+  const quiet = recommend({ ...state(), dues: [], credits: [] });
+  expect(quiet.kind).toBe("save");
+  expect(isUrgent(quiet)).toBe(false);
+  // Without a plan there is no payday to answer with.
+  expect(isUrgent({ kind: "setup" })).toBe(true);
 });
