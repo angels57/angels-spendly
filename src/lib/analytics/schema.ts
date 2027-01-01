@@ -23,6 +23,17 @@ export const eventV1 = z.discriminatedUnion("kind", [
     action: z.enum(CLICKS),
   }),
   z.strictObject({ ...base, kind: z.literal("flow"), action: z.enum(FLOWS) }),
+  z.strictObject({
+    ...base,
+    kind: z.literal("page_view"),
+    action: z.literal("view"),
+  }),
+  z.strictObject({
+    ...base,
+    kind: z.literal("active_time"),
+    action: z.literal("active"),
+    activeMs: z.int().min(0).max(86_400_000),
+  }),
 ]);
 export type EventV1 = z.infer<typeof eventV1>;
 

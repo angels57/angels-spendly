@@ -57,3 +57,13 @@ it("la ruta canónica no lleva idioma, consulta ni identificadores", () => {
   ])
     expect(canonicalRoute(path)).toBeNull();
 });
+
+it("cada extensión pertenece a un solo tipo de evento", () => {
+  const view = { ...valid, kind: "page_view", action: "view" };
+  const time = { ...valid, kind: "active_time", action: "active" };
+  expect(ok(view)).toBe(true);
+  expect(ok({ ...view, activeMs: 5 })).toBe(false);
+  expect(ok({ ...time, activeMs: 5 })).toBe(true);
+  expect(ok(time)).toBe(false);
+  expect(ok({ ...time, activeMs: -1 })).toBe(false);
+});
