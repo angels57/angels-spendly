@@ -1,4 +1,5 @@
 import type { Preference } from "./preference";
+import type { ActiveRule } from "./rule-admin";
 import type { Rule } from "./rule-schema";
 import { pick, type RuleEvent } from "./rules";
 import type { EventV1 } from "./schema";
@@ -29,13 +30,13 @@ export function createAdvisor({
   now = Date.now,
 } = {}) {
   const listeners = new Set<() => void>();
-  let rules: Rule[] = [];
+  let rules: ActiveRule[] = [];
   let on = false;
-  let current: Rule | null = null;
+  let current: ActiveRule | null = null;
   let session: string | null = null;
   let claimed = false;
 
-  function set(next: Rule | null) {
+  function set(next: ActiveRule | null) {
     if (next === current) return;
     current = next;
     claimed = false;
@@ -50,7 +51,7 @@ export function createAdvisor({
   }
 
   return {
-    start(next: Rule[]) {
+    start(next: ActiveRule[]) {
       on = true;
       rules = next;
       set(null);

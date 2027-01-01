@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DEVICES, ROUTES } from "@/lib/analytics/catalog";
 import type { Filters, Summary } from "@/lib/analytics/reports";
 import type { PathNode } from "@/lib/analytics/paths";
+import { Experiments } from "./experiments";
 import { Heatmap } from "./heatmap";
 import { Insights } from "./insights";
 import { Overview } from "./overview";
@@ -23,6 +24,7 @@ const TABS = [
   "heatmap",
   "rules",
   "insights",
+  "experiments",
 ] as const;
 type Tab = (typeof TABS)[number];
 
@@ -56,7 +58,7 @@ export function AnalyticsPanel({
           </Link>
         ))}
       </nav>
-      {tab !== "rules" && (
+      {tab !== "rules" && tab !== "experiments" && (
         <FilterForm key={key + tab} filters={filters} tab={tab} />
       )}
       {tab === "summary" && <SummaryTab filters={filters} />}
@@ -64,6 +66,7 @@ export function AnalyticsPanel({
       {tab === "paths" && <PathsTab filters={filters} />}
       {tab === "heatmap" && <Heatmap filters={filters} />}
       {tab === "insights" && <Insights key={key} filters={filters} />}
+      {tab === "experiments" && <Experiments filters={filters} />}
       {tab === "rules" && <RuleEditor filters={filters} />}
     </div>
   );

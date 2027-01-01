@@ -5,6 +5,7 @@ import {
   failVoice,
   flush,
   optIn,
+  visit,
   watch,
   withAccounts,
 } from "./analytics-support";
@@ -46,7 +47,7 @@ test("el formulario manual informa apertura y resultado", async ({ page }) => {
     const sent = watch(page);
     await account.signIn(page);
     await optIn(page);
-    await page.goto("/es/transactions");
+    await visit(page, "/es/transactions");
     await page.locator('[data-action="add_open"]:visible').click();
     await page.getByLabel("Monto").fill("5000");
     await page.locator('[data-action="save_submit"]:visible').last().click();

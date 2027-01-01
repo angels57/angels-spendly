@@ -184,3 +184,17 @@ export async function failVoice(page: Page, events: EventV1[], times: number) {
       .toBe(before + 1);
   }
 }
+
+/** Carga una página y espera a que el observador anote la visita. */
+export async function visit(page: Page, url: string) {
+  const seq = () =>
+    page.evaluate(
+      () =>
+        JSON.parse(sessionStorage.getItem("monai:analytics-session") ?? "{}")
+          .seq ?? 0,
+    );
+  const before = await seq();
+  await page.goto(url);
+  // Salir de la anterior suma como mucho un evento (tiempo visible).
+  await expect.poll(seq).toBeGreaterThan(before + 1);
+}

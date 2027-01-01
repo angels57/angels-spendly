@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Layout, Surface } from "./catalog";
+import { experimentsSchema } from "./experiments";
 import { featureOn } from "./flags";
 import { buildTree } from "./paths";
 import { ruleAdminSchema } from "./rule-admin";
@@ -92,6 +93,15 @@ export async function getRules() {
   const db = await createClient();
   const { data } = await db.rpc("analytics_rules_admin").throwOnError();
   return ruleAdminSchema.parse(data);
+}
+
+export async function getExperiments() {
+  const db = await createClient();
+  const [{ data }, rules] = await Promise.all([
+    db.rpc("analytics_experiments_admin").throwOnError(),
+    getRules(),
+  ]);
+  return { experiments: experimentsSchema.parse(data), rules };
 }
 
 export async function getHeatmap(

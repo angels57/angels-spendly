@@ -99,7 +99,7 @@ begin
   -- La cola guarda 24 h. Fuera de ese margen el reloj del dispositivo no es
   -- fiable: se confirma para que no reintente, pero no se guarda.
   where e.at between now()-interval '25 hours' and now()+interval '10 minutes'
-  on conflict(owner,id) do nothing;
+  on conflict do nothing;
   return array(select (e->>'id')::uuid from jsonb_array_elements(p_events) e);
 end $$;
 

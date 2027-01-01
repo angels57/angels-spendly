@@ -11,22 +11,28 @@ import { advisor } from "@/lib/analytics/personalization";
 /** Ofrece escribir tras varios fallos de voz. No toca el borrador. */
 export function Suggestion({ onAccept }: { onAccept: () => void }) {
   const t = analyticsText[useLocale()].suggestion;
-  const offer = useSyncExternalStore(
+  const current = useSyncExternalStore(
     advisor.subscribe,
     advisor.offer,
     () => null,
   );
+  // El grupo de control llega al mismo punto y no ve nada.
+  const offer = current?.variant === "A" ? null : current;
   const extras = offer && { rule: offer.id, ruleVersion: offer.version };
 
   useEffect(() => {
-    if (offer && advisor.claim())
+    if (!current || !advisor.claim()) return;
+    const { id: rule, version: ruleVersion, experiment, variant } = current;
+    if (experiment && variant)
       track(
-        "suggestion",
-        "suggestion_shown",
-        { rule: offer.id, ruleVersion: offer.version },
+        "experiment",
+        "exposure",
+        { rule, ruleVersion, experiment, variant },
         true,
       );
-  }, [offer]);
+    if (variant === "A") advisor.close();
+    else track("suggestion", "suggestion_shown", { rule, ruleVersion }, true);
+  }, [current]);
 
   if (!extras) return null;
   function answer(action: "suggestion_accepted" | "suggestion_dismissed") {

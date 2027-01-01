@@ -59,10 +59,16 @@ export function parseDraft(id: string, draft: unknown): Rule | null {
   return ruleSchema.safeParse({ ...parsed.data, id, version: 1 }).data ?? null;
 }
 
+const activeRule = ruleSchema.safeExtend({
+  experiment: z.guid().optional(),
+  variant: z.enum(["A", "B"]).optional(),
+});
+export type ActiveRule = z.infer<typeof activeRule>;
+
 /** La base guarda JSON: al cliente solo llega lo que cumple el contrato. */
-export function activeRules(data: unknown): Rule[] {
+export function activeRules(data: unknown): ActiveRule[] {
   if (!Array.isArray(data)) return [];
-  return data.flatMap((rule) => ruleSchema.safeParse(rule).data ?? []);
+  return data.flatMap((rule) => activeRule.safeParse(rule).data ?? []);
 }
 
 /** En cuántas sesiones se habría cumplido la regla. No ejecuta nada. */

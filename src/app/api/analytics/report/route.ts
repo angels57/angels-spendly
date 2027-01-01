@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  getExperiments,
   getHeatmap,
   getPaths,
   getRules,
@@ -33,6 +34,8 @@ export async function GET(request: Request) {
       if (!session.success || !cursor.success) return empty(400);
       report = await getTimeline(session.data, cursor.data);
     } else if (params.view === "paths") report = await getPaths(filters);
+    else if (params.view === "experiments" && featureOn("experiments"))
+      report = await getExperiments();
     else if (params.view === "rules" && featureOn("rules"))
       report = await getRules();
     else if (params.view === "heatmap" && featureOn("heatmap")) {

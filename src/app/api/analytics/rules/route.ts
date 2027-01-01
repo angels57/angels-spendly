@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { getSteps, isAnalyticsAdmin } from "@/lib/analytics/admin";
+import { withVariants, type Variant } from "@/lib/analytics/experiments";
 import { featureOn } from "@/lib/analytics/flags";
 import { readFilters } from "@/lib/analytics/reports";
 import {
@@ -23,7 +24,17 @@ export async function GET() {
   const db = await createClient();
   const { data, error } = await db.rpc("analytics_rules_active");
   if (error) return empty(error.code === "42501" ? 401 : 503);
-  return json(activeRules(data));
+  const rules = activeRules(data).filter(
+    (rule) => !rule.experiment || featureOn("experiments"),
+  );
+  return json(
+    await withVariants(rules, async (experiment) => {
+      const { data: variant } = await db
+        .rpc("analytics_experiment_assign", { p_experiment: experiment })
+        .throwOnError();
+      return variant as Variant | null;
+    }),
+  );
 }
 
 export async function POST(request: Request) {

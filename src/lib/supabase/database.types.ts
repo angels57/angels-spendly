@@ -711,6 +711,23 @@ export type Database = {
         Args: { p_key: string; p_insights: Json }
         Returns: undefined
       }
+      analytics_experiment_assign: {
+        Args: { p_experiment: string }
+        Returns: string
+      }
+      analytics_experiment_start: {
+        Args: {
+          p_baseline: number
+          p_days: number
+          p_effect: number
+          p_rule: string
+          p_sample: number
+          p_version: number
+        }
+        Returns: string
+      }
+      analytics_experiment_stop: { Args: { p_id: string }; Returns: undefined }
+      analytics_experiments_admin: { Args: never; Returns: Json }
       analytics_is_admin: { Args: never; Returns: boolean }
       analytics_sessions: {
         Args: { p_from: string; p_to: string; p_release: string | null; p_device: string | null; p_route: string | null; p_before: string | null }
