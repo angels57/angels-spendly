@@ -703,6 +703,14 @@ export type Database = {
       analytics_rules_active: { Args: never; Returns: Json }
       analytics_rules_admin: { Args: never; Returns: Json }
       analytics_rules_switch: { Args: { p_on: boolean }; Returns: undefined }
+      analytics_insight_claim: {
+        Args: { p_key: string; p_limit: number | null }
+        Returns: Json
+      }
+      analytics_insight_store: {
+        Args: { p_key: string; p_insights: Json }
+        Returns: undefined
+      }
       analytics_is_admin: { Args: never; Returns: boolean }
       analytics_sessions: {
         Args: { p_from: string; p_to: string; p_release: string | null; p_device: string | null; p_route: string | null; p_before: string | null }

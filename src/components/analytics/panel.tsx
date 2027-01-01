@@ -8,6 +8,7 @@ import { DEVICES, ROUTES } from "@/lib/analytics/catalog";
 import type { Filters, Summary } from "@/lib/analytics/reports";
 import type { PathNode } from "@/lib/analytics/paths";
 import { Heatmap } from "./heatmap";
+import { Insights } from "./insights";
 import { Overview } from "./overview";
 import { fieldClass, Loaded, useText } from "./parts";
 import { PathTree } from "./path-tree";
@@ -15,7 +16,14 @@ import { RuleEditor } from "./rule-editor";
 import { Sessions } from "./sessions";
 import { reportUrl, useReport } from "./use-report";
 
-const TABS = ["summary", "sessions", "paths", "heatmap", "rules"] as const;
+const TABS = [
+  "summary",
+  "sessions",
+  "paths",
+  "heatmap",
+  "rules",
+  "insights",
+] as const;
 type Tab = (typeof TABS)[number];
 
 export function AnalyticsPanel({
@@ -55,6 +63,7 @@ export function AnalyticsPanel({
       {tab === "sessions" && <Sessions key={key} filters={filters} />}
       {tab === "paths" && <PathsTab filters={filters} />}
       {tab === "heatmap" && <Heatmap filters={filters} />}
+      {tab === "insights" && <Insights key={key} filters={filters} />}
       {tab === "rules" && <RuleEditor filters={filters} />}
     </div>
   );

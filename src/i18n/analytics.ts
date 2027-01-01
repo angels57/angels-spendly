@@ -25,6 +25,7 @@ const es = {
       paths: "Recorridos",
       heatmap: "Mapa de calor",
       rules: "Reglas",
+      insights: "Informe",
     },
     from: "Desde",
     until: "Hasta (incluido)",
@@ -143,6 +144,36 @@ const es = {
         off: "Reglas apagadas",
       },
     },
+    insights: {
+      title: "Informe con IA",
+      hint: "Solo se envían proporciones de grupos de 10 o más sesiones, nunca recorridos. Las cifras vienen de la base de datos, no del modelo.",
+      generate: "Generar informe",
+      states: {
+        few: "Hacen falta al menos 10 sesiones.",
+        off: "La IA no está configurada. Abajo está el resumen local.",
+        ready: "Informe de hoy para estos filtros.",
+        quota:
+          "Se alcanzó el límite de informes de hoy. Abajo está el resumen local.",
+        available: "Puedes pedir un informe al día para estos filtros.",
+        failed:
+          "No se pudo generar un informe fiable. Abajo está el resumen local.",
+      },
+      kinds: {
+        observation: "Observaciones",
+        hypothesis: "Hipótesis",
+        test: "Pruebas sugeridas",
+      },
+      metrics: {
+        saved: "Guardan tras abrir el registro",
+        voice: "Usan la voz",
+        voice_saved: "Guardan con voz",
+        voice_failed: "Tienen algún fallo de voz",
+        voice_to_manual: "Pasan de voz a escribir",
+      },
+      group: (n: number) => `${n} sesiones`,
+      local: "Resumen local",
+      localHint: "Proporción de cada grupo, sin IA.",
+    },
     codes: {
       view: "Abre la pantalla",
       active: "Tiempo visible",
@@ -205,6 +236,7 @@ const en: typeof es = {
       paths: "Journeys",
       heatmap: "Heatmap",
       rules: "Rules",
+      insights: "Report",
     },
     from: "From",
     until: "To (included)",
@@ -319,6 +351,35 @@ const en: typeof es = {
         on: "Rules turned on",
         off: "Rules turned off",
       },
+    },
+    insights: {
+      title: "AI report",
+      hint: "Only proportions of groups with 10 or more sessions are sent, never journeys. Figures come from the database, not the model.",
+      generate: "Generate report",
+      states: {
+        few: "At least 10 sessions are needed.",
+        off: "AI is not set up. The local summary is below.",
+        ready: "Today's report for these filters.",
+        quota: "Today's report limit was reached. The local summary is below.",
+        available: "You can request one report a day for these filters.",
+        failed:
+          "A reliable report could not be generated. The local summary is below.",
+      },
+      kinds: {
+        observation: "Observations",
+        hypothesis: "Hypotheses",
+        test: "Suggested tests",
+      },
+      metrics: {
+        saved: "Save after opening the entry",
+        voice: "Use voice",
+        voice_saved: "Save with voice",
+        voice_failed: "Have a voice failure",
+        voice_to_manual: "Switch from voice to typing",
+      },
+      group: (n) => `${n} sessions`,
+      local: "Local summary",
+      localHint: "Share of each group, without AI.",
     },
     codes: {
       view: "Opens the screen",
