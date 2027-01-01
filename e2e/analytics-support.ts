@@ -90,6 +90,10 @@ export async function optIn(page: Page) {
     ),
   );
   await expect(consent(page)).toBeEnabled();
+  // El observador escribe su sesión al empezar.
+  await page.waitForFunction(() =>
+    sessionStorage.getItem("monai:analytics-session"),
+  );
 }
 
 /** Ocultar la página fuerza el envío, como al cambiar de aplicación. */

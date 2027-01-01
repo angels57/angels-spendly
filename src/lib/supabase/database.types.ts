@@ -680,6 +680,14 @@ export type Database = {
         Args: { p_device: string; p_events: Json; p_version: number }
         Returns: string[]
       }
+      analytics_heatmap: {
+        Args: { p_from: string; p_to: string; p_release: string | null; p_device: string | null; p_route: string | null; p_surface: string; p_layout: string }
+        Returns: Json
+      }
+      analytics_paths: {
+        Args: { p_from: string; p_to: string; p_release: string | null; p_device: string | null; p_route: string | null }
+        Returns: Json
+      }
       analytics_is_admin: { Args: never; Returns: boolean }
       analytics_sessions: {
         Args: { p_from: string; p_to: string; p_release: string | null; p_device: string | null; p_route: string | null; p_before: string | null }

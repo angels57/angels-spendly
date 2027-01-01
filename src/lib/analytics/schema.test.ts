@@ -66,4 +66,12 @@ it("cada extensión pertenece a un solo tipo de evento", () => {
   expect(ok({ ...time, activeMs: 5 })).toBe(true);
   expect(ok(time)).toBe(false);
   expect(ok({ ...time, activeMs: -1 })).toBe(false);
+  const signal = { ...valid, kind: "signal", action: "rage_click" };
+  expect(ok({ ...signal, target: "nav_home" })).toBe(true);
+  expect(ok({ ...signal, target: "Ana" })).toBe(false);
+  expect(ok({ ...signal, message: "x" })).toBe(false);
+  expect(
+    ok({ ...valid, cellX: 19, cellY: 39, surface: "nav", layout: "wide" }),
+  ).toBe(true);
+  expect(ok({ ...valid, cellX: 20 })).toBe(false);
 });

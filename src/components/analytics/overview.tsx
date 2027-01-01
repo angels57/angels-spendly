@@ -1,7 +1,7 @@
 "use client";
 
 import { rate, type Filters, type Summary } from "@/lib/analytics/reports";
-import { Card, cell, useFormat, useText } from "./parts";
+import { Card, cell, useCode, useFormat, useText } from "./parts";
 
 export type OverviewProps = { summary: Summary; filters: Filters };
 
@@ -66,6 +66,7 @@ export function Overview({ summary: s, filters }: OverviewProps) {
         <p>{t.voiceFailures(s.voiceFailures, s.voiceFailedSessions)}</p>
         <p>{t.manualAfterVoice(s.manualAfterVoice)}</p>
       </Card>
+      <Friction summary={s} />
       <Card title={t.byRelease}>
         {s.releases.length === 0 ? (
           <p>{t.noData}</p>
@@ -112,5 +113,60 @@ export function Overview({ summary: s, filters }: OverviewProps) {
         )}
       </Card>
     </div>
+  );
+}
+
+// Un indicio (clics repetidos o sin respuesta) no prueba un fallo. Los errores
+// y los resultados fallidos sí ocurrieron.
+function Friction({ summary: s }: { summary: Summary }) {
+  const t = useText();
+  const f = useFormat();
+  const code = useCode();
+  const hint = ({ code }: { code: string }) => !code.startsWith("error_");
+  const groups = [
+    [t.hints, s.signals.filter(hint)],
+    [
+      t.confirmed,
+      [
+        ...[
+          { code: "voice_failed", total: s.voiceFailures },
+          { code: "save_failed", total: s.saveFailures },
+        ]
+          .filter(({ total }) => total > 0)
+          .map((row) => ({ ...row, target: null })),
+        ...s.signals.filter((signal) => !hint(signal)),
+      ],
+    ],
+  ] as const;
+  return (
+    <Card title={t.friction} hint={t.frictionHint}>
+      <div className="grid gap-4 md:grid-cols-2">
+        {groups.map(([title, rows]) => (
+          <div key={title}>
+            <h3 className="font-bold">{title}</h3>
+            {rows.length === 0 && <p>{t.noData}</p>}
+            <ul className="divide-y">
+              {rows.map((row) => (
+                <li
+                  key={row.code + row.target}
+                  className="flex justify-between gap-3 py-2"
+                >
+                  <span>
+                    {code(row.code)}
+                    {row.target && ` · ${code(row.target)}`}
+                  </span>
+                  <span className="text-right font-bold tabular-nums">
+                    {f.number(row.total)}
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {t.per100(f.decimal((row.total / s.sessions) * 100 || 0))}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }

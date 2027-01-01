@@ -2,10 +2,14 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import type { Layout, Surface } from "./catalog";
 import { featureOn } from "./flags";
+import { buildTree } from "./paths";
 import {
   countsSchema,
   dayRange,
+  heatmapSchema,
+  pathsSchema,
   sessionsSchema,
   summary,
   timelineSchema,
@@ -69,4 +73,29 @@ export async function getTimeline(sessionId: string, after = -1) {
     .rpc("analytics_timeline", { p_session: sessionId, p_after: after })
     .throwOnError();
   return page(timelineSchema.parse(data));
+}
+
+const DEPTH = 8;
+export async function getPaths(filters: Filters) {
+  const db = await createClient();
+  const { data } = await db
+    .rpc("analytics_paths", filterArgs(filters))
+    .throwOnError();
+  return buildTree(pathsSchema.parse(data), DEPTH);
+}
+
+export async function getHeatmap(
+  filters: Filters,
+  surface: Surface,
+  layout: Layout,
+) {
+  const db = await createClient();
+  const { data } = await db
+    .rpc("analytics_heatmap", {
+      ...filterArgs(filters),
+      p_surface: surface,
+      p_layout: layout,
+    })
+    .throwOnError();
+  return heatmapSchema.parse(data);
 }

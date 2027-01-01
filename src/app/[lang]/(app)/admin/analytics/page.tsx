@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { analyticsText } from "@/i18n/analytics";
 import { getLocale } from "@/i18n/server";
 import { requireAnalyticsAdmin } from "@/lib/analytics/admin";
+import { featureOn } from "@/lib/analytics/flags";
 import { readFilters } from "@/lib/analytics/reports";
 
 type Props = { searchParams: Promise<Record<string, unknown>> };
@@ -32,5 +33,12 @@ export default function AnalyticsPage({ searchParams }: Props) {
 async function Panel({ searchParams }: Props) {
   await requireAnalyticsAdmin();
   const params = await searchParams;
-  return <AnalyticsPanel filters={readFilters(params)} tab={params.tab} />;
+  const optional = ["heatmap"] as const;
+  return (
+    <AnalyticsPanel
+      filters={readFilters(params)}
+      tab={params.tab}
+      hidden={optional.filter((name) => !featureOn(name))}
+    />
+  );
 }

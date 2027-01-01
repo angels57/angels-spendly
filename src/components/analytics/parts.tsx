@@ -22,6 +22,7 @@ export function useFormat() {
   const locale = dateLocale(useLocale());
   const t = useText();
   const number = new Intl.NumberFormat(locale);
+  const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const percent = new Intl.NumberFormat(locale, {
     style: "percent",
     maximumFractionDigits: 1,
@@ -33,6 +34,7 @@ export function useFormat() {
   });
   return {
     number: (value: number) => number.format(value),
+    decimal: (value: number) => decimal.format(value),
     percent: (value: number | null) =>
       value === null ? t.noData : percent.format(value),
     time: (value: string) => time.format(new Date(value)),

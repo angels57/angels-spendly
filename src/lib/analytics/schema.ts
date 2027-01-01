@@ -1,6 +1,15 @@
 import { z } from "zod";
 import { LOCALES, splitLocale } from "@/i18n/config";
-import { CLICKS, DEVICES, FLOWS, ROUTES, type Route } from "./catalog";
+import {
+  CLICKS,
+  DEVICES,
+  FLOWS,
+  LAYOUTS,
+  ROUTES,
+  SIGNALS,
+  SURFACES,
+  type Route,
+} from "./catalog";
 
 const base = {
   v: z.literal(1),
@@ -21,6 +30,16 @@ export const eventV1 = z.discriminatedUnion("kind", [
     ...base,
     kind: z.literal("click"),
     action: z.enum(CLICKS),
+    cellX: z.int().min(0).max(19).optional(),
+    cellY: z.int().min(0).max(39).optional(),
+    surface: z.enum(SURFACES).optional(),
+    layout: z.enum(LAYOUTS).optional(),
+  }),
+  z.strictObject({
+    ...base,
+    kind: z.literal("signal"),
+    action: z.enum(SIGNALS),
+    target: z.enum(CLICKS).optional(),
   }),
   z.strictObject({ ...base, kind: z.literal("flow"), action: z.enum(FLOWS) }),
   z.strictObject({

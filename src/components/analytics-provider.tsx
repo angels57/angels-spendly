@@ -25,9 +25,12 @@ export function usePreference(owner: string) {
 export function AnalyticsProvider({
   owner,
   route,
+  features = "",
 }: {
   owner: string;
   route?: Route;
+  /** Detecciones encendidas, separadas por comas. */
+  features?: string;
 }) {
   const pathname = usePathname();
   const { raw } = usePreference(owner);
@@ -53,14 +56,19 @@ export function AnalyticsProvider({
       window.addEventListener("online", confirm);
       return () => window.removeEventListener("online", confirm);
     }
-    const started = startRuntime({ owner, preference, route });
+    const started = startRuntime({
+      owner,
+      preference,
+      route,
+      features: features.split(","),
+    });
     runtime.current = started;
     started.view(path.current, true);
     return () => {
       runtime.current = null;
       started.stop();
     };
-  }, [owner, raw, route]);
+  }, [owner, raw, route, features]);
 
   useEffect(() => {
     path.current = pathname;
@@ -70,19 +78,21 @@ export function AnalyticsProvider({
   return null;
 }
 
-export function AnalyticsLoader({ owner }: { owner: Promise<string | null> }) {
-  const [id, setId] = useState<string | null>(null);
+type Setup = { owner: string; features: string };
+
+export function AnalyticsLoader({ setup }: { setup: Promise<Setup | null> }) {
+  const [ready, setReady] = useState<Setup | null>(null);
   useEffect(() => {
     let live = true;
-    owner.then(
+    setup.then(
       (value) => {
-        if (live) setId(value);
+        if (live) setReady(value);
       },
       () => {}, // Sin sesión: el layout ya redirige.
     );
     return () => {
       live = false;
     };
-  }, [owner]);
-  return id && <AnalyticsProvider owner={id} />;
+  }, [setup]);
+  return ready && <AnalyticsProvider {...ready} />;
 }

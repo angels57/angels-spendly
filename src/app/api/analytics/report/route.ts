@@ -1,10 +1,14 @@
 import { z } from "zod";
 import {
+  getHeatmap,
+  getPaths,
   getSessions,
   getSummary,
   getTimeline,
   isAnalyticsAdmin,
 } from "@/lib/analytics/admin";
+import { LAYOUTS, SURFACES } from "@/lib/analytics/catalog";
+import { featureOn } from "@/lib/analytics/flags";
 import { readFilters } from "@/lib/analytics/reports";
 
 const empty = (status: number) => new Response(null, { status });
@@ -27,6 +31,12 @@ export async function GET(request: Request) {
       const cursor = after.safeParse(params.after);
       if (!session.success || !cursor.success) return empty(400);
       report = await getTimeline(session.data, cursor.data);
+    } else if (params.view === "paths") report = await getPaths(filters);
+    else if (params.view === "heatmap" && featureOn("heatmap")) {
+      const surface = z.enum(SURFACES).safeParse(params.surface);
+      const layout = z.enum(LAYOUTS).safeParse(params.layout);
+      if (!surface.success || !layout.success) return empty(400);
+      report = await getHeatmap(filters, surface.data, layout.data);
     } else return empty(400);
     return Response.json(report, {
       headers: { "Cache-Control": "private, no-store" },

@@ -50,6 +50,7 @@ export function AppNav() {
     <nav
       aria-label={t.nav.label}
       className="spendly-nav"
+      data-surface="nav"
       data-compact={compact}
       data-page={path}
     >

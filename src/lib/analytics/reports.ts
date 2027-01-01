@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEVICES, ROUTES } from "./catalog";
+import { DEVICES, FLOWS, ROUTES } from "./catalog";
 
 const DAY_MS = 86_400_000;
 // Colombia no cambia de hora.
@@ -113,6 +113,24 @@ export const sessionsSchema = z.array(
   }),
 );
 export type SessionRow = z.infer<typeof sessionsSchema>[number];
+
+export const pathsSchema = z.array(
+  z.array(
+    z.object({
+      seq: count,
+      at: z.string(),
+      route: z.enum(ROUTES),
+      kind: z.enum(["page_view", "flow"]),
+      action: z.enum(["view", ...FLOWS]),
+    }),
+  ),
+);
+
+export const heatmapSchema = z.object({
+  cells: z.array(z.object({ x: count, y: count, clicks: count })),
+  hidden: count,
+});
+export type Heat = z.infer<typeof heatmapSchema>;
 
 export const timelineSchema = z.array(
   z.object({

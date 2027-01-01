@@ -67,7 +67,12 @@ test("la cola de A no se envía con la sesión de B", async ({
     await page.route("**/api/analytics/events", (route) => route.abort());
     await page.locator('.spendly-nav [data-action="nav_home"]').click();
     await expect(page).toHaveURL(/\/es\/?$/);
+    // El intento fallido deja la cola de A en espera.
+    const attempt = page.waitForEvent("requestfailed", (request) =>
+      request.url().endsWith("/api/analytics/events"),
+    );
     await flush(page);
+    await attempt;
     await context.clearCookies();
     await page.unroute("**/api/analytics/events");
     const sent = watch(page);

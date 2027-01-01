@@ -50,3 +50,19 @@ export type FlowAction = (typeof FLOWS)[number];
 
 export const DEVICES = ["mobile", "tablet", "desktop"] as const;
 export type Device = (typeof DEVICES)[number];
+
+/** Indicios (rage, dead) y errores de JavaScript, sin su texto. */
+export const SIGNALS = [
+  "rage_click",
+  "dead_click",
+  "error_script",
+  "error_chunk",
+  "error_network",
+  "error_unknown",
+] as const;
+export type SignalCode = (typeof SIGNALS)[number];
+
+export const SURFACES = ["content", "nav", "dock", "dialog"] as const;
+export type Surface = (typeof SURFACES)[number];
+export const LAYOUTS = ["narrow", "wide"] as const;
+export type Layout = (typeof LAYOUTS)[number];

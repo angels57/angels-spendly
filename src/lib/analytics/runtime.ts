@@ -1,6 +1,14 @@
 import { splitLocale } from "@/i18n/config";
 import { installCapture, setSink, type Fields } from "./capture";
-import type { Device, Route } from "./catalog";
+import type { ClickAction, Device, Route } from "./catalog";
+import {
+  classifyError,
+  createCooldown,
+  createRage,
+  RESPONDS,
+  watchResponse,
+} from "./friction";
+import { locate } from "./heatmap";
 import type { Preference } from "./preference";
 import { openQueue, purgeOthers } from "./queue";
 import { canonicalRoute, type EventV1 } from "./schema";
@@ -21,6 +29,35 @@ function device(): Device {
   return matchMedia("(max-width: 1100px)").matches ? "tablet" : "desktop";
 }
 
+const viewport = () => ({
+  innerHeight: window.innerHeight,
+  visibleHeight: window.visualViewport?.height ?? window.innerHeight,
+  scale: window.visualViewport?.scale ?? 1,
+  wide: matchMedia("(min-width: 701px)").matches,
+});
+
+const CURRENT = "[aria-current=page],[aria-disabled=true],:disabled";
+
+/** Algo aparece, desaparece o cambia de estado en la página. */
+function observeChanges(responded: () => void) {
+  const observer = new MutationObserver(responded);
+  observer.observe(document.documentElement, {
+    subtree: true,
+    childList: true,
+    attributeFilter: [
+      "aria-busy",
+      "aria-current",
+      "aria-expanded",
+      "aria-label",
+      "data-open",
+      "disabled",
+      "hidden",
+      "inert",
+    ],
+  });
+  return () => observer.disconnect();
+}
+
 function restore(owner: string): SessionState {
   const fresh = newSession(Date.now());
   try {
@@ -38,11 +75,13 @@ export function startRuntime({
   owner,
   preference,
   route: fixedRoute,
+  features = [],
 }: {
   owner: string;
   preference: Preference;
   /** El Inicio sin conexión se muestra en cualquier dirección. */
   route?: Route;
+  features?: readonly string[];
 }) {
   const queue = openQueue({ owner, ...preference });
   void purgeOthers(owner).catch(() => {});
@@ -123,8 +162,36 @@ export function startRuntime({
     });
   }
 
-  const flush = () => void written.then(() => queue.flush());
+  const rage = createRage();
+  const ready = createCooldown();
+  let unwatch = () => {};
+  function friction(action: ClickAction, path: Element[]) {
+    const at = Date.now();
+    if (rage({ action, viewId: state.viewId, at }))
+      send({ kind: "signal", action: "rage_click", target: action }, true);
+    unwatch();
+    // Tocar la sección en la que ya se está no tiene por qué hacer nada.
+    if (!RESPONDS.has(action) || path.some((e) => e.matches(CURRENT))) return;
+    unwatch = watchResponse(observeChanges, () => {
+      if (ready("dead" + action, Date.now()))
+        send({ kind: "signal", action: "dead_click", target: action }, true);
+    });
+  }
+  function failure(reason: unknown) {
+    const action = classifyError(reason);
+    if (action && ready(action, Date.now()))
+      send({ kind: "signal", action }, true);
+  }
+  const onError = (event: ErrorEvent) => {
+    if (!event.message.startsWith("ResizeObserver")) failure(event.error);
+  };
+  const onRejection = (event: PromiseRejectionEvent) => failure(event.reason);
+
+  // En la misma fila que los eventos: antes de reclamar la sesión no hay nada
+  // escrito y el envío saldría vacío.
+  const flush = () => run(() => void written.then(() => queue.flush()));
   const hide = () => {
+    unwatch();
     signal({ type: "hide" });
     flush();
   };
@@ -141,12 +208,22 @@ export function startRuntime({
       send,
       session: () => (expired(state, Date.now()) ? null : state.id),
     }),
-    installCapture(document, ({ action }) => send({ kind: "click", action })),
+    installCapture(document, ({ action, path }, event) => {
+      const place = features.includes("heatmap")
+        ? locate(event, path, viewport())
+        : null;
+      send({ kind: "click", action, ...place });
+      if (features.includes("friction")) friction(action, path);
+    }),
   ];
   document.addEventListener("visibilitychange", visibility);
   window.addEventListener("pagehide", hide);
   window.addEventListener("pageshow", shown);
   window.addEventListener("online", flush);
+  if (features.includes("friction")) {
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+  }
   const timer = setInterval(flush, FLUSH_MS);
 
   void claimSession(() => state.id).then((claim) => {
@@ -169,6 +246,9 @@ export function startRuntime({
     stop() {
       stopped = true;
       cleanup.forEach((fn) => fn());
+      unwatch();
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", shown);

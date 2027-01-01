@@ -19,7 +19,7 @@ export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
     <main className="spendly-shell">
       {/* Recibe la cuenta como promesa, sin Suspense: dentro de un límite React
           lo hidrata al final y se pierden los primeros clics. */}
-      <AnalyticsLoader owner={analyticsOwner()} />
+      <AnalyticsLoader setup={analyticsSetup()} />
       <DockProvider>
         <SyncHeaderProvider>
           <div id="app-scroll">
@@ -40,9 +40,11 @@ export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
   );
 }
 
-async function analyticsOwner() {
-  const { id } = await getCurrentUser();
-  return featureOn("capture") ? id : null;
+async function analyticsSetup() {
+  const { id: owner } = await getCurrentUser();
+  if (!featureOn("capture")) return null;
+  const optional = ["friction", "heatmap"] as const;
+  return { owner, features: optional.filter(featureOn).join() };
 }
 
 async function AppHeader() {

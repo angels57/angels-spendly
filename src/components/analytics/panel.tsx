@@ -6,30 +6,37 @@ import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { DEVICES, ROUTES } from "@/lib/analytics/catalog";
 import type { Filters, Summary } from "@/lib/analytics/reports";
+import type { PathNode } from "@/lib/analytics/paths";
+import { Heatmap } from "./heatmap";
 import { Overview } from "./overview";
 import { fieldClass, Loaded, useText } from "./parts";
+import { PathTree } from "./path-tree";
 import { Sessions } from "./sessions";
 import { reportUrl, useReport } from "./use-report";
 
-const TABS = ["summary", "sessions"] as const;
+const TABS = ["summary", "sessions", "paths", "heatmap"] as const;
 type Tab = (typeof TABS)[number];
 
 export function AnalyticsPanel({
   filters,
   tab: requested,
+  hidden,
 }: {
   filters: Filters;
   tab: unknown;
+  /** Secciones apagadas. */
+  hidden: string[];
 }) {
   const t = useText();
   const pathname = usePathname();
-  const tab: Tab = TABS.find((name) => name === requested) ?? "summary";
+  const tabs = TABS.filter((name) => !hidden.includes(name));
+  const tab: Tab = tabs.find((name) => name === requested) ?? "summary";
   const key = JSON.stringify(filters);
   return (
     <div data-private className="flex min-w-0 flex-col gap-4 pb-10">
       <h1 className="text-2xl font-extrabold tracking-tight">{t.title}</h1>
       <nav aria-label={t.title} className="flex flex-wrap gap-1">
-        {TABS.map((name) => (
+        {tabs.map((name) => (
           <Link
             key={name}
             href={`${pathname}?${new URLSearchParams({ ...filters, tab: name })}`}
@@ -43,6 +50,8 @@ export function AnalyticsPanel({
       <FilterForm key={key + tab} filters={filters} tab={tab} />
       {tab === "summary" && <SummaryTab filters={filters} />}
       {tab === "sessions" && <Sessions key={key} filters={filters} />}
+      {tab === "paths" && <PathsTab filters={filters} />}
+      {tab === "heatmap" && <Heatmap filters={filters} />}
     </div>
   );
 }
@@ -54,6 +63,11 @@ function SummaryTab({ filters }: { filters: Filters }) {
       {(summary) => <Overview summary={summary} filters={filters} />}
     </Loaded>
   );
+}
+
+function PathsTab({ filters }: { filters: Filters }) {
+  const { report } = useReport<PathNode>(reportUrl("paths", filters));
+  return <Loaded report={report}>{(root) => <PathTree root={root} />}</Loaded>;
 }
 
 function FilterForm({ filters, tab }: { filters: Filters; tab: Tab }) {
