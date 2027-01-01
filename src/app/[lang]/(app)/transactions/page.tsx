@@ -11,6 +11,8 @@ import { OfflineHome } from "@/components/offline-home";
 import { ManualAdd } from "@/components/manual-add";
 import { TransactionFilters } from "@/components/transaction-filters";
 import { TransactionList } from "@/components/transaction-list";
+import { CategorySpending } from "@/components/category-spending";
+import { spending } from "@/i18n/spending";
 import {
   getActiveList,
   getCurrentUser,
@@ -70,6 +72,8 @@ async function TransactionsView({
     .parse(typeof params.page === "string" ? params.page : undefined);
   // A search can leave the month; browsing always stays in one.
   const everywhere = params.all === "1" && !!(q || category);
+  const view =
+    params.view === "categories" && !q && !category ? "categories" : undefined;
   const filters = {
     ...(everywhere ? {} : monthRange(month)),
     q: q || undefined,
@@ -77,7 +81,9 @@ async function TransactionsView({
   };
   const [categories, { transactions, hasNext }, summary] = await Promise.all([
     getCategories(list.id),
-    getTransactionPage(list.id, filters, page),
+    view
+      ? { transactions: [], hasNext: false }
+      : getTransactionPage(list.id, filters, page),
     getSummary(list.id, filters),
   ]);
 
@@ -95,22 +101,45 @@ async function TransactionsView({
   const current = parseMonthParam(undefined, now);
   const next = addMonths(month, 1);
   const filtered = Boolean(q || category);
+  const s = spending[locale];
 
   return (
     <div className="ledger flex flex-col gap-3 pb-8 md:gap-4">
       <div className="desk-title">
         <h1>{t.nav.transactions}</h1>
-        <Link
-          className="flex min-h-11 items-center text-sm text-primary"
-          href={to("/categories")}
+        <nav
+          aria-label={s.view}
+          className="flex gap-1 rounded-2xl bg-muted p-1 text-sm font-semibold"
         >
-          {t.nav.categories} →
-        </Link>
+          {([undefined, "categories"] as const).map((v) => (
+            <Link
+              key={v ?? "list"}
+              href={to(
+                filtersHref({
+                  month: monthParam(month),
+                  q: "",
+                  category: "",
+                  view: v,
+                }),
+              )}
+              aria-current={view === v ? "true" : undefined}
+              className="flex min-h-11 items-center rounded-xl px-3 whitespace-nowrap text-muted-foreground aria-[current]:bg-background aria-[current]:text-foreground aria-[current]:shadow-sm"
+            >
+              {v ? s.byCategory : s.list}
+            </Link>
+          ))}
+        </nav>
       </div>
       <TransactionFilters
         // Al cambiar de mes o filtro desde fuera, el buscador se reinicia.
         key={`${monthParam(month)}|${category}`}
-        filters={{ month: monthParam(month), q, category, all: everywhere }}
+        filters={{
+          month: monthParam(month),
+          q,
+          category,
+          all: everywhere,
+          view,
+        }}
         monthTitle={
           everywhere ? t.filters.allMonths : monthTitle(month, locale)
         }
@@ -122,62 +151,73 @@ async function TransactionsView({
       <OfflineHome
         scope={{ userId: user.id, listId: list.id, currency: list.currency }}
       >
-        <TransactionList
-          summary={summary}
-          filters={filters}
-          transactions={transactions}
-          categories={categories}
-          currency={list.currency}
-          today={toISODate(now)}
-          previousPage={
-            page > 1
-              ? { href: pageHref(page - 1), label: t.filters.previousPage }
-              : undefined
-          }
-          nextPage={
-            hasNext
-              ? { href: pageHref(page + 1), label: t.filters.nextPage }
-              : undefined
-          }
-        >
-          {filtered && (
-            <Link
-              className="flex min-h-11 items-center justify-center font-semibold text-primary"
-              href={to(
-                filtersHref({
-                  month: monthParam(month),
-                  q,
-                  category,
-                  all: !everywhere,
-                }),
-              )}
-            >
-              {everywhere
-                ? t.filters.only(monthTitle(month, locale))
-                : t.filters.everywhere}
-            </Link>
-          )}
-          {filtered && (
-            <Link
-              className="flex min-h-11 items-center justify-center font-semibold text-primary"
-              href={to(`/transactions?month=${monthParam(month)}`)}
-            >
-              {t.listDesign.clear}
-            </Link>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <div className="grow lg:grow-0">
-              <ManualAdd categories={categories} currency={list.currency} />
+        {view ? (
+          <CategorySpending
+            month={monthParam(month)}
+            past={month < current}
+            summary={summary}
+            filters={filters}
+            categories={categories}
+            currency={list.currency}
+          />
+        ) : (
+          <TransactionList
+            summary={summary}
+            filters={filters}
+            transactions={transactions}
+            categories={categories}
+            currency={list.currency}
+            today={toISODate(now)}
+            previousPage={
+              page > 1
+                ? { href: pageHref(page - 1), label: t.filters.previousPage }
+                : undefined
+            }
+            nextPage={
+              hasNext
+                ? { href: pageHref(page + 1), label: t.filters.nextPage }
+                : undefined
+            }
+          >
+            {filtered && (
+              <Link
+                className="flex min-h-11 items-center justify-center font-semibold text-primary"
+                href={to(
+                  filtersHref({
+                    month: monthParam(month),
+                    q,
+                    category,
+                    all: !everywhere,
+                  }),
+                )}
+              >
+                {everywhere
+                  ? t.filters.only(monthTitle(month, locale))
+                  : t.filters.everywhere}
+              </Link>
+            )}
+            {filtered && (
+              <Link
+                className="flex min-h-11 items-center justify-center font-semibold text-primary"
+                href={to(`/transactions?month=${monthParam(month)}`)}
+              >
+                {t.listDesign.clear}
+              </Link>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <div className="grow lg:grow-0">
+                <ManualAdd categories={categories} currency={list.currency} />
+              </div>
+              <Link
+                href={to("/recurring")}
+                className="flex h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold hover:bg-muted min-[701px]:hidden"
+              >
+                <Repeat className="size-4" />
+                {t.transactions.recurring}
+              </Link>
             </div>
-            <Link
-              href={to("/recurring")}
-              className="flex h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold hover:bg-muted min-[701px]:hidden"
-            >
-              <Repeat className="size-4" />
-              {t.transactions.recurring}
-            </Link>
-          </div>
-        </TransactionList>
+          </TransactionList>
+        )}
       </OfflineHome>
     </div>
   );

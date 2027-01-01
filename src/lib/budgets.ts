@@ -12,16 +12,6 @@ type TransactionLike = {
   amountCents: number;
 };
 
-export type BudgetStatus = {
-  categoryId: string;
-  budgetCents: number;
-  spentCents: number;
-  /** Negativo si ya se pasó del presupuesto. */
-  remainingCents: number;
-  /** Gastado / presupuesto (1 = 100 %). */
-  ratio: number;
-};
-
 /** Gastado por categoría (en centavos) de una lista de movimientos. */
 export function spentByCategory(
   transactions: TransactionLike[],
@@ -34,26 +24,27 @@ export function spentByCategory(
   return spent;
 }
 
-/** Estado de cada categoría de gasto con presupuesto, la más apurada primero. */
-export function budgetStatuses(
-  categories: CategoryLike[],
-  monthTransactions: TransactionLike[],
-): BudgetStatus[] {
-  const spent = spentByCategory(monthTransactions);
-  return categories
-    .filter(
-      (c): c is CategoryLike & { budgetCents: number } =>
-        c.kind === "expense" && c.budgetCents !== null && c.budgetCents > 0,
-    )
-    .map((c) => {
-      const spentCents = spent[c.id] ?? 0;
-      return {
-        categoryId: c.id,
-        budgetCents: c.budgetCents,
-        spentCents,
-        remainingCents: c.budgetCents - spentCents,
-        ratio: spentCents / c.budgetCents,
-      };
-    })
-    .sort((a, b) => b.ratio - a.ratio);
+/** Categorías con importe o con límite, de más a menos; `category` es null
+ * para lo que aún no tiene categoría. */
+export function categorySpending<T extends CategoryLike>(
+  categories: T[],
+  rows: TransactionLike[],
+  kind: CategoryLike["kind"],
+): { category: T | null; cents: number; limit: number | null }[] {
+  const spent = spentByCategory(rows);
+  const loose = rows
+    .filter((r) => !r.categoryId)
+    .reduce((sum, r) => sum + r.amountCents, 0);
+  return [
+    ...categories
+      .filter((c) => c.kind === kind || spent[c.id])
+      .map((category) => ({
+        category,
+        cents: spent[category.id] ?? 0,
+        limit: kind === "expense" ? category.budgetCents : null,
+      })),
+    { category: null, cents: loose, limit: null },
+  ]
+    .filter((r) => r.cents > 0 || r.limit)
+    .sort((a, b) => b.cents - a.cents);
 }

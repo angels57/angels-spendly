@@ -38,7 +38,12 @@ it("shows zero for an empty month and preserves negative balances", () => {
 });
 
 it("ranks the month's categories, adding split rows and naming the rest", () => {
-  const food = { id: "food", name: "Comida", emoji: "🥑" };
+  const food = {
+    id: "food",
+    name: "Comida",
+    emoji: "🥑",
+    budgetCents: 250,
+  };
   expect(
     spentCategories(
       [
@@ -51,7 +56,7 @@ it("ranks the month's categories, adding split rows and naming the rest", () => 
       "Sin categoría",
     ),
   ).toEqual([
-    { ...food, cents: 300 },
-    { id: "none", name: "Sin categoría", emoji: "💸", cents: 250 },
+    { id: "food", name: "Comida", emoji: "🥑", cents: 300, over: 50 },
+    { id: "none", name: "Sin categoría", emoji: "💸", cents: 250, over: 0 },
   ]);
 });

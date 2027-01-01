@@ -71,7 +71,11 @@ export type RecurringRow = {
   nextRun: string | null;
 };
 
-export type CategoryWithCount = Category & { transactionCount: number };
+export type CategoryWithCount = Category & {
+  transactionCount: number;
+  /** Plan group stored in the category; "wants" lives in the plan. */
+  reportGroup: string | null;
+};
 
 export type TransactionFilters = {
   /** Desde esta fecha (YYYY-MM-DD), inclusive. */
@@ -134,13 +138,14 @@ export async function getCategoriesWithCounts(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
-    .select(`${CATEGORY_COLUMNS}, transactions(count)`)
+    .select(`${CATEGORY_COLUMNS}, report_group, transactions(count)`)
     .eq("list_id", listId)
     .order("sort_order");
   if (error) throw error;
-  return data.map(({ transactions, ...category }) => ({
+  return data.map(({ transactions, report_group, ...category }) => ({
     ...withBudget(category),
     transactionCount: transactions[0]?.count ?? 0,
+    reportGroup: report_group,
   }));
 }
 

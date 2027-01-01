@@ -31,7 +31,12 @@ export function payTasks(plan: Plan) {
       path: "/plan/budget",
     },
     { id: "records", stage: "review", amount: null, path: "/transactions" },
-    { id: "limits", stage: "review", amount: null, path: "/categories" },
+    {
+      id: "limits",
+      stage: "review",
+      amount: null,
+      path: "/transactions?view=categories",
+    },
     { id: "bank", stage: "review", amount: null, path: "/transactions" },
     { id: "principal", stage: "closing", amount: null, path: "/plan/credits" },
     { id: "report", stage: "closing", amount: null, path: "/plan/report" },

@@ -83,12 +83,16 @@ export const guide: Record<"es" | "en", Guide> = {
         title: "¿En qué se fue el dinero?",
         steps: [
           [
-            "Revisión diaria",
-            "Busca por nota o categoría y compara cada importe con el banco. Corrige fechas o categorías equivocadas antes del cierre.",
+            "Lista o por categoría",
+            "«Lista» muestra cada movimiento. «Por categoría» suma el mes y compara cada categoría con su límite. Toca una para ver sus movimientos.",
           ],
           [
-            "Evita duplicados",
-            "Comprueba si ya se registró la cuota o el sueldo recurrente. Si moviste dinero al fondo, anótalo en Bolsillos en lugar de crear un gasto.",
+            "Límite mensual",
+            "En «Por categoría», toca «Límite» para cambiarlo. Es para todo el mes: no se reinicia al recibir otro cobro.",
+          ],
+          [
+            "Revisión diaria",
+            "Compara cada importe con el banco y corrige fechas o categorías equivocadas. Si ya se registró una cuota, no la anotes otra vez.",
           ],
           [
             "Cada domingo",
@@ -148,7 +152,7 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Gastos de la quincena",
-            "Compara los gastos registrados con lo previsto para cuotas, necesidades, gustos y abonos extra. El ahorro se mide por separado.",
+            "Compara los gastos registrados con lo previsto para cuotas, necesidades, gustos y abonos extra. El grupo de cada categoría se elige en Categorías. El ahorro se mide por separado.",
           ],
           [
             "Cierre y cobro",
@@ -174,19 +178,19 @@ export const guide: Record<"es" | "en", Guide> = {
         ],
       },
       "/categories": {
-        title: "Controlar los límites mensuales",
+        title: "Configurar tus categorías",
         steps: [
           [
-            "Presupuesto por categoría",
-            "Configura el tope de todo el mes. Por ejemplo, con $300.000 de comida y $225.000 gastados quedan $75.000.",
+            "Nombre y palabras clave",
+            "Las palabras clave eligen la categoría al anotar. Por ejemplo, «almuerzo» puede ir siempre a Comida.",
           ],
           [
-            "Ritmo de gasto",
-            "Consumir el 75 % el día 10 te deja menos que hacerlo el día 25. Al recibir otra quincena el límite mensual sigue vigente.",
+            "Límite mensual",
+            "Es opcional. Lo gastado y lo que te queda se ven en Movimientos → Por categoría.",
           ],
           [
-            "Clasifica con intención",
-            "Usa Ocio para salidas, Compras para ropa y Comida para almuerzos. Evita acumular pagos distintos en Otros.",
+            "Grupo del plan",
+            "Decide si la categoría cuenta como necesidades, gustos, cuotas o abono extra en la quincena. Sin grupo, sus gastos salen «Fuera del plan».",
           ],
         ],
       },
@@ -233,7 +237,7 @@ export const guide: Record<"es" | "en", Guide> = {
           ],
           [
             "Flujo neto",
-            "Del ingreso se restan gastos, ahorro neto y reservas netas. El dinero sin asignar del plan es una previsión. Los gastos sin asignar son movimientos que no encajan en los grupos.",
+            "Del ingreso se restan gastos, ahorro neto y reservas netas. El dinero sin asignar del plan es una previsión. Los gastos fuera del plan son de categorías sin grupo.",
           ],
           [
             "Cierres anteriores",
@@ -321,12 +325,16 @@ export const guide: Record<"es" | "en", Guide> = {
         title: "Where did my money go?",
         steps: [
           [
-            "Daily check",
-            "Search notes and categories. Compare amounts and dates with your bank.",
+            "List or by category",
+            "“List” shows every transaction. “By category” adds up the month and compares each category with its limit. Tap one to see its transactions.",
           ],
           [
-            "Avoid duplicates",
-            "Check scheduled entries before adding a payment. Record savings in a pocket instead of entering an expense.",
+            "Monthly limit",
+            "In “By category”, tap “Limit” to change it. It covers the whole month: another paycheck does not reset it.",
+          ],
+          [
+            "Daily check",
+            "Compare amounts and dates with your bank. Check scheduled entries before adding a payment twice.",
           ],
           [
             "Weekly review",
@@ -382,7 +390,7 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Spending",
-            "Compare expenses with planned bills, needs, wants and extra payments. Savings are tracked separately.",
+            "Compare expenses with planned bills, needs, wants and extra payments. Choose each category’s group in Categories. Savings are tracked separately.",
           ],
           ["Closing", "The period ends the day before your next payday."],
         ],
@@ -405,19 +413,19 @@ export const guide: Record<"es" | "en", Guide> = {
         ],
       },
       "/categories": {
-        title: "Manage monthly limits",
+        title: "Set up your categories",
         steps: [
           [
-            "Monthly caps",
-            "With a monthly food budget of 300 and spending of 225, you have 75 left.",
+            "Name and keywords",
+            "Keywords choose the category when you add an expense. For example, “lunch” can always go to Food.",
           ],
           [
-            "Pace",
-            "Using 75% by the 10th leaves less room than by the 25th. Another paycheck does not reset monthly caps.",
+            "Monthly limit",
+            "It is optional. See spending and what is left in Transactions → By category.",
           ],
           [
-            "Categories",
-            "Separate food, shopping and entertainment so your reports stay useful.",
+            "Plan group",
+            "Sets whether the category counts as essentials, fun money, debt payments or extra payment in your pay period. Without a group, its spending appears as “Outside the plan”.",
           ],
         ],
       },
@@ -464,7 +472,7 @@ export const guide: Record<"es" | "en", Guide> = {
           ],
           [
             "Cash flow",
-            "Subtract expenses, net savings and net reserves from income. Unallocated expenses are different from unassigned money in your plan.",
+            "Subtract expenses, net savings and net reserves from income. Spending outside the plan comes from categories without a group; it is not your plan’s unassigned money.",
           ],
           [
             "Previous reports",

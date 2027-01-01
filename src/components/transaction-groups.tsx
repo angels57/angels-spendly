@@ -237,7 +237,7 @@ function TransactionItem({
       disabled={!onSelect}
       aria-busy={tx.pending || undefined}
       className={cn(
-        "ledger-row flex w-full pressable items-center gap-3 rounded-2xl bg-background px-1 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
+        "ledger-row flex w-full pressable items-center gap-3 rounded-2xl bg-background px-1 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
         recentDate && "px-0",
         tx.pending && "bg-primary/5 opacity-70 hover:bg-primary/5",
         confirmed && "animate-row-confirmed",

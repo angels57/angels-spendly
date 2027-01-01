@@ -30,7 +30,9 @@ it("skips commitments that do not apply", () => {
 it("provides a screen guide for every destination", () => {
   for (const locale of [guide.es, guide.en]) {
     for (const task of payTasks(p))
-      expect(locale.topics[task.path].steps.length).toBeGreaterThan(1);
+      expect(
+        locale.topics[task.path.split("?")[0]].steps.length,
+      ).toBeGreaterThan(1);
     expect(Object.keys(locale.topics)).toEqual(Object.keys(guide.es.topics));
   }
 });

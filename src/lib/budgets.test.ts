@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budgetStatuses, spentByCategory } from "./budgets";
+import { categorySpending, spentByCategory } from "./budgets";
 
 const categories = [
   { id: "comida", kind: "expense" as const, budgetCents: 20000 },
@@ -25,29 +25,34 @@ describe("budgets", () => {
     });
   });
 
-  it("solo incluye gastos con presupuesto, la más apurada primero", () => {
-    const statuses = budgetStatuses(categories, transactions);
-    expect(statuses.map((s) => s.categoryId)).toEqual(["ocio", "comida"]);
-  });
-
-  it("calcula lo que queda y marca el exceso con negativo", () => {
-    const [ocio, comida] = budgetStatuses(categories, transactions);
-    expect(ocio).toMatchObject({ remainingCents: -1000, ratio: 1.2 });
-    expect(comida).toMatchObject({
-      spentCents: 5850,
-      remainingCents: 14150,
-      ratio: 0.2925,
-    });
-  });
-
-  it("una categoría con presupuesto y sin gastos queda a cero", () => {
-    expect(budgetStatuses(categories, [])).toEqual([
-      expect.objectContaining({
-        categoryId: "comida",
-        spentCents: 0,
-        ratio: 0,
-      }),
-      expect.objectContaining({ categoryId: "ocio", spentCents: 0, ratio: 0 }),
+  it("lista lo gastado o limitado, de más a menos, con lo que falta clasificar", () => {
+    expect(
+      categorySpending(categories, transactions, "expense").map((r) => [
+        r.category?.id ?? "none",
+        r.cents,
+        r.limit,
+      ]),
+    ).toEqual([
+      ["casa", 80000, null],
+      ["ocio", 6000, 5000],
+      ["comida", 5850, 20000],
+      ["none", 999, null],
     ]);
+  });
+
+  it("muestra un límite aunque no haya gastos, y omite lo vacío", () => {
+    expect(
+      categorySpending(categories, [], "expense").map((r) => r.category?.id),
+    ).toEqual(["comida", "ocio"]);
+  });
+
+  it("un ingreso nunca lleva límite", () => {
+    expect(
+      categorySpending(
+        categories,
+        [{ categoryId: "sueldo", amountCents: 7 }],
+        "income",
+      ),
+    ).toEqual([{ category: categories[3], cents: 7, limit: null }]);
   });
 });

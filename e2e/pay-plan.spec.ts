@@ -86,9 +86,8 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await page.getByRole("button", { name: "Guardar plan" }).click();
     const panel = page.locator(".plan-budget:visible");
     await expect(panel.getByText("Gastos de la quincena")).toBeVisible();
-    await panel.getByText("Ritmo de gastos en gustos").click();
     await expect(panel).toContainText("123.500");
-    await expect(panel.locator(".plan-tools strong")).toContainText("175.000");
+    await expect(panel.locator("[data-group=wants]")).toContainText("175.000");
     const { data } = await local
       .from("lists")
       .select("id")
@@ -106,20 +105,59 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     });
     if (error) throw error;
     await page.reload();
-    await expect(panel.locator(".plan-tools strong")).toContainText("65.000");
+    await expect(panel.locator("[data-group=wants]")).toContainText("65.000");
     await expect(panel.locator(".tracking-banner strong")).toContainText(
       "110.000",
     );
     await expect(panel).toContainText("Distribución del ingreso");
-    await expect(panel).toContainText("al día");
-    await expect(panel).toContainText("Sin registros previos");
+    // Changing the plan group moves the spending out of wants and back.
+    const setGroup = async (group: string, ok = true) => {
+      await page.goto("/es/categories");
+      await page.locator(`[data-category="${category_id}"]:visible`).click();
+      await page.getByLabel("Grupo del plan").selectOption(group);
+      await page.getByRole("button", { name: "Guardar cambios" }).click();
+      if (ok) await expect(page.getByRole("dialog")).toBeHidden();
+    };
+    await setGroup("needs", false);
+    await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+      "al menos una categoría de gustos",
+    );
+    const { data: spare } = await local
+      .from("categories")
+      .select("id")
+      .eq("list_id", data!.id)
+      .eq("kind", "expense")
+      .neq("id", category_id!)
+      .limit(1)
+      .single();
+    await local
+      .from("pay_plans")
+      .update({ categories: [category_id!, spare!.id] })
+      .eq("list_id", data!.id);
+    await setGroup("needs");
+    await page.goto("/es/plan/budget");
+    await expect(panel.locator("[data-group=needs]")).toContainText("110.000");
+    await expect(panel.locator("[data-group=wants]")).toContainText("175.000");
+    // Spending outside the plan opens at its own group in the report.
+    await setGroup("none");
+    await page.goto("/es/plan/budget");
+    await panel.getByRole("link", { name: "Revisar gastos" }).click();
+    await expect
+      .poll(
+        async () =>
+          (await page.locator("#outside:visible").boundingBox())?.y ?? 999,
+      )
+      .toBeLessThan(450);
+    await setGroup("wants");
+    await page.goto("/es/plan/budget");
+    await expect(panel.locator("[data-group=wants]")).toContainText("65.000");
     // There is one simulator, on Home.
     await expect(panel.getByText("Simular una compra")).toHaveCount(0);
     await panel.locator(".tracking-split summary").click();
     await panel.getByRole("link", { name: "Ahorro", exact: true }).click();
     await expect(page.locator('input[name="savings"]:visible')).toBeFocused();
     await page.getByRole("link", { name: "Cancelar" }).click();
-    await expect(panel.locator(".plan-tools strong")).toContainText("65.000");
+    await expect(panel.locator("[data-group=wants]")).toContainText("65.000");
     await page.goto("/es");
     await expect(page.locator(".home-notice:visible")).toHaveAttribute(
       "data-advice",
@@ -162,7 +200,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await page.reload();
     await expect(pockets).toContainText("1.150.000");
     await page.goto("/es/plan/budget");
-    await expect(panel.locator(".plan-tools strong")).toContainText("65.000");
+    await expect(panel.locator("[data-group=wants]")).toContainText("65.000");
     const check = await local
       .from("transactions")
       .select("id")

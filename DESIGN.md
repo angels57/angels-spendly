@@ -172,7 +172,7 @@ Un violeta decidido sobre neutros con un leve fondo violeta. Los tokens sin sufi
 ### Estados
 
 - **Verde ingreso** (`income`, `income-dark`): ingresos y pagos completados, siempre con signo o etiqueta.
-- **Naranja pendiente** (`pending`, `pending-dark`): puntos del calendario con pagos por hacer, siempre con su leyenda.
+- **Naranja pendiente** (`pending`, `pending-dark`): puntos del calendario con pagos por hacer, siempre con su leyenda, y barras a partir del 85 % de un límite, siempre con el texto «Cerca del límite».
 - **Azul** (`info`, `info-dark`): icono de las cuotas en Tareas.
 - **Rojo exceso** (`destructive`, `destructive-dark`): excesos de presupuesto, errores y borrado.
 
@@ -290,6 +290,14 @@ Un campo dentro de una cápsula de 21 px con un botón circular violeta. Queda s
 ### Fila de movimiento
 
 Emoji sobre su pastel (40 px), nombre y categoría a la izquierda, importe con signo a la derecha. Al deslizarla aparecen las acciones. Una fila nueva se abre en 280 ms y una pendiente se ve al 70 % de opacidad.
+
+### Fila de categoría
+
+Emoji sobre su pastel, nombre e importe en la misma línea. Si hay límite, debajo van la barra y lo que queda o el exceso. Tocar la fila abre sus movimientos; «Límite» es un botón aparte. En la tarjeta violeta, un exceso se marca con icono y texto en `hero-outflow`.
+
+### Selector de vista
+
+Dos enlaces de 44 px sobre Bruma; el activo lleva fondo Papel y sombra suave. Cambia cómo se ve el mismo mes, nunca el mes.
 
 ### Sugerencia
 

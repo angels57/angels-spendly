@@ -9,8 +9,8 @@
 - **Inglés y español:** inglés por defecto; el idioma va en la URL (`/en/…`, `/es/…`) y se elige en _Ajustes_ (se guarda en la cuenta). Textos, fechas, formatos de dinero, CSV, categorías iniciales y correos en el idioma de cada persona.
 - **Quick add en lenguaje natural:** detecta monto, moneda, fecha y categoría del texto, sin IA ni conexión. En español y en inglés: `25 mil`, `12k`, `1,5 millones`, `2 thousand`, `1.5 million`; fechas como `ayer`, `hace 3 días`, `el 3 de octubre`, `yesterday` o `last friday`; y moneda con `usd`, `US$`, `dólares`, `dollars`, `bucks`, `€`, `cop`…
 - **Multimoneda:** el peso colombiano (COP) va por defecto. Cada lista tiene una **moneda principal** (se cambia en _Ajustes_) y cada movimiento o recurrente puede ir en otra: COP, USD, EUR, MXN, PEN, CLP, ARS, BRL o GBP. Los totales, las barras y los presupuestos se calculan en la principal; el resto se muestra aparte (“Además: US$ 15,00”), porque todavía no hay tipos de cambio.
-- **Movimientos:** añadir, editar y borrar con deshacer; búsqueda, filtro por categoría y navegación por meses.
-- **Categorías** con emoji, color y palabras clave (las que usa el quick add para elegir la categoría), y **presupuesto mensual** con barra de progreso y aviso de cuánto queda.
+- **Movimientos:** añadir, editar y borrar con deshacer; búsqueda, filtro por categoría, vista por categoría y navegación por meses.
+- **Categorías** con emoji, color y palabras clave (las que usa el quick add para elegir la categoría), y **límite mensual** y grupo del plan. El gasto de cada una frente a su límite se ve en Movimientos → Por categoría.
 - **Recurrentes** (alquiler, suscripciones, sueldo): semanales, mensuales o anuales. Se generan solos cada día con `pg_cron`.
 - **Cuentas:** correo y contraseña, sin confirmar el correo; también recuperar contraseña y enlace mágico.
 - **PWA:** se instala en el móvil, funciona sin conexión con una página offline, y reintenta lo que guardaste sin red.

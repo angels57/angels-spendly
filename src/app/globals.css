@@ -948,20 +948,6 @@ body:has(.spendly-shell) {
 .plan-budget dl > div {
   min-height: 40px;
 }
-.plan-tools {
-  margin-top: 12px;
-}
-.plan-tools summary {
-  min-height: 46px;
-  cursor: pointer;
-  font-weight: 750;
-  font-size: 0.875rem;
-  color: var(--primary);
-  align-content: center;
-}
-.plan-tools details {
-  margin: 0;
-}
 .plan-call {
   padding: 13px;
   background: color-mix(in srgb, var(--primary) 9%, var(--background));
@@ -1056,10 +1042,7 @@ body:has(.spendly-shell) {
   margin-top: 10px;
   padding-top: 9px;
 }
-.plan-budget .plan-tools summary {
-  min-height: 44px;
-}
-@media (max-width: 700px) {
+.plan-budget @media (max-width: 700px) {
   .plan-budget dl > div {
     min-height: 36px;
   }
@@ -1392,6 +1375,14 @@ body:has(.spendly-shell) {
 }
 .spend-bar > span {
   background: white;
+}
+.spend-over {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #ffc3c3;
+  font-size: 0.875rem;
+  font-weight: 800;
 }
 .spend-more {
   display: flex;

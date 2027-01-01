@@ -33,7 +33,7 @@ Une en una sola respuesta el saldo actual, los pagos pendientes, el ahorro del p
 
 ## Capabilities and Constraints
 
-- Movimientos, categorías con presupuesto mensual, recurrentes, agenda de pagos, plan quincenal, tareas de la quincena, bolsillos, créditos, préstamos personales, informes, simulador de compras, avisos push y exportación a CSV.
+- Movimientos en lista o por categoría, categorías con límite mensual y grupo del plan, recurrentes, agenda de pagos, plan quincenal, tareas de la quincena, bolsillos, créditos, préstamos personales, informes, simulador de compras, avisos push y exportación a CSV.
 - La app registra pagos, no los realiza. No mueve dinero ni se conecta a bancos.
 - Los ingresos recurrentes se registran solos. Los gastos recurrentes quedan pendientes hasta confirmarlos en la agenda.
 - Hay nueve monedas y ningún tipo de cambio, así que las monedas distintas se muestran por separado. COP va sin decimales.
@@ -47,6 +47,8 @@ Une en una sola respuesta el saldo actual, los pagos pendientes, el ahorro del p
 - **Saldo actual:** dinero que hay hoy según el saldo confirmado y los movimientos.
 - **Te queda hasta cobrar:** saldo menos lo apartado en bolsillos esta quincena, el ahorro pendiente, los pagos previstos y los gastos anotados con fecha futura antes del cobro. Aportar a un bolsillo no la cambia. En Inicio va en una fila, al pie de la tarjeta del mes.
 - **Gastos del mes:** lo gastado en el mes del calendario hasta hoy. Es la cifra principal de Inicio.
+- **Límite mensual:** tope opcional de una categoría para todo el mes del calendario. Se ve y se cambia en Movimientos → Por categoría.
+- **Grupo del plan:** parte de la quincena en la que cuenta una categoría: necesidades, gustos, cuotas o abono extra. Se elige en Categorías; sin grupo, el gasto queda «Fuera del plan».
 - **Disponible para gustos:** lo que queda del límite de gustos hasta el cobro. No es el saldo de la cuenta.
 - **Margen del presupuesto:** diferencia frente al presupuesto de gastos. Es el único uso de «margen».
 - **Sin asignar:** ingreso del plan que no se destinó a ningún gasto ni ahorro.
@@ -77,7 +79,7 @@ Une en una sola respuesta el saldo actual, los pagos pendientes, el ahorro del p
 1. **Primero la respuesta.** Inicio muestra el gasto del mes y cuánto queda hasta cobrar; el cálculo se abre al tocarlo.
 2. **Anotar no debe costar.** Si registrar un gasto da pereza, la respuesta deja de ser fiable.
 3. **Cada cifra dice qué es.** Un saldo, un margen y una proyección no se confunden ni comparten nombre.
-4. **La app acompaña la quincena.** El orden de las tareas y el plan siguen el ciclo de cobro. Solo Inicio resume el gasto por mes del calendario.
+4. **La app acompaña la quincena.** El orden de las tareas y el plan siguen el ciclo de cobro. Inicio y Movimientos resumen el mes del calendario; Presupuesto, la quincena.
 5. **Hecho para quien lo usa.** Ante la duda, gana la rutina real del propietario frente a la opción más general.
 
 ## Accessibility & Inclusion

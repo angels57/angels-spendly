@@ -19,12 +19,14 @@ export type SpentCategory = {
   name: string;
   emoji: string;
   cents: number;
+  /** What exceeds its monthly limit, or 0. */
+  over: number;
 };
 
 /** Spending per category, largest first. "none" gathers what has no category. */
 export function spentCategories(
   rows: { categoryId: string | null; cents: number }[],
-  categories: Pick<Category, "id" | "name" | "emoji">[],
+  categories: Pick<Category, "id" | "name" | "emoji" | "budgetCents">[],
   uncategorized: string,
 ): SpentCategory[] {
   const totals = new Map<string, number>();
@@ -41,6 +43,9 @@ export function spentCategories(
         name: category?.name ?? uncategorized,
         emoji: category?.emoji ?? "💸",
         cents,
+        over: category?.budgetCents
+          ? Math.max(0, cents - category.budgetCents)
+          : 0,
       };
     })
     .sort((a, b) => b.cents - a.cents);

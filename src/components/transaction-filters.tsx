@@ -32,7 +32,7 @@ export function TransactionFilters({
   const locale = useLocale();
   const localHref = useLocalHref();
   const [q, setQ] = useState(filters.q);
-  const { month, category, all } = filters;
+  const { month, category, all, view } = filters;
   const [lastQuery, setLastQuery] = useState(filters.q);
   if (lastQuery !== filters.q) {
     setLastQuery(filters.q);
@@ -86,42 +86,44 @@ export function TransactionFilters({
           <span className="size-11" />
         )}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <label className="relative min-w-0 flex-[2_1_10rem]">
-          <span className="sr-only">{t.filters.searchLabel}</span>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={t.filters.search}
-            className="h-11 pl-9 md:text-base"
-          />
-        </label>
-        <label className="min-w-0 flex-[1_1_10rem]">
-          <span className="sr-only">{t.filters.categoryLabel}</span>
-          <select
-            value={filters.category}
-            onChange={(e) =>
-              router.replace(
-                localHref(
-                  filtersHref({ ...filters, q, category: e.target.value }),
-                ),
-                { scroll: false },
-              )
-            }
-            className={`${selectClassName} md:text-base!`}
-          >
-            <option value="">{t.filters.all}</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.emoji} {c.name}
-              </option>
-            ))}
-            <option value="none">{t.common.uncategorized}</option>
-          </select>
-        </label>
-      </div>
+      {!view && (
+        <div className="flex flex-wrap gap-2">
+          <label className="relative min-w-0 flex-[2_1_10rem]">
+            <span className="sr-only">{t.filters.searchLabel}</span>
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={t.filters.search}
+              className="h-11 pl-9 md:text-base"
+            />
+          </label>
+          <label className="min-w-0 flex-[1_1_10rem]">
+            <span className="sr-only">{t.filters.categoryLabel}</span>
+            <select
+              value={filters.category}
+              onChange={(e) =>
+                router.replace(
+                  localHref(
+                    filtersHref({ ...filters, q, category: e.target.value }),
+                  ),
+                  { scroll: false },
+                )
+              }
+              className={`${selectClassName} md:text-base!`}
+            >
+              <option value="">{t.filters.all}</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.emoji} {c.name}
+                </option>
+              ))}
+              <option value="none">{t.common.uncategorized}</option>
+            </select>
+          </label>
+        </div>
+      )}
     </div>
   );
 }

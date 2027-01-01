@@ -22,7 +22,9 @@ import { AmountInput } from "@/components/amount-input";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { FormFooter } from "@/components/form-footer";
 import { KeywordsInput } from "@/components/keywords-input";
-import { BudgetMeter } from "./budget-meter";
+import { spending } from "@/i18n/spending";
+import { PLAN_GROUPS, planGroup, type PlanGroup } from "@/lib/plan-group";
+import { selectClassName } from "@/components/transaction-form";
 import { SwipeRow } from "@/components/swipe-row";
 import {
   createCategory,
@@ -50,19 +52,17 @@ type Editing = { mode: "new" } | { mode: "edit"; category: CategoryWithCount };
 export function CategoryManager({
   categories,
   currency,
-  month,
-  amounts,
-  uncategorized,
+  wants,
 }: {
   categories: CategoryWithCount[];
-  month: string;
-  amounts: Record<"income" | "expense", Record<string, number>>;
-  uncategorized: { kind: "income" | "expense"; amountCents: number }[];
+  /** Categorías de gustos del plan, o null si no hay plan. */
+  wants: string[] | null;
   currency: CurrencyCode;
 }) {
   const t = useT();
   const to = useLocalHref();
   const locale = useLocale();
+  const s = spending[locale];
   const [editing, setEditing] = useState<Editing | null>(null);
   // Solo una fila deslizada (abierta) a la vez.
   const [swipedId, setSwipedId] = useState<string | null>(null);
@@ -88,12 +88,10 @@ export function CategoryManager({
 
   const sections = [
     {
-      other: uncategorized.find((row) => row.kind === "expense"),
       title: t.common.expenses,
       items: categories.filter((c) => c.kind === "expense"),
     },
     {
-      other: uncategorized.find((row) => row.kind === "income"),
       title: t.common.incomes,
       items: categories.filter((c) => c.kind === "income"),
     },
@@ -105,19 +103,13 @@ export function CategoryManager({
         <div className="flex items-center gap-2">
           <Link
             className="flex min-h-11 min-w-11 items-center justify-center text-primary"
-            href={to("/transactions")}
+            href={to("/transactions?view=categories")}
             aria-label={t.nav.transactions}
           >
             <ArrowLeft aria-hidden size={20} />
           </Link>
           <h1>{t.nav.categories}</h1>
         </div>
-        <Link
-          className="flex min-h-11 items-center text-sm text-primary"
-          href={to("/transactions?category=none")}
-        >
-          {t.common.uncategorized} →
-        </Link>
       </div>
       <Button
         size="lg"
@@ -128,27 +120,27 @@ export function CategoryManager({
         {t.categories.newButton}
       </Button>
 
-      <p className="font-semibold first-letter:uppercase">
-        {month} · {currency}
-      </p>
       {sections.map(
         (section) =>
-          (section.items.length > 0 || section.other) && (
+          section.items.length > 0 && (
             <section key={section.title} className="flex flex-col gap-1">
               <h2 className="px-1 text-sm font-bold tracking-wide text-muted-foreground uppercase">
                 {section.title}
               </h2>
               <ul className="divide-y">
                 {section.items.map((c) => {
-                  const amount = amounts[c.kind][c.id] ?? 0;
-                  const budget = c.kind === "expense" ? c.budgetCents : null;
-                  const money = formatMoney(amount, currency, locale);
-                  const detail = budget
-                    ? t.budgets.spentOf(
-                        money,
-                        formatMoney(budget, currency, locale),
-                      )
-                    : money;
+                  const group =
+                    wants &&
+                    c.kind === "expense" &&
+                    planGroup(c.id, c.reportGroup, wants);
+                  const detail = [
+                    c.kind === "expense" &&
+                      c.budgetCents &&
+                      s.limit +
+                        " " +
+                        formatMoney(c.budgetCents, currency, locale),
+                    group && groupName(group, t),
+                  ].filter(Boolean);
                   return (
                     <li
                       key={c.id}
@@ -173,6 +165,7 @@ export function CategoryManager({
                       >
                         <button
                           type="button"
+                          data-category={c.id}
                           onClick={() =>
                             setEditing({ mode: "edit", category: c })
                           }
@@ -185,58 +178,24 @@ export function CategoryManager({
                             {c.emoji}
                           </span>
                           <span className="flex min-w-0 flex-1 flex-col">
-                            <span className="flex flex-wrap justify-between gap-x-2">
-                              <span className="font-bold [overflow-wrap:anywhere]">
-                                {c.name}
-                              </span>
-                              {c.transactionCount > 0 && (
-                                <span className="text-sm text-muted-foreground">
-                                  {t.categories.transactionCount(
-                                    c.transactionCount,
-                                  )}
-                                </span>
-                              )}
+                            <span className="font-bold [overflow-wrap:anywhere]">
+                              {c.name}
                             </span>
-                            {(!!amount || !!budget) && (
-                              <span className="text-sm tabular-nums">
-                                {detail}
+                            {detail.length > 0 && (
+                              <span className="text-sm text-muted-foreground tabular-nums">
+                                {detail.join(" · ")}
                               </span>
                             )}
-                            {budget && amount > budget ? (
-                              <span className="text-sm font-bold text-destructive">
-                                {t.budgets.over(
-                                  formatMoney(
-                                    amount - budget,
-                                    currency,
-                                    locale,
-                                  ),
-                                )}
-                              </span>
-                            ) : null}
                           </span>
                           <Pencil
                             aria-hidden
                             className="size-4 shrink-0 text-muted-foreground"
                           />
                         </button>
-                        {budget ? (
-                          <div className="pr-1 pb-3 pl-14">
-                            <BudgetMeter
-                              label={`${c.name}: ${detail}`}
-                              ratio={amount / budget}
-                            />
-                          </div>
-                        ) : null}
                       </SwipeRow>
                     </li>
                   );
                 })}
-                {section.other && (
-                  <li className="flex flex-wrap justify-between gap-2 py-3 text-sm tabular-nums">
-                    <span>{t.common.uncategorized}</span>
-                    {formatMoney(section.other.amountCents, currency, locale)}
-                  </li>
-                )}
               </ul>
             </section>
           ),
@@ -257,6 +216,7 @@ export function CategoryManager({
                 key={editing.mode === "edit" ? editing.category.id : "new"}
                 category={editing.mode === "edit" ? editing.category : null}
                 currency={currency}
+                wants={wants}
                 others={categories.filter(
                   (c) => editing.mode === "new" || c.id !== editing.category.id,
                 )}
@@ -274,13 +234,14 @@ export function CategoryManager({
 function CategoryForm({
   category,
   currency,
+  wants,
   others,
   onDone,
   onRemove,
 }: {
   category: CategoryWithCount | null;
   currency: CurrencyCode;
-  /** Emojis de las demás categorías. */
+  wants: string[] | null;
   /** Las demás categorías: para no repetir emoji ni palabras clave. */
   others: CategoryWithCount[];
   onDone: () => void;
@@ -290,6 +251,7 @@ function CategoryForm({
   // Vacío = aún no elegido: se usa el sugerido por el nombre.
   const t = useT();
   const locale = useLocale();
+  const s = spending[locale];
   const [emoji, setEmoji] = useState(category?.emoji ?? "");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [name, setName] = useState(category?.name ?? "");
@@ -304,6 +266,11 @@ function CategoryForm({
     category?.budgetCents
       ? formatAmountInput(category.budgetCents, currency, locale)
       : "",
+  );
+  const [group, setGroup] = useState<PlanGroup>(
+    category && wants
+      ? planGroup(category.id, category.reportGroup, wants)
+      : "none",
   );
   const [error, setError] = useState<string | null>(null);
   const suggestion = suggestEmoji(name);
@@ -342,6 +309,7 @@ function CategoryForm({
       kind,
       color,
       keywords: keywords.map((k) => k.trim().toLowerCase()),
+      group: wants ? group : undefined,
     });
     if (!parsed.success) {
       setError(t.errors[toErrorCode(parsed.error.issues[0]?.message)]);
@@ -508,6 +476,26 @@ function CategoryForm({
         </label>
       )}
 
+      {kind === "expense" && wants && (
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{s.planGroup}</span>
+          <select
+            value={group}
+            onChange={(e) => setGroup(e.target.value as PlanGroup)}
+            className={selectClassName}
+          >
+            {PLAN_GROUPS.map((g) => (
+              <option key={g} value={g}>
+                {groupName(g, t)}
+              </option>
+            ))}
+          </select>
+          <span className="text-sm text-muted-foreground">
+            {s.planGroupHint}
+          </span>
+        </label>
+      )}
+
       <div className="flex flex-col gap-1.5">
         <label htmlFor="keywords" className="text-sm font-semibold">
           {t.categories.keywords}
@@ -538,6 +526,11 @@ function CategoryForm({
       />
     </form>
   );
+}
+
+/** Los mismos nombres que usan Presupuesto y el informe. */
+function groupName(group: PlanGroup, t: Dictionary) {
+  return group === "none" ? t.report.other : t.pay[group];
 }
 
 /**

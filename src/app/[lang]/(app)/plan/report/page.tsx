@@ -4,6 +4,8 @@ import { Overview } from "@/components/tracking";
 import { tracking } from "@/i18n/tracking";
 import { workspaceText } from "@/i18n/workspace";
 import { planNav } from "@/i18n/plan-nav";
+import { spending } from "@/i18n/spending";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -274,7 +276,12 @@ async function Report({ searchParams }: Params) {
             const negative = !goal && delta > 0;
             const parts = groups.filter((g) => g.group === k);
             return (
-              <div key={k} className="comparison-row space-y-1 border-t pt-3">
+              <div
+                key={k}
+                id={k === "other" ? "outside" : undefined}
+                className="comparison-row space-y-1 border-t pt-3"
+              >
+                {k === "other" && <ScrollToHash id="outside" />}
                 <div className="flex flex-wrap justify-between gap-1 font-semibold">
                   <h3>
                     {k === "other"
@@ -323,7 +330,7 @@ async function Report({ searchParams }: Params) {
                   <p className="comparison-note">{n.noIncome}</p>
                 )}
                 {parts.length > 0 && (
-                  <details className="text-xs">
+                  <details className="text-xs" open={k === "other"}>
                     <summary className="cursor-pointer py-2 text-primary">
                       {r.detail}
                     </summary>
@@ -338,6 +345,15 @@ async function Report({ searchParams }: Params) {
                         <span>{money(g.cents)}</span>
                       </div>
                     ))}
+                    {k === "other" && (
+                      <Link
+                        className="inline-flex min-h-11 items-center text-sm font-bold text-primary"
+                        href={to("/categories")}
+                      >
+                        {spending[locale].outside}
+                        <ChevronRight size={16} />
+                      </Link>
+                    )}
                   </details>
                 )}
               </div>

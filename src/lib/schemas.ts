@@ -1,3 +1,4 @@
+import { PLAN_GROUPS } from "./plan-group";
 import { z } from "zod";
 import { isSingleEmoji } from "@/lib/emoji";
 import { CURRENCY_CODES } from "@/lib/money";
@@ -30,6 +31,8 @@ export const CATEGORY_COLORS = [
   "#f3f3f3",
 ] as const;
 
+export const budgetSchema = z.int().positive().max(9_999_999_999).nullable();
+
 export const categoryInputSchema = z.object({
   name: z.string().trim().min(1, "name_required").max(40),
   emoji: z.string().trim().refine(isSingleEmoji, "single_emoji"),
@@ -37,7 +40,9 @@ export const categoryInputSchema = z.object({
   kind: z.enum(["expense", "income"]),
   keywords: z.array(z.string().trim().toLowerCase().min(1).max(60)).max(50),
   /** Presupuesto mensual en centavos; null = sin presupuesto. */
-  budgetCents: z.int().positive().max(9_999_999_999).nullable(),
+  budgetCents: budgetSchema,
+  /** Ausente si no hay plan: no se toca lo guardado. */
+  group: z.enum(PLAN_GROUPS).optional(),
 });
 
 export type CategoryInput = z.infer<typeof categoryInputSchema>;

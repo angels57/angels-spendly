@@ -1,9 +1,11 @@
 export function BudgetMeter({
   label,
   ratio,
+  near = false,
 }: {
   label: string;
   ratio: number;
+  near?: boolean;
 }) {
   const percent = Math.min(100, ratio * 100);
   return (
@@ -16,7 +18,7 @@ export function BudgetMeter({
       className="h-2 overflow-hidden rounded-full bg-track"
     >
       <div
-        className={`h-full rounded-full ${ratio > 1 ? "bg-destructive" : "bg-primary"}`}
+        className={`h-full rounded-full ${ratio > 1 ? "bg-destructive" : near ? "bg-(--pending)" : "bg-primary"}`}
         style={{ width: `${percent}%` }}
       />
     </div>

@@ -268,7 +268,7 @@ export async function PayPanel({
         {loanSummary}
         {result && plan && period ? (
           <PlanOverview
-            {...{ plan, period, result, options, reason, today, spent, budget }}
+            {...{ plan, period, result, reason, today, spent, budget }}
           />
         ) : (
           setup
@@ -409,7 +409,7 @@ export async function PayPanel({
               {n.settings}
               <ChevronRight />
             </summary>
-            <Link href={to("/categories")}>
+            <Link href={to("/transactions?view=categories")}>
               {n.caps}
               <ChevronRight />
             </Link>

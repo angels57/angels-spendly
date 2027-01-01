@@ -95,6 +95,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          report_group?: string | null
           color?: string
           created_at?: string
           emoji: string
@@ -106,6 +107,7 @@ export type Database = {
           sort_order?: number
         }
         Update: {
+          report_group?: string | null
           color?: string
           created_at?: string
           emoji?: string

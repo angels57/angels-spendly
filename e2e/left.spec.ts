@@ -143,7 +143,10 @@ test("lo que queda hasta cobrar, préstamos y búsqueda", async ({ page }) => {
 
     // A loan recorded by mistake can be deleted, in Plan → Loans.
     await page.goto("/es/plan/credits");
-    await page.getByText("Historial", { exact: true }).click();
+    await page
+      .locator("#app-scroll")
+      .getByText("Historial", { exact: true })
+      .click();
     page.once("dialog", (dialog) => dialog.accept());
     await page
       .getByRole("button", { name: /Eliminar préstamo de Ana/ })

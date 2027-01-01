@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "1.7.0",
+    es: "En Movimientos puedes ver el mes «Por categoría»: cuánto gastaste, el límite y cuánto te pasaste. Toca una categoría para ver sus gastos. Categorías queda solo para configurar y ahora permite elegir el grupo del plan, para que menos gastos salgan fuera de él. Presupuesto muestra solo la quincena e Inicio avisa si superas un límite.",
+    en: "Transactions can now show the month “By category”: what you spent, the limit and any excess. Tap a category to see its spending. Categories is now only for setup and lets you choose the plan group, so less spending falls outside the plan. Budget shows only your pay period, and Home tells you when you go over a limit.",
+  },
+  {
     version: "1.6.0",
     es: "Inicio es más simple: muestra los gastos del mes, las categorías con más gasto y, en una fila, cuánto te queda hasta cobrar. Toca esa fila para ver la resta y simular una compra. Los pagos vencidos salen arriba y los préstamos personales están ahora en Plan → Créditos. Ocultar importes también funciona en los meses anteriores.",
     en: "Home is simpler: it shows this month’s spending, your largest categories and, in one row, how much is left until payday. Tap that row to see the sum and simulate a purchase. Overdue payments appear at the top, and personal loans are now in Plan → Loans. Hiding amounts also works for previous months.",

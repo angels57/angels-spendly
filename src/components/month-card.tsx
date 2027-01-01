@@ -8,8 +8,10 @@ import {
   Eye,
   EyeOff,
   ReceiptText,
+  TriangleAlert,
 } from "lucide-react";
 import { cashLabels } from "@/i18n/cash";
+import { spending } from "@/i18n/spending";
 import { assistantText } from "@/i18n/assistant";
 import { useLocale, useLocalHref, useT } from "@/i18n/provider";
 import {
@@ -79,6 +81,10 @@ export function MonthCard({
       : to("/") + "?month=" + target;
   };
   const arrow = "grid size-11 place-items-center rounded-full";
+  // Limits have no history: a closed month is not judged with today's.
+  const isOver = (c: SpentCategory) => !past && c.over > 0;
+  const top = categories.filter((c, i) => i < TOP || isOver(c));
+  const shownCategories = all ? categories : top;
   const extra = others.flatMap((o) => [
     ...(o.spentCents > 0 ? [amount(o.spentCents, o.currency)] : []),
     ...(o.incomeCents > 0 ? ["+" + amount(o.incomeCents, o.currency)] : []),
@@ -146,7 +152,7 @@ export function MonthCard({
         {categories.length ? (
           <>
             <ul className="spend-categories">
-              {(all ? categories : categories.slice(0, TOP)).map((c) => {
+              {shownCategories.map((c) => {
                 const body = (
                   <>
                     <span aria-hidden className="spend-emoji">
@@ -157,6 +163,14 @@ export function MonthCard({
                         <span className="min-w-0">{c.name}</span>
                         <b>{amount(c.cents)}</b>
                       </span>
+                      {isOver(c) && (
+                        <span className="spend-over">
+                          <TriangleAlert aria-hidden size={14} />
+                          {hidden
+                            ? spending[locale].over
+                            : t.budgets.over(amount(c.over))}
+                        </span>
+                      )}
                       {!hidden && (
                         <span aria-hidden className="spend-bar">
                           <span
@@ -187,7 +201,7 @@ export function MonthCard({
                 );
               })}
             </ul>
-            {categories.length > TOP && (
+            {categories.length > top.length && (
               <button
                 type="button"
                 className="spend-more"

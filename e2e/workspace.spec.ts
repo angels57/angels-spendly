@@ -54,7 +54,7 @@ test("desktop navigation, drawers and release checks", async ({ page }) => {
     for (const width of [768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/es/transactions");
-      await expect(page.locator(".desk-title a:visible")).toBeVisible();
+      await expect(page.locator(".desk-title a:visible")).toHaveCount(2);
       if (width >= 1000) {
         const toggle = page.locator(".rail-toggle");
         await toggle.click();
