@@ -51,6 +51,28 @@ describe("personal loans", () => {
     ).toBe(true);
     expect(parse("comida 500")).toBeNull();
   });
+  it("reads «me pagó» as a repayment only for a matching open loan", () => {
+    const lent = { ...loan, id: "b", person: "Ana", borrowed: false };
+    const at = (s: string) => parsePersonal(s, today, [loan, lent]);
+    // More than Ana owes is still about the loan: it asks to check the balance.
+    expect(at("Ana me pagó 20 mil")?.invalidPayment).toBe(true);
+    expect(at("Ana me pagó 200")?.entry).toMatchObject({
+      loan: "b",
+      borrowed: false,
+      cents: 20000,
+    });
+    expect(at("me pagó Ana 200")?.entry.loan).toBe("b");
+    expect(at("le pagué 200 a Juan")?.entry).toMatchObject({
+      loan: "a",
+      borrowed: true,
+    });
+    for (const text of [
+      "me pagaron 1600000",
+      "Pedro me pagó 200",
+      "le pagué 200 al plomero",
+    ])
+      expect(at(text)).toBeNull();
+  });
   it("reserves once across payday and payments", () => {
     const period = { from: "2027-01-01", to: "2027-01-15" };
     const partial = {

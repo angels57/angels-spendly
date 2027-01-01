@@ -62,7 +62,9 @@ export function formatMoney(cents: number, currency: string, locale: Locale) {
     currency,
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
-  }).format(fromCents(cents));
+  })
+    .format(fromCents(cents))
+    .replace("-", "−");
 }
 
 export function currencyDecimals(currency: string) {

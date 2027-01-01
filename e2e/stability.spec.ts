@@ -121,7 +121,7 @@ test("accessibility and page budget across screens", async ({ page }) => {
         await expect(entry).toBeDisabled();
         await expect(entry).toHaveValue("Cafe " + width);
         await expect(
-          page.getByRole("status").filter({ hasText: "Sin conexión" }),
+          page.getByText("Sin conexión", { exact: true }),
         ).toBeVisible();
       } finally {
         await page.context().setOffline(false);
@@ -146,7 +146,12 @@ test("accessibility and page budget across screens", async ({ page }) => {
       } finally {
         await page.context().setOffline(false);
       }
-      await page.locator("main a").first().click();
+      // The offline page reloads itself when the network returns.
+      await expect(
+        page.getByRole("heading", { name: "Sin conexión" }),
+      ).toHaveCount(0);
+      await page.waitForLoadState("load");
+      await page.goto("/es");
       await expect(entry).toBeEnabled();
     }
     expect(errors).toEqual([]);

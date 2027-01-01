@@ -10,17 +10,9 @@ import type { Category } from "@/lib/data";
 import { localizePath } from "@/i18n/config";
 import { useLocale, useLocalHref, useT } from "@/i18n/provider";
 
+import { filtersHref, type Filters } from "@/lib/filters-href";
+
 const SEARCH_DEBOUNCE_MS = 300;
-
-type Filters = { month: string; q: string; category: string };
-
-export function filtersHref({ month, q, category }: Filters) {
-  const params = new URLSearchParams();
-  params.set("month", month);
-  if (q) params.set("q", q);
-  if (category) params.set("category", category);
-  return `/transactions?${params}`;
-}
 
 export function TransactionFilters({
   filters,
@@ -40,7 +32,7 @@ export function TransactionFilters({
   const locale = useLocale();
   const localHref = useLocalHref();
   const [q, setQ] = useState(filters.q);
-  const { month, category } = filters;
+  const { month, category, all } = filters;
   const [lastQuery, setLastQuery] = useState(filters.q);
   if (lastQuery !== filters.q) {
     setLastQuery(filters.q);
@@ -52,20 +44,25 @@ export function TransactionFilters({
     if (q.trim() === filters.q) return;
     const timer = setTimeout(() => {
       router.replace(
-        localizePath(locale, filtersHref({ month, category, q: q.trim() })),
+        localizePath(
+          locale,
+          filtersHref({ month, category, all, q: q.trim() }),
+        ),
         {
           scroll: false,
         },
       );
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [q, filters.q, month, category, router, locale]);
+  }, [q, filters.q, month, category, all, router, locale]);
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <Link
-          href={localHref(filtersHref({ ...filters, month: prevMonth }))}
+          href={localHref(
+            filtersHref({ ...filters, all: false, month: prevMonth }),
+          )}
           aria-label={t.filters.previousMonth}
           className="rounded-full p-3 hover:bg-muted"
         >
@@ -76,7 +73,9 @@ export function TransactionFilters({
         </h2>
         {nextMonth ? (
           <Link
-            href={localHref(filtersHref({ ...filters, month: nextMonth }))}
+            href={localHref(
+              filtersHref({ ...filters, all: false, month: nextMonth }),
+            )}
             aria-label={t.filters.nextMonth}
             className="rounded-full p-3 hover:bg-muted"
           >

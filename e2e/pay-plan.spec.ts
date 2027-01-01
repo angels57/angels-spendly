@@ -63,7 +63,7 @@ test("presupuesto quincenal móvil", async ({ page }) => {
       page.getByRole("heading", { name: /compromisos/i }),
     ).toBeFocused();
     await page.getByRole("button", { name: "Atrás" }).click();
-    await expect(income).toHaveValue("1600000");
+    await expect(income).toHaveValue("1.600.000");
     await page.getByRole("link", { name: "Cancelar" }).click();
     await expect(setup).toBeVisible();
     await setup.click();

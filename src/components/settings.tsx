@@ -57,7 +57,7 @@ export function ThemeSelect() {
           aria-checked={current === value}
           onClick={() => setTheme(value)}
           className={cn(
-            "flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors",
+            "flex h-11 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors",
             current === value
               ? "bg-background shadow-sm"
               : "text-muted-foreground hover:text-foreground",
@@ -190,7 +190,7 @@ export function LanguageSelect() {
           disabled={pending}
           onClick={() => choose(locale)}
           className={cn(
-            "flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors",
+            "flex h-11 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors",
             current === locale
               ? "bg-background shadow-sm"
               : "text-muted-foreground hover:text-foreground",

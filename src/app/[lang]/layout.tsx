@@ -62,7 +62,7 @@ export function generateStaticParams() {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
-  const locale = await getLocale();
+  const [locale, t] = await Promise.all([getLocale(), getDictionary()]);
   return (
     // next-themes añade la clase "dark" antes de hidratar.
     <html
@@ -77,7 +77,10 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
             <TimeZoneSync />
             {children}
             {/* Arriba: abajo taparía el quick add en el celular. */}
-            <Toaster position="top-center" />
+            <Toaster
+              position="top-center"
+              containerAriaLabel={t.common.notifications}
+            />
             <ServiceWorkerRegistration />
             <KeyboardInset />
           </I18nProvider>

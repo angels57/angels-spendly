@@ -20,7 +20,14 @@ colors:
   muted-foreground: "#69657d"
   muted-foreground-dark: "#bebad0"
   border: "#eae8f1"
-  input: "#d6d1e7"
+  input: "#8e88a8"
+  input-dark: "#77719a"
+  track: "#dcd7ee"
+  track-dark: "#443e66"
+  pending: "#a85a00"
+  pending-dark: "#ffb86b"
+  info: "#2a6fb0"
+  info-dark: "#86c0f2"
   destructive: "oklch(0.577 0.245 27.325)"
   destructive-dark: "oklch(0.704 0.191 22.216)"
   income: "#107a64"
@@ -158,12 +165,15 @@ Un violeta decidido sobre neutros con un leve fondo violeta. Los tokens sin sufi
 - **Papel** (`background`, `background-dark`): fondo de la página y de los controles. En oscuro, las tarjetas suben a `card-dark`.
 - **Tinta** (`foreground`, `foreground-dark`): texto principal, títulos e importes.
 - **Tinta suave** (`muted-foreground`, `muted-foreground-dark`): fechas, ayudas y navegación inactiva.
-- **Bruma** (`muted`, `muted-dark`): fondo de controles segmentados, pistas de progreso y filas al pasar el cursor.
-- **Línea** (`border`) y **contorno de campo** (`input`): separadores y bordes de tarjeta, y bordes de los campos.
+- **Bruma** (`muted`, `muted-dark`): fondo de controles segmentados y filas al pasar el cursor.
+- **Pista** (`track`, `track-dark`): parte vacía de las barras de progreso.
+- **Línea** (`border`) y **contorno de campo** (`input`): la línea separa filas y tarjetas; el contorno se distingue del fondo en al menos 3:1, para que un campo se vea antes de tocarlo.
 
 ### Estados
 
 - **Verde ingreso** (`income`, `income-dark`): ingresos y pagos completados, siempre con signo o etiqueta.
+- **Naranja pendiente** (`pending`, `pending-dark`): puntos del calendario con pagos por hacer, siempre con su leyenda.
+- **Azul** (`info`, `info-dark`): icono de las cuotas en Tareas.
 - **Rojo exceso** (`destructive`, `destructive-dark`): excesos de presupuesto, errores y borrado.
 
 ### Categorías

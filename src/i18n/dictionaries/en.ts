@@ -266,6 +266,7 @@ export const en = {
     first: "Log your first expense",
     hint: "Write as you speak. Check the amount and category before saving.",
     example: "Lunch 25",
+    setup: "Set my paydays",
     tryExample: "Try “Lunch 25”",
     placeholder: "Enter an expense or loan…",
     date: "Entry date",
@@ -492,7 +493,17 @@ export const en = {
     category: "Category",
     saved: (emoji: string, amount: string) => `${emoji} ${amount} saved`,
     overBudget: (amount: string) => `+${amount} over budget`,
-    willRemain: (amount: string) => `${amount} will be left`,
+    willRemain: (category: string, amount: string) =>
+      `${category}: ${amount} left this month`,
+    later: (day: string) => `It starts counting on ${day}.`,
+    laterReserved: (day: string) =>
+      `Dated ${day}. It is already taken out of what is left until payday.`,
+    cash: "Withdrawing cash is not an expense: the money is still yours. Record what you buy with it.",
+    savings:
+      "If it is for a pocket, record it in Plan → Savings and goals. Here it would count as an expense.",
+    units: (amount: string) => `Was it ${amount} in total?`,
+    waiting:
+      "You are offline. It will be saved when you reconnect: keep Spendly open. To record offline, turn on offline mode in Settings.",
   },
   voice: {
     // Botón de micrófono del quick add.
@@ -554,6 +565,9 @@ export const en = {
     searchLabel: "Search notes",
     categoryLabel: "Filter by category",
     all: "All",
+    allMonths: "All months",
+    everywhere: "Search all months",
+    only: (month: string) => `Search only ${month}`,
   },
   keywords: {
     remove: (word: string) => `Remove ${word}`,
@@ -728,6 +742,8 @@ export const en = {
     changesSaved: "Changes saved",
     saved: "Saved",
     undo: "Undo",
+    close: "Close",
+    notifications: "Notifications",
     edit: "Edit",
     delete: "Delete",
     releaseToDelete: "Release to delete",

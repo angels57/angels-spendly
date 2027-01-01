@@ -119,7 +119,7 @@ export function TaskList({
             : Tags;
     const title =
       id === "obligations" && batch && !ok
-        ? t.reserve + " " + money(batch.cents)
+        ? (batch.day < today ? t.pay : t.reserve) + " " + money(batch.cents)
         : id === "records" && missing
           ? t.classify + " (" + missing + ")"
           : id === "savings" && !ok
@@ -130,7 +130,10 @@ export function TaskList({
       : ok
         ? g.manual
         : id === "obligations" && batch
-          ? date(batch.day) + " · " + batch.names
+          ? (batch.day < today ? t.late + " · " : "") +
+            date(batch.day) +
+            " · " +
+            batch.names
           : id === "records" && missing
             ? t.unassigned
             : id === "principal" && e

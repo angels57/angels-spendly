@@ -37,6 +37,13 @@ export const loanLabels = {
     personalLoan: "Préstamo personal",
     repaymentDue: "por devolver",
     collectionDue: "por cobrar",
+    deleteLoan: (person: string) => `Eliminar préstamo de ${person}`,
+    deletePayment: (amount: string) => `Eliminar abono de ${amount}`,
+    confirmLoan:
+      "¿Eliminar este préstamo y sus abonos? El saldo se recalculará. No se puede deshacer.",
+    confirmPayment:
+      "¿Eliminar este abono? Volverá a quedar pendiente. No se puede deshacer.",
+    deleted: "Eliminado",
   },
   en: {
     dueDate: "Due date",
@@ -74,5 +81,12 @@ export const loanLabels = {
     personalLoan: "Personal loan",
     repaymentDue: "repayment due",
     collectionDue: "collection due",
+    deleteLoan: (person: string) => `Delete loan with ${person}`,
+    deletePayment: (amount: string) => `Delete payment of ${amount}`,
+    confirmLoan:
+      "Delete this loan and its payments? Your balance will be recalculated. This cannot be undone.",
+    confirmPayment:
+      "Delete this payment? It will be pending again. This cannot be undone.",
+    deleted: "Deleted",
   },
 };

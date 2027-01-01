@@ -12,7 +12,11 @@ import {
   useTransition,
 } from "react";
 import { parsePersonal, type PersonalLoan } from "@/lib/personal";
-import { recordPersonal } from "@/app/[lang]/(app)/personal-actions";
+import {
+  deletePersonal,
+  recordPersonal,
+} from "@/app/[lang]/(app)/personal-actions";
+import { useOffline } from "next/offline";
 import { ArrowUp, CalendarDays, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,8 +27,13 @@ import type { Category, TransactionRow } from "@/lib/data";
 import { dateLocale, dayLabel, fromISODate } from "@/lib/dates";
 import { NO_CATEGORY_COLOR } from "@/lib/schemas";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
-import { parseExpense, reviewAmount, type CategoryHistory } from "@/lib/parser";
-import { savedToast } from "./undo-toast";
+import {
+  notSpending,
+  parseExpense,
+  reviewAmount,
+  type CategoryHistory,
+} from "@/lib/parser";
+import { savedToast, undoToast } from "./undo-toast";
 import { useT, useLocale } from "@/i18n/provider";
 
 // Si el texto no indica categoría: la de "otros" (nombre por idioma).
@@ -61,6 +70,7 @@ export function QuickAdd({
 }) {
   const local = useLocalHome();
   const t = useT();
+  const offline = useOffline();
   const personal = local?.view.loans ?? serverPersonal;
   const today = local?.today ?? serverToday;
   const payday = local
@@ -149,6 +159,9 @@ export function QuickAdd({
         parsed.amountCents
       : null;
 
+  const later = !!parsed && !loan && parsed.date > today;
+  const moved = loan ? null : notSpending(text);
+
   function reset() {
     setText("");
     setPickedCategoryId(null);
@@ -179,7 +192,8 @@ export function QuickAdd({
         }
         reset();
         request.current = null;
-        toast.success(local ? t.offline.saved : lt.loanActivitySaved);
+        if (local) toast.success(t.offline.saved);
+        else undoToast(lt.loanActivitySaved, () => deletePersonal(id), t);
       });
       return;
     }
@@ -290,7 +304,7 @@ export function QuickAdd({
     <form onSubmit={submit} aria-busy={saving}>
       <fieldset
         disabled={saving}
-        className="flex min-w-0 flex-col gap-2 rounded-[21px] border border-primary/20 bg-card px-2 py-[7px] shadow-[0_3px_14px_#4124810d] focus-within:ring-2 focus-within:ring-primary"
+        className="flex min-w-0 flex-col gap-2 rounded-[21px] border border-input bg-card px-2 py-[7px] shadow-[0_3px_14px_#4124810d] focus-within:ring-2 focus-within:ring-primary"
       >
         {pastMonth && !parsed && (
           <p className="px-2 text-sm text-muted-foreground">
@@ -400,6 +414,7 @@ export function QuickAdd({
                       formatMoney(-remainingAfter, currency, locale),
                     )
                   : t.quickAdd.willRemain(
+                      category!.name,
                       formatMoney(remainingAfter, currency, locale),
                     )}
               </span>
@@ -414,6 +429,32 @@ export function QuickAdd({
                   formatMoney(parsed.amountCents, entryCurrency, locale),
                 )}
               </p>
+            )}
+            {later && (
+              <p className="text-muted-foreground">
+                {payday && parsed.date < payday
+                  ? t.quickAdd.laterReserved(dayLabel(parsed.date, locale))
+                  : t.quickAdd.later(dayLabel(parsed.date, locale))}
+              </p>
+            )}
+            {moved && category?.kind !== "income" && (
+              <p className="font-semibold">
+                {moved === "cash" ? t.quickAdd.cash : t.quickAdd.savings}
+              </p>
+            )}
+            {review.unit && (
+              <button
+                type="button"
+                className="min-h-11 cursor-pointer font-bold text-primary hover:underline"
+                onClick={() => {
+                  setText(review.unit!.text);
+                  input.current?.focus();
+                }}
+              >
+                {t.quickAdd.units(
+                  formatMoney(review.unit.cents, entryCurrency, locale),
+                )}
+              </button>
             )}
             {review.thousands && (
               <button
@@ -431,6 +472,11 @@ export function QuickAdd({
             )}
           </div>
         )}
+        {saving && offline && !local && (
+          <p role="status" className="px-2 text-sm font-semibold">
+            {t.quickAdd.waiting}
+          </p>
+        )}
         <div className="flex items-center gap-2">
           <Input
             ref={input}
@@ -445,7 +491,7 @@ export function QuickAdd({
             aria-label={t.quickAdd.label}
             autoComplete="off"
             enterKeyHint="send"
-            className="h-11 rounded-2xl border-0 bg-transparent text-base shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
+            className="h-11 rounded-2xl border-0 bg-transparent text-base shadow-none outline-none! focus-visible:ring-0 md:text-base dark:bg-transparent"
           />
           <VoiceButton
             onText={(spoken) => {

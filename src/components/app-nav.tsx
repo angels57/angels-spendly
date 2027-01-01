@@ -60,7 +60,7 @@ export function AppNav() {
       <button
         className="rail-toggle"
         aria-expanded={!compact}
-        aria-label={t.nav.label}
+        aria-label={r.toggle}
         onClick={() => setCompact(!compact)}
       >
         <PanelLeft size={20} />
@@ -72,11 +72,7 @@ export function AppNav() {
             <Dialog key={href}>
               <DialogTrigger
                 className="more-trigger"
-                data-current={[
-                  "/recurring",
-                  "/settings",
-                  "/plan/report",
-                ].includes(path)}
+                data-current={["/recurring", "/settings"].includes(path)}
               >
                 <Ellipsis size={22} />
                 {r.more}
@@ -107,7 +103,7 @@ export function AppNav() {
         const active =
           path === href ||
           (label === "transactions" && path === "/categories") ||
-          (path.startsWith(href + "/") && path !== "/plan/report");
+          (path.startsWith(href + "/") && (!wide || path !== "/plan/report"));
         return (
           <Link
             key={href}

@@ -154,7 +154,12 @@ export function projectionStatus(
   return budgetLeft < 0 ? "overBudget" : "withinBudget";
 }
 
-/** Recorded money left until payday. Bills due on payday use the next income. */
+/** Money moved to pockets. `flow` is the ledger without it (home_flow). */
+export function setAside(ledger: number, flow: number) {
+  return Math.max(0, ledger - flow);
+}
+
+/** Recorded money left until payday, from a balance without pockets. Bills due on payday use the next income. */
 export function untilPayday(
   balance: number,
   dues: { day: string; cents: number }[],

@@ -275,6 +275,7 @@ export const es: Dictionary = {
     first: "Registra tu primer gasto",
     hint: "Escribe como hablas. Revisa el monto y la categoría antes de guardar.",
     example: "Almuerzo 25 mil",
+    setup: "Indicar cuándo cobro",
     tryExample: "Probar «Almuerzo 25 mil»",
     placeholder: "Escribe un gasto o préstamo…",
     date: "Fecha de registro",
@@ -394,8 +395,7 @@ export const es: Dictionary = {
       `En iPhone, añade ${app} a la pantalla de inicio y ábrela desde ahí para activar las notificaciones.`,
     denied:
       "Las notificaciones están bloqueadas. Permítelas para esta app en los ajustes del dispositivo.",
-    notConfigured:
-      "Las notificaciones aún no están configuradas en el servidor.",
+    notConfigured: "Las notificaciones aún no están disponibles.",
     enable: "Activar notificaciones",
     enableHint: "Avisos de presupuesto, recurrentes y el resumen del mes.",
     enabled: "Activadas en este dispositivo",
@@ -505,7 +505,17 @@ export const es: Dictionary = {
     category: "Categoría",
     saved: (emoji: string, amount: string) => `${emoji} ${amount} guardado`,
     overBudget: (amount: string) => `+${amount} sobre el presupuesto`,
-    willRemain: (amount: string) => `Quedarán ${amount}`,
+    willRemain: (category: string, amount: string) =>
+      `${category}: quedarían ${amount} este mes`,
+    later: (day: string) => `Empieza a contar el ${day}.`,
+    laterReserved: (day: string) =>
+      `Es para el ${day}. Ya se resta de lo que te queda hasta cobrar.`,
+    cash: "Retirar efectivo no es un gasto: el dinero sigue siendo tuyo. Anota lo que compres con él.",
+    savings:
+      "Si es para un bolsillo, regístralo en Plan → Ahorros y metas. Aquí contaría como gasto.",
+    units: (amount: string) => `¿Fueron ${amount} en total?`,
+    waiting:
+      "Sin conexión. Se guardará al volver la red: no cierres Spendly. Para anotar sin red, activa el modo sin conexión en Ajustes.",
   },
   voice: {
     // Botón de micrófono del quick add.
@@ -567,6 +577,9 @@ export const es: Dictionary = {
     searchLabel: "Buscar en las notas",
     categoryLabel: "Filtrar por categoría",
     all: "Todas",
+    allMonths: "Todos los meses",
+    everywhere: "Buscar en todos los meses",
+    only: (month: string) => `Buscar solo en ${month}`,
   },
   keywords: {
     remove: (word: string) => `Quitar ${word}`,
@@ -740,6 +753,8 @@ export const es: Dictionary = {
     changesSaved: "Cambios guardados",
     saved: "Guardado",
     undo: "Deshacer",
+    close: "Cerrar",
+    notifications: "Notificaciones",
     edit: "Editar",
     delete: "Borrar",
     releaseToDelete: "Suelta para borrar",

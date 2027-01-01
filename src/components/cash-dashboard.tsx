@@ -1,7 +1,7 @@
 import { getPersonal } from "@/lib/personal-data";
 import { cashFlow, commitments, outstanding } from "@/lib/personal";
-import { outlook } from "@/lib/outlook";
-import { recommend } from "@/lib/home-assistant";
+import { outlook, setAside } from "@/lib/outlook";
+import { recommend, savingsGap } from "@/lib/home-assistant";
 import { toCents } from "@/lib/money";
 import { homeSummary } from "@/lib/home-summary";
 import { cashLabels } from "@/i18n/cash";
@@ -23,6 +23,8 @@ import { createClient } from "@/lib/supabase/server";
 import type { CurrencyCode } from "@/lib/money";
 import { CashView } from "./cash-view";
 import { getLocale } from "@/i18n/server";
+import { cookies } from "next/headers";
+import { HIDE_AMOUNTS } from "@/lib/hide-cookie";
 
 export async function CashDashboard({
   firstUse,
@@ -59,6 +61,9 @@ export async function CashDashboard({
   } = data;
   return (
     <CashView
+      hideAmounts={(await cookies()).get(HIDE_AMOUNTS)?.value === "1"}
+      pocketed={data.pocketed}
+      planned={data.planned}
       personal={data.personal}
       firstUse={firstUse}
       insights={data.insights}
@@ -104,44 +109,71 @@ export async function dashboardData(
   const activity = (from: string) =>
     db.rpc("period_activity", { ...args, p_from: from, p_to: shift(today, 1) });
   const until = period?.to ?? shift(today, 8);
-  const [history, month, pay, dues, rules, loans, movements, categories] =
-    await Promise.all([
-      getSummary(list.id, { from: anchor?.confirmed_on, to: shift(today, 1) }),
-      activity(start),
-      period ? activity(period.from) : null,
-      db.rpc("home_dues", { ...args, p_payday: until }),
-      db
-        .from("recurring_transactions")
-        .select("id,amount,note,next_run,end_date,credit_reminder")
-        .eq("list_id", list.id)
-        .eq("currency", list.currency)
-        .eq("kind", "expense")
-        .lte("next_run", until)
-        .order("next_run"),
-      db
-        .from("credit_plans")
-        .select("name,rule_id")
-        .eq("list_id", list.id)
-        .eq("currency", list.currency),
-      db
-        .from("transactions")
-        .select(
-          "occurred_on,kind,amount,category_id,recurring_id,agenda_due,categories(name)",
-          {
-            count: "exact",
-          },
-        )
-        .eq("list_id", list.id)
-        .eq("currency", list.currency)
-        .gte(
-          "occurred_on",
-          period && period.from < shift(today, -13)
-            ? period.from
-            : shift(today, -13),
-        )
-        .lte("occurred_on", today),
-      valid ? getCategories(list.id).catch(() => null) : null,
-    ]);
+  const [
+    history,
+    month,
+    pay,
+    dues,
+    rules,
+    loans,
+    movements,
+    categories,
+    flow,
+    future,
+  ] = await Promise.all([
+    getSummary(list.id, { from: anchor?.confirmed_on, to: shift(today, 1) }),
+    activity(start),
+    period ? activity(period.from) : null,
+    db.rpc("home_dues", { ...args, p_payday: until }),
+    db
+      .from("recurring_transactions")
+      .select("id,amount,note,next_run,end_date,credit_reminder")
+      .eq("list_id", list.id)
+      .eq("currency", list.currency)
+      .eq("kind", "expense")
+      .lte("next_run", until)
+      .order("next_run"),
+    db
+      .from("credit_plans")
+      .select("name,rule_id")
+      .eq("list_id", list.id)
+      .eq("currency", list.currency),
+    db
+      .from("transactions")
+      .select(
+        "occurred_on,kind,amount,category_id,recurring_id,agenda_due,categories(name)",
+        {
+          count: "exact",
+        },
+      )
+      .eq("list_id", list.id)
+      .eq("currency", list.currency)
+      .gte(
+        "occurred_on",
+        period && period.from < shift(today, -13)
+          ? period.from
+          : shift(today, -13),
+      )
+      .lte("occurred_on", today),
+    valid ? getCategories(list.id).catch(() => null) : null,
+    db.rpc("home_flow", {
+      ...args,
+      p_from: anchor?.confirmed_on ?? "0001-01-01",
+      p_today: today,
+    }),
+    // Expenses already recorded for a day between tomorrow and payday.
+    period
+      ? db
+          .from("transactions")
+          .select("occurred_on,amount,note,category_id,categories(name)")
+          .eq("list_id", list.id)
+          .eq("currency", list.currency)
+          .eq("kind", "expense")
+          .gt("occurred_on", today)
+          .lt("occurred_on", period.to)
+          .order("occurred_on")
+      : null,
+  ]);
   const m = activitySchema.safeParse(month.data).data,
     p = activitySchema.safeParse(pay?.data).data;
   if (
@@ -150,6 +182,8 @@ export async function dashboardData(
     dues?.error ||
     rules.error ||
     loans.error ||
+    flow.error ||
+    future?.error ||
     (period && !p)
   )
     return null;
@@ -162,6 +196,13 @@ export async function dashboardData(
     ),
   });
   const totals = homeSummary(history, list.currency);
+  const pocketed = setAside(totals.incomeCents - totals.spentCents, flow.data);
+  const planned = (future?.data ?? []).map((tx) => ({
+    day: tx.occurred_on,
+    label: tx.note || tx.categories?.name || cashLabels[locale].expenses,
+    cents: toCents(tx.amount),
+    wants: !!tx.category_id && !!valid?.categories.includes(tx.category_id),
+  }));
   const opening = anchor
     ? anchor.daviplata + anchor.nequi + anchor.cash - anchor.baseline
     : 0;
@@ -177,10 +218,8 @@ export async function dashboardData(
       });
   }
   dues.data.sort((a, b) => a.day.localeCompare(b.day));
-  const savings =
-    valid && valid.savings > 0 && p
-      ? Math.max(0, valid.savings - p.savings)
-      : 0;
+  const spendable = totals.balanceCents - pocketed;
+  const savings = valid && p ? savingsGap(valid.savings, p.savings) : 0;
   const spending = (a: typeof m) =>
     a.rows.map((r) => ({
       kind: r.kind,
@@ -196,7 +235,7 @@ export async function dashboardData(
           plan.data,
           available(plan.data, categories, spending(p), spending(m)),
           commitments(personal ?? [], period).total,
-        ).remaining
+        ).remaining - planned.reduce((n, d) => n + (d.wants ? d.cents : 0), 0)
       : null;
   const credits = (rules.data ?? []).flatMap((rule) => {
     const loan = loans.data?.find((l) => l.rule_id === rule.id);
@@ -219,8 +258,8 @@ export async function dashboardData(
       ? outlook(
           today,
           movements.data,
-          totals.balanceCents,
-          dues.data,
+          spendable,
+          [...dues.data, ...planned],
           valid && period && p
             ? { plan: valid, period, activity: p }
             : undefined,
@@ -229,13 +268,17 @@ export async function dashboardData(
   const advice = recommend({
     projection: insights?.projection,
     today,
-    balance: totals.balanceCents,
+    payday: period?.to,
+    balance: spendable,
+    planned: planned.reduce((n, d) => n + d.cents, 0),
     dues: dues.data,
     credits,
     activity: p ?? m,
     plan: valid ?? null,
   });
   return {
+    pocketed,
+    planned,
     personal,
     insights,
     advice,

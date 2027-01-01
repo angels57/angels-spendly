@@ -1,6 +1,7 @@
 export const responsive = {
   es: {
     more: "Más",
+    toggle: "Ampliar menú",
     recent: "Recientes",
     period: "Mi quincena",
     used: "Presupuesto utilizado",
@@ -29,6 +30,7 @@ export const responsive = {
   },
   en: {
     more: "More",
+    toggle: "Expand menu",
     recent: "Recent",
     period: "My pay period",
     used: "Budget used",

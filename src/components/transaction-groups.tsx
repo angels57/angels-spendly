@@ -36,8 +36,11 @@ export function TransactionGroups({
   currency,
   today,
   recent = false,
+  hidden = false,
 }: {
   recent?: boolean;
+  /** Oculta los importes, como la tarjeta de Inicio. */
+  hidden?: boolean;
   groups: TransactionGroup[];
   categories: Category[];
   currency: CurrencyCode;
@@ -122,6 +125,7 @@ export function TransactionGroups({
                   {t.pending || local?.limited ? (
                     <div className="min-h-0 overflow-hidden rounded-2xl">
                       <TransactionItem
+                        hidden={hidden}
                         transaction={t}
                         recentDate={
                           recent
@@ -142,6 +146,7 @@ export function TransactionGroups({
                       removing={removingId === t.id}
                     >
                       <TransactionItem
+                        hidden={hidden}
                         transaction={t}
                         recentDate={
                           recent
@@ -203,11 +208,13 @@ export function TransactionGroups({
 function TransactionItem({
   transaction: tx,
   recentDate,
+  hidden,
   confirmed = false,
   onSelect,
 }: {
   transaction: TransactionRow;
   recentDate?: string;
+  hidden: boolean;
   /** Acaba de reemplazar a su versión optimista: el resaltado se apaga. */
   confirmed?: boolean;
   /** Sin él (movimiento aún guardándose) la fila no se puede tocar. */
@@ -296,8 +303,10 @@ function TransactionItem({
           income && "text-income",
         )}
       >
-        {income ? "+" : "−"}
-        {formatMoney(tx.amountCents, tx.currency, locale)}
+        {hidden
+          ? "••••••"
+          : (income ? "+" : "−") +
+            formatMoney(tx.amountCents, tx.currency, locale)}
       </span>
     </button>
   );

@@ -22,7 +22,11 @@ export async function recordPersonal(
       loan: z.uuid().optional(),
     })
     .safeParse(input);
-  if (!parsed.success || currency !== list.currency || !z.uuid().safeParse(id))
+  if (
+    !parsed.success ||
+    currency !== list.currency ||
+    !z.uuid().safeParse(id).success
+  )
     return false;
   const e = parsed.data;
   if (e.due && (e.loan || e.due < today)) return false;
@@ -45,9 +49,9 @@ export async function recordPersonal(
 export async function changePersonalDue(id: string, due: string) {
   const list = await getActiveList();
   if (
-    !z.uuid().safeParse(id) ||
+    !z.uuid().safeParse(id).success ||
     typeof due !== "string" ||
-    (due && !z.iso.date().safeParse(due))
+    (due && !z.iso.date().safeParse(due).success)
   )
     return false;
   const db = await createClient();
@@ -56,6 +60,20 @@ export async function changePersonalDue(id: string, due: string) {
     p_currency: list.currency,
     p_loan: id,
     p_due: due || undefined,
+  });
+  refresh();
+  return !error && data;
+}
+
+/** Undoes a loan or a payment that this person recorded. */
+export async function deletePersonal(id: string) {
+  if (!z.uuid().safeParse(id).success) return false;
+  const list = await getActiveList();
+  const db = await createClient();
+  const { data, error } = await db.rpc("personal_delete", {
+    p_list: list.id,
+    p_currency: list.currency,
+    p_id: id,
   });
   refresh();
   return !error && data;

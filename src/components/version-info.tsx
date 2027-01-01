@@ -67,7 +67,7 @@ export function VersionInfo() {
         </button>
       )}
       <details>
-        <summary className="cursor-pointer py-2 font-semibold">
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold">
           {workspaceText[locale].history}
         </summary>
         {releases.map((r) => (

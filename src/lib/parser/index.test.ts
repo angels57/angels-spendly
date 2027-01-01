@@ -4,6 +4,7 @@ import {
   parseAmount,
   parseExpense,
   reviewAmount,
+  notSpending,
   type HistoryEntry,
   type ParserCategory,
 } from "./index";
@@ -49,6 +50,10 @@ describe("parseExpense: monto", () => {
     ["arriendo 1,5 millones", 150_000_000],
     ["moto 2 millones de pesos", 200_000_000],
     ["mercado 120.000", 12_000_000],
+    ["gasolina 60 lucas", 6_000_000],
+    ["bus 1 luca", 100_000],
+    ["moto medio millón", 50_000_000],
+    ["arriendo un millon", 100_000_000],
     ["mercado $120.000", 12_000_000],
   ])("pesos: %s → %i centavos", (text, cents) => {
     expect(parse(text).amountCents).toBe(cents);
@@ -355,5 +360,34 @@ describe("reviewAmount: importes dudosos", () => {
     expect(review("café 5000 y taxi 12000").multiple).toBe(true);
     expect(review("2 cafés 8 mil").multiple).toBe(false);
     expect(review("almuerzo 25 mil ayer").multiple).toBe(false);
+  });
+});
+
+describe("cantidades y dinero que no se gasta", () => {
+  const unit = (text: string) =>
+    reviewAmount(text, categories, "COP", "es").unit;
+  it("ofrece el total de varias unidades", () => {
+    expect(unit("2 empanadas de 3500")).toEqual({
+      cents: 700_000,
+      text: "2 empanadas 7000",
+    });
+    expect(unit("3 cafés a 5 mil ayer")).toEqual({
+      cents: 1_500_000,
+      text: "3 cafés 15000 ayer",
+    });
+    // La propuesta no se vuelve a multiplicar.
+    expect(unit("2 empanadas 7000")).toBeNull();
+    for (const text of ["2 cafés 8 mil", "almuerzo 25 mil", "pan de 4 mil"])
+      expect(unit(text)).toBeNull();
+  });
+  it.each([
+    ["retiré 100 mil del cajero", "cash"],
+    ["saqué 50 mil en efectivo", "cash"],
+    ["aporté 50 mil a emergencias", "savings"],
+    ["ahorré 20 mil", "savings"],
+    ["almuerzo 25 mil", null],
+    ["cajero 20 mil", null],
+  ])("%s → %s", (text, kind) => {
+    expect(notSpending(text)).toBe(kind);
   });
 });

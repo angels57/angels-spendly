@@ -208,8 +208,21 @@ export async function PlanOverview({
                   ? workspaceText[locale].unallocated
                   : money(x.limit)}
               </small>
+              {x.key === "wants" && (
+                <p className="mt-1 text-sm">
+                  {result.remaining < 0 ? d.over : t.left} ·{" "}
+                  <b className={result.remaining < 0 ? "text-destructive" : ""}>
+                    {money(Math.abs(result.remaining))}
+                  </b>
+                  {reason && (
+                    <span className="block text-muted-foreground">
+                      {reason}
+                    </span>
+                  )}
+                </p>
+              )}
               {x.limit > 0 && (
-                <div className="mt-2 h-1.5 rounded-full bg-muted">
+                <div className="mt-2 h-1.5 rounded-full bg-track">
                   <div
                     className="h-full rounded-full"
                     style={{
@@ -335,7 +348,7 @@ export async function PlanOverview({
             {result.remaining < 0 ? "+" : ""}
             {money(Math.abs(result.remaining))}
           </strong>
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-track">
             <div
               className="h-full rounded-full bg-primary"
               style={{

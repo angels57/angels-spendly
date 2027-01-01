@@ -113,7 +113,7 @@ export function OfflineQueue() {
           <span
             aria-hidden
             className={
-              "absolute top-0 right-0 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-bold " +
+              "absolute top-0 right-0 min-w-4 rounded-full px-1 text-center text-xs leading-4 font-bold " +
               (attention
                 ? "bg-destructive text-white"
                 : "bg-primary text-primary-foreground")

@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "1.4.0",
+    es: "«Te queda hasta cobrar» ya no sube cuando apartas dinero en un bolsillo y descuenta los gastos que anotas con fecha futura. Puedes deshacer y borrar préstamos y abonos, y frases como «Ana me pagó 20 mil» se reconocen como abono. La búsqueda ignora las tildes y puede abarcar todos los meses. Mejoran el contraste, los botones pequeños y los importes largos.",
+    en: "“Left until payday” no longer goes up when you move money into a pocket, and it now subtracts expenses you record with a future date. You can undo and delete loans and repayments, and phrases like “Ana paid me 20 thousand” count as repayments. Search ignores accents and can cover every month. Contrast, small buttons and long amounts are better too.",
+  },
+  {
     version: "1.3.0",
     es: "Inicio muestra cuánto te queda hasta cobrar, después de apartar pagos y ahorro. Hay un solo simulador, entiende frases como «zapatos 300 mil» y te dice si tienes el dinero y si entra en tus gustos. Las sugerencias empiezan por los pagos vencidos. Puedes deshacer un gasto o un pago recién guardado, y la app avisa si un importe parece incompleto.",
     en: "Home shows how much is left until payday after setting aside bills and savings. There is now one simulator. It understands phrases like “shoes 300 thousand” and tells you whether you have the money and whether it fits your fun money. Suggestions start with overdue payments. You can undo an expense or payment you just saved, and the app warns you when an amount looks incomplete.",

@@ -52,7 +52,15 @@ export function OutlookDialog({
   const row = (label: string, n: number) => (
     <div className="flex flex-wrap justify-between gap-x-2 py-1">
       <span>{label}</span>
-      <b className={n < 0 ? "text-[#ffe0d2]" : ""}>{money(n)}</b>
+      <b
+        className={
+          n < 0
+            ? "text-[#ffe0d2] in-[section:not(.bg-hero)]:text-destructive"
+            : ""
+        }
+      >
+        {money(n)}
+      </b>
     </div>
   );
   const p = insights?.projection,
@@ -161,10 +169,10 @@ export function OutlookDialog({
                     </div>
                   )}
 
-                  {p.limited && <p className="text-xs">{t.limited}</p>}
+                  {p.limited && <p className="text-sm">{t.limited}</p>}
                 </div>
                 <details>
-                  <summary className="cursor-pointer py-2 font-bold text-white/90">
+                  <summary className="min-h-11 cursor-pointer py-3 font-bold text-white/90">
                     {t.explain}
                   </summary>
                   <div className="border-t border-white/30 pt-2">
@@ -183,7 +191,7 @@ export function OutlookDialog({
                       <b>{money(p.margin - (amount ?? 0))}</b>
                     </div>
                   </div>
-                  <p className="mt-2 text-xs text-white/90">
+                  <p className="mt-2 text-sm text-white/90">
                     {!p.limited && t.basis} {t.basisDaily}
                   </p>
                 </details>
@@ -215,9 +223,10 @@ export function OutlookDialog({
                 </label>
                 <div aria-live="polite" className="mt-2 text-sm">
                   {!amount && question && <p>{t.invalid}</p>}
+                  {!amount && wantsLeft !== null && row(t.wants, wantsLeft)}
                   {amount && !p && row(t.now, balance - amount)}
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">{t.note}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{t.note}</p>
                 {p &&
                   scenario &&
                   base &&

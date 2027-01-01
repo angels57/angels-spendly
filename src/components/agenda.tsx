@@ -35,7 +35,7 @@ import {
   linkPayment,
 } from "@/app/[lang]/(app)/recurring/actions";
 import { Dialog, DialogTitle, DialogContent } from "./ui/dialog";
-import { savedToast } from "./undo-toast";
+import { savedToast, undoToast } from "./undo-toast";
 export type Entry = {
   id: string;
   amount: number;
@@ -51,7 +51,10 @@ import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { parseAmount } from "@/lib/parser";
 import { outstanding, type PersonalLoan } from "@/lib/personal";
-import { recordPersonal } from "@/app/[lang]/(app)/personal-actions";
+import {
+  deletePersonal,
+  recordPersonal,
+} from "@/app/[lang]/(app)/personal-actions";
 
 export type Debts = {
   personal: PersonalLoan[] | null;
@@ -177,7 +180,7 @@ export function Agenda({
     ...entries,
     ...borrowed.flatMap((loan) =>
       loan.payments.map((x, i) => ({
-        id: loan.id + "-" + i,
+        id: x.id ?? loan.id + "-" + i,
         amount: x.cents / 100,
         currency,
         occurred_on: x.paid,
@@ -222,7 +225,7 @@ export function Agenda({
           const message =
             label(r) + " · " + fmt(cents, r.currency) + " · " + t.saved;
           if (typeof ok === "object" && ok.id) savedToast(message, ok.id, dict);
-          else toast.success(message);
+          else undoToast(message, () => deletePersonal(requestId), dict);
           return;
         }
       } catch {}
@@ -243,6 +246,13 @@ export function Agenda({
         )
       : [];
   const monday = (s: string) => shift(s, -((fromISODate(s).getDay() + 6) % 7));
+  // At the end of a month the next days, still in the 7-day total, show too.
+  const lastDay = shift(
+    monday(
+      offset ? shift(end, -1) : [shift(end, -1), shift(today, 6)].sort()[1],
+    ),
+    6,
+  );
   function cell(day: string) {
     const pending = all.some((x) => x.day === day),
       done = transactions.some((x) => x.recurring_id && x.occurred_on === day);
@@ -251,6 +261,7 @@ export function Agenda({
         key={day}
         onClick={() => choose(chosen === day ? "" : day)}
         aria-pressed={chosen === day}
+        aria-current={day === today ? "date" : undefined}
         aria-label={
           date(day) +
           (pending ? " " + t.pending : "") +
@@ -258,6 +269,7 @@ export function Agenda({
         }
         className={
           (day === today ? "is-today " : "") +
+          (day >= end ? "is-next " : "") +
           (pending ? "is-due" : done ? "is-paid" : "")
         }
       >
@@ -298,7 +310,7 @@ export function Agenda({
         <div className="v4-calendar">
           <div className="v4-month">
             <button
-              aria-label="←"
+              aria-label={dict.filters.previousMonth}
               disabled={offset <= -11}
               onClick={() => {
                 choose("");
@@ -313,13 +325,15 @@ export function Agenda({
                 setOffset(0);
               }}
             >
-              {fromISODate(month).toLocaleDateString(l, {
-                month: "long",
-                year: "numeric",
-              })}
+              <span className="block first-letter:uppercase">
+                {fromISODate(month).toLocaleDateString(l, {
+                  month: "long",
+                  year: "numeric",
+                })}
+              </span>
             </button>
             <button
-              aria-label="→"
+              aria-label={dict.filters.nextMonth}
               disabled={offset >= 12}
               onClick={() => {
                 choose("");
@@ -346,13 +360,18 @@ export function Agenda({
             )}
           </div>
           <div className="v4-days v4-full">
-            {Array.from({ length: 42 }, (_, i) => {
+            {Array.from({ length: 49 }, (_, i) => {
               const d = shift(monday(month), i);
-              return d < month ? <span key={i} /> : d < end ? cell(d) : null;
+              return d < month ? (
+                <span key={i} />
+              ) : d <= lastDay ? (
+                cell(d)
+              ) : null;
             })}
           </div>
           <div className="v4-key">
-            <span>● {t.pending}</span> ● {t.registered}
+            <span data-due>{t.pending}</span>
+            <span>{t.registered}</span>
           </div>
         </div>
       </details>

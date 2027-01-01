@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { tracking } from "@/i18n/tracking";
 import { dashboardData } from "@/components/cash-dashboard";
 import { getActiveList } from "@/lib/data";
@@ -13,6 +14,10 @@ import { getLocale, getLocalHref } from "@/i18n/server";
 import { guide } from "@/i18n/guide";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskList } from "./task-list";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: guide[await getLocale()].tasks };
+}
 
 export default function TasksPage() {
   return (

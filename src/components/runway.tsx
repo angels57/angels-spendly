@@ -75,7 +75,7 @@ export function Runway({
         <strong className="text-3xl font-extrabold">
           {money(last.protectedBalance)}
         </strong>
-        <p className="mt-1 text-xs">
+        <p className="mt-1 text-sm">
           {t.reserve} · {money(savings)}
         </p>
         <div className="mt-3 flex items-center gap-2 border-t border-white/30 pt-3 font-bold">
@@ -99,7 +99,7 @@ export function Runway({
             </>
           )}
         </div>
-        {p.limited && <p className="mt-1 text-xs">{t.limited}</p>}
+        {p.limited && <p className="mt-1 text-sm">{t.limited}</p>}
       </section>
       <div className="grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-6">
         <section className="min-w-0">
@@ -152,7 +152,7 @@ export function Runway({
             {days.map((d) => (
               <div key={d.day}>{line(date(d.day), d.protectedBalance)}</div>
             ))}
-            <p className="mt-2 text-xs text-muted-foreground">{t.basis}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{t.basis}</p>
           </details>
         </section>
         <section className="min-w-0 border-t pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
@@ -185,7 +185,7 @@ export function Runway({
           ) : (
             question && <p role="alert">{copy[locale].invalid}</p>
           )}
-          <p className="mt-2 text-xs text-muted-foreground">{t.note}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t.note}</p>
         </section>
       </div>
     </>

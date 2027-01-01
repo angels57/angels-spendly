@@ -1,3 +1,4 @@
+import { filtersHref } from "@/lib/filters-href";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -67,8 +68,10 @@ async function TransactionsView({
     .max(42949672)
     .catch(1)
     .parse(typeof params.page === "string" ? params.page : undefined);
+  // A search can leave the month; browsing always stays in one.
+  const everywhere = params.all === "1" && !!(q || category);
   const filters = {
-    ...monthRange(month),
+    ...(everywhere ? {} : monthRange(month)),
     q: q || undefined,
     categoryId: category || undefined,
   };
@@ -82,6 +85,7 @@ async function TransactionsView({
     const query = new URLSearchParams({ month: monthParam(month) });
     if (q) query.set("q", q);
     if (category) query.set("category", category);
+    if (everywhere) query.set("all", "1");
     if (target > 1) query.set("page", String(target));
     return to(`/transactions?${query}`);
   }
@@ -95,16 +99,21 @@ async function TransactionsView({
   return (
     <div className="ledger flex flex-col gap-3 pb-8 md:gap-4">
       <div className="desk-title">
-        <h2>{t.nav.transactions}</h2>
-        <Link className="text-sm text-primary" href={to("/categories")}>
+        <h1>{t.nav.transactions}</h1>
+        <Link
+          className="flex min-h-11 items-center text-sm text-primary"
+          href={to("/categories")}
+        >
           {t.nav.categories} →
         </Link>
       </div>
       <TransactionFilters
         // Al cambiar de mes o filtro desde fuera, el buscador se reinicia.
         key={`${monthParam(month)}|${category}`}
-        filters={{ month: monthParam(month), q, category }}
-        monthTitle={monthTitle(month, locale)}
+        filters={{ month: monthParam(month), q, category, all: everywhere }}
+        monthTitle={
+          everywhere ? t.filters.allMonths : monthTitle(month, locale)
+        }
         prevMonth={monthParam(addMonths(month, -1))}
         nextMonth={next <= current ? monthParam(next) : null}
         categories={categories}
@@ -131,7 +140,23 @@ async function TransactionsView({
               : undefined
           }
         >
-          {" "}
+          {filtered && (
+            <Link
+              className="flex min-h-11 items-center justify-center font-semibold text-primary"
+              href={to(
+                filtersHref({
+                  month: monthParam(month),
+                  q,
+                  category,
+                  all: !everywhere,
+                }),
+              )}
+            >
+              {everywhere
+                ? t.filters.only(monthTitle(month, locale))
+                : t.filters.everywhere}
+            </Link>
+          )}
           {filtered && (
             <Link
               className="flex min-h-11 items-center justify-center font-semibold text-primary"

@@ -5,7 +5,11 @@ type Due = { day: string; cents: number; label: string };
 export type AdviceInput = {
   projection?: { margin: number; close: number } | null;
   balance: number;
+  /** Expenses already recorded for a later day this period. */
+  planned?: number;
   today: string;
+  /** Dues before it are already taken out of what is left. */
+  payday?: string;
   dues: Due[];
   credits: (Due & { linked: boolean })[];
   activity: Activity;
@@ -22,18 +26,20 @@ export function nearLimit(amount: number, limit: number) {
   return amount > 0 && amount >= limit * 0.85;
 }
 export function savingsGap(target: number, net: number) {
-  return target > 0 ? Math.max(0, target - net) : 0;
+  return target > 0 ? Math.max(0, target - Math.max(0, net)) : 0;
 }
 export function recommend({
   projection,
   balance,
+  planned = 0,
   today,
+  payday,
   dues,
   credits,
   activity: a,
   plan,
 }: AdviceInput) {
-  const due = dues.reduce((s, d) => s + d.cents, 0);
+  const due = dues.reduce((s, d) => s + d.cents, planned);
   if (balance < due)
     return { kind: "shortfall", due, gap: due - balance } as const;
   const overdue = dues.filter((d) => d.day < today);
@@ -44,7 +50,7 @@ export function recommend({
       count: overdue.length,
       cents,
       first: overdue[0],
-      left: balance - cents,
+      reserved: !!payday,
     } as const;
   }
   const batch = urgent(dues, today);
@@ -58,11 +64,11 @@ export function recommend({
   if (credit) {
     if (dues[0].day < credit.day)
       return { kind: "batch", batch: dueOn(dues, dues[0].day) } as const;
-    const committed = dues.reduce(
-      (s, d) => s + (d.day <= credit.day ? d.cents : 0),
-      0,
-    );
-    return { kind: "credit", credit, left: balance - committed } as const;
+    return {
+      kind: "credit",
+      credit,
+      reserved: !!payday && credit.day < payday,
+    } as const;
   }
   const expenses = a.rows.filter((r) => r.kind === "expense");
   const spent = expenses.reduce((s, r) => s + r.cents, 0);

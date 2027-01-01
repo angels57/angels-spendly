@@ -23,6 +23,11 @@ export const assistantText = {
     hide: "Hide figures on this card",
   },
 };
+// Dues before payday are already out of "left until payday".
+const RESERVED = {
+  es: " Ya está descontado de lo que te queda hasta cobrar.",
+  en: " It is already taken out of what is left until payday.",
+};
 export function adviceText(
   a: Advice,
   locale: Locale,
@@ -69,8 +74,8 @@ export function adviceText(
               money(a.due) +
               " in upcoming payments."
           : es
-            ? "El saldo registrado es negativo. Comprueba los ingresos y gastos recientes."
-            : "Your recorded balance is negative. Check recent transactions.",
+            ? "El saldo sale de lo que registras y está en negativo. Si te falta un ingreso, añádelo."
+            : "Your balance comes from what you record, and it is negative. If income is missing, add it.",
         a.due
           ? es
             ? "Revisar pagos"
@@ -94,16 +99,9 @@ export function adviceText(
           ? a.first.label + " venció el " + date(a.first.day) + ". "
           : a.first.label + " was due " + date(a.first.day) + ". ") +
           (es
-            ? (many ? "Suman " : "Son ") +
-              money(a.cents) +
-              " y después te quedarían " +
-              money(a.left) +
-              "."
-            : (many ? "They total " : "It is ") +
-              money(a.cents) +
-              ", leaving " +
-              money(a.left) +
-              "."),
+            ? (many ? "Suman " : "Son ") + money(a.cents) + "."
+            : (many ? "They total " : "It is ") + money(a.cents) + ".") +
+          (a.reserved ? (es ? RESERVED.es : RESERVED.en) : ""),
         es ? "Ir a pagar" : "Go to payments",
         "/recurring",
       );
@@ -140,15 +138,9 @@ export function adviceText(
                   ? " vence el "
                   : " vence ") +
               when +
-              ". Con todo lo pendiente hasta ese día, te quedarían " +
-              money(a.left) +
-              "."
-          : c.label +
-              " · " +
-              when +
-              ". After everything due by then, you would have " +
-              money(a.left) +
-              ".",
+              "." +
+              (a.reserved ? RESERVED.es : "")
+          : c.label + " · " + when + "." + (a.reserved ? RESERVED.en : ""),
         es ? "Revisar cuota" : "Review payment",
         "/recurring",
       );

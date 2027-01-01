@@ -1,4 +1,5 @@
 import "server-only";
+import { accentPattern } from "./search";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -160,8 +161,7 @@ export async function getTransactions(
     .order("id", { ascending: false });
   if (from) query = query.gte("occurred_on", from);
   if (to) query = query.lt("occurred_on", to);
-  // ***= trata el resto como texto literal, incluso * y % en PostgREST.
-  if (q) query = query.filter("note", "imatch", `***=${q}`);
+  if (q) query = query.filter("note", "imatch", accentPattern(q));
   if (categoryId === "none") query = query.is("category_id", null);
   else if (categoryId) query = query.eq("category_id", categoryId);
   if (limit) query = query.range(offset, offset + limit - 1);

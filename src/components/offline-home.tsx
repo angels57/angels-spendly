@@ -195,6 +195,7 @@ function SavedHome({
                   </div>
                   <DashboardFeed
                     personal={view.loans}
+                    hideAmounts={false}
                     recent={[]}
                     firstUse={false}
                     selectedMonth={month}

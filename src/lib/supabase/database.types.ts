@@ -674,6 +674,7 @@ export type Database = {
     }
     Functions: {
       personal_due:{Args:{p_list:string;p_currency:string;p_loan:string;p_due?:string};Returns:boolean}
+      personal_delete:{Args:{p_list:string;p_currency:string;p_id:string};Returns:boolean}
       personal_snapshot:{Args:{p_list:string;p_currency:string};Returns:Json}
       offline_home: { Args: { p_list:string; p_currency:string; p_today:string; p_ids:string[] }; Returns: Json }
       offline_accept: { Args: { p_op: Json }; Returns: string }

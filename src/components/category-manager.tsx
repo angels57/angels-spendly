@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, Check, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import {
@@ -108,12 +108,12 @@ export function CategoryManager({
             href={to("/transactions")}
             aria-label={t.nav.transactions}
           >
-            ←
+            <ArrowLeft aria-hidden size={20} />
           </Link>
-          <h2>{t.nav.categories}</h2>
+          <h1>{t.nav.categories}</h1>
         </div>
         <Link
-          className="text-sm text-primary"
+          className="flex min-h-11 items-center text-sm text-primary"
           href={to("/transactions?category=none")}
         >
           {t.common.uncategorized} →

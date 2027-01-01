@@ -162,7 +162,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
         <Mic />
       )}
       {loading && model.progress !== null && (
-        <span className="absolute -bottom-1 text-[10px] font-bold">
+        <span className="absolute -bottom-1 text-xs font-bold">
           {model.progress}%
         </span>
       )}

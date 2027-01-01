@@ -10,6 +10,7 @@ import { QuickDock, useWide } from "@/components/quick-dock";
 import { CornerDownLeft } from "lucide-react";
 import Link from "next/link";
 
+import { useHiddenAmounts } from "@/lib/hidden-amounts";
 import { useT, useLocalHref } from "@/i18n/provider";
 import type { Category, TransactionRow } from "@/lib/data";
 import type { CurrencyCode } from "@/lib/money";
@@ -25,6 +26,7 @@ import type { CategoryHistory } from "@/lib/parser";
 export function DashboardFeed({
   personal,
   payday,
+  hideAmounts,
   recent: serverRecent,
   firstUse: serverFirstUse,
   selectedMonth,
@@ -36,6 +38,7 @@ export function DashboardFeed({
   spentThisMonth,
 }: {
   personal: import("@/lib/personal").PersonalLoan[] | null;
+  hideAmounts: boolean;
   payday?: string;
   recent: TransactionRow[];
   firstUse: boolean;
@@ -49,6 +52,7 @@ export function DashboardFeed({
   spentThisMonth: Record<string, number>;
 }) {
   const local = useLocalHome();
+  const [hidden] = useHiddenAmounts(hideAmounts);
   const today = local?.today ?? serverToday;
   const categories = local?.view.categories ?? serverCategories;
   let recent = serverRecent;
@@ -82,6 +86,24 @@ export function DashboardFeed({
 
   return (
     <div className="home-feed">
+      {/* First in the page, as it looks on wide screens. */}
+      <QuickDock inline={wide}>
+        <QuickAdd
+          personal={personal}
+          today={today}
+          payday={payday}
+          ref={entry}
+          pastMonth={month !== selectedMonth}
+          categories={categories}
+          history={history}
+          currency={currency}
+          month={month}
+          spentThisMonth={spentThisMonth}
+          onOptimistic={(tx) => {
+            if (tx.occurredOn.startsWith(selectedMonth)) addOptimistic(tx);
+          }}
+        />
+      </QuickDock>
       {local && <ManualAdd categories={categories} currency={currency} />}
       {firstUse && !transactions.length ? (
         <section className="flex flex-1 flex-col items-center justify-center py-4 text-center">
@@ -137,6 +159,14 @@ export function DashboardFeed({
           >
             <CornerDownLeft size={17} /> {t.homeDesign.tryExample}
           </button>
+          {!payday && (
+            <Link
+              className="mt-2 flex min-h-11 items-center font-bold text-primary"
+              href={to("/plan/edit")}
+            >
+              {t.homeDesign.setup}
+            </Link>
+          )}
         </section>
       ) : (
         <div className="px-1">
@@ -157,6 +187,7 @@ export function DashboardFeed({
           {transactions.length ? (
             <TransactionGroups
               recent
+              hidden={hidden}
               groups={[
                 {
                   day: selectedMonth,
@@ -176,23 +207,6 @@ export function DashboardFeed({
           )}
         </div>
       )}
-      <QuickDock inline={wide}>
-        <QuickAdd
-          personal={personal}
-          today={today}
-          payday={payday}
-          ref={entry}
-          pastMonth={month !== selectedMonth}
-          categories={categories}
-          history={history}
-          currency={currency}
-          month={month}
-          spentThisMonth={spentThisMonth}
-          onOptimistic={(tx) => {
-            if (tx.occurredOn.startsWith(selectedMonth)) addOptimistic(tx);
-          }}
-        />
-      </QuickDock>
     </div>
   );
 }

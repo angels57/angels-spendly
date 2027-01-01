@@ -98,7 +98,7 @@ export function KeywordsInput({
           placeholder={
             value.length ? t.keywords.addAnother : t.keywords.placeholder
           }
-          className="h-9 min-w-28 flex-1 bg-transparent px-1.5 text-base outline-none placeholder:text-muted-foreground"
+          className="h-11 min-w-28 flex-1 bg-transparent px-1.5 text-base outline-none placeholder:text-muted-foreground"
         />
       </div>
 
@@ -121,7 +121,7 @@ export function KeywordsInput({
               type="button"
               aria-label={t.keywords.add(keyword)}
               onClick={() => add([keyword])}
-              className="flex h-9 items-center gap-0.5 rounded-full border border-dashed pr-3 pl-2 text-sm text-muted-foreground transition-colors hover:border-solid hover:text-foreground"
+              className="flex h-11 items-center gap-0.5 rounded-full border border-dashed pr-3 pl-2 text-sm text-muted-foreground transition-colors hover:border-solid hover:text-foreground"
             >
               <Plus className="size-3.5" />
               {keyword}

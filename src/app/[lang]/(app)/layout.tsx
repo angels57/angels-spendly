@@ -51,9 +51,9 @@ async function AppHeader() {
         className="rounded-xl"
         priority
       />
-      <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-tight">
+      <p className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-tight">
         {list.name}
-      </h1>
+      </p>
       <span className="text-xs font-bold tracking-wide text-muted-foreground">
         {list.currency}
       </span>

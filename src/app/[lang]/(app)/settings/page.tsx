@@ -39,9 +39,9 @@ async function Settings() {
 
   return (
     <div className="flex flex-col gap-4 pb-10">
-      <h2 className="text-2xl font-extrabold tracking-tight">
+      <h1 className="text-2xl font-extrabold tracking-tight">
         {t.common.settings}
-      </h2>
+      </h1>
 
       <Section title={t.settings.preferences}>
         <div className="p-4">

@@ -48,7 +48,7 @@ it("prioritizes all dues before a credit, then spending and saving", () => {
   expect(
     recommend({ ...s, dues: [credit, { ...credit, cents: 7000000 }] }),
   ).toMatchObject({ kind: "shortfall", gap: 53000 });
-  expect(recommend(s)).toMatchObject({ kind: "credit", left: 6947000 });
+  expect(recommend(s)).toMatchObject({ kind: "credit" });
   s.dues = [];
   expect(recommend(s).kind).toBe("limit");
   s.activity.rows = [{ ...expense, cents: 8499 }];
@@ -92,8 +92,8 @@ it("uses the same warning threshold in the assistant and category view", () => {
   expect(nearLimit(0, 0)).toBe(false);
   expect(nearLimit(1, 0)).toBe(true);
 });
-it("distinguishes a withdrawal against a goal from having no goal", () => {
-  expect(savingsGap(10000, -500)).toBe(10500);
+it("does not ask to save again what was withdrawn to spend", () => {
+  expect(savingsGap(10000, -500)).toBe(10000);
   expect(savingsGap(0, -500)).toBe(0);
   expect(savingsGap(10000, 12000)).toBe(0);
 });
@@ -109,7 +109,10 @@ it("puts overdue bills before a credit and subtracts all of them", () => {
     count: 2,
     cents: 300000,
     first: s.dues[0],
-    left: s.balance - 300000,
+    reserved: false,
+  });
+  expect(recommend({ ...s, payday: "2026-01-15" })).toMatchObject({
+    reserved: true,
   });
 });
 it("suggests the nearest bill, not a later credit", () => {
@@ -122,12 +125,15 @@ it("suggests the nearest bill, not a later credit", () => {
     batch: { day: bill.day, cents: 100000 },
   });
 });
-it("subtracts every bill due by the credit date", () => {
+it("says a credit is reserved only when it is due before payday", () => {
   const s = state();
-  s.dues = [credit, { ...credit, label: "Luz", cents: 100000 }];
   s.today = "2026-01-08";
-  expect(recommend(s)).toMatchObject({
+  expect(recommend({ ...s, payday: "2026-01-15" })).toMatchObject({
     kind: "credit",
-    left: s.balance - credit.cents - 100000,
+    reserved: true,
+  });
+  expect(recommend({ ...s, payday: credit.day })).toMatchObject({
+    kind: "credit",
+    reserved: false,
   });
 });

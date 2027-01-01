@@ -199,7 +199,7 @@ test("conserva el ingreso sin categoría y aísla movimientos y CSV", async ({
         await expect(entry).toHaveValue("cafe 2500");
         await expect(entry).toBeDisabled();
         await expect(
-          other.getByRole("status").filter({ hasText: "Sin conexión" }),
+          other.getByText("Sin conexión", { exact: true }),
         ).toBeVisible();
       } finally {
         await other.context().setOffline(false);

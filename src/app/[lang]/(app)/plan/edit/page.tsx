@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { loadPreview } from "./preview";
 import { amounts, planSchema } from "@/lib/pay-plan";
 import Link from "next/link";
@@ -5,6 +6,10 @@ import { Suspense } from "react";
 import { PlanEditor } from "@/components/plan-editor";
 import { getDictionary, getLocalHref } from "@/i18n/server";
 import { getActiveList, getPayPlan } from "@/lib/data";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getDictionary()).pay.edit };
+}
 
 export default function EditPage({
   searchParams,

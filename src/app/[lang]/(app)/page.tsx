@@ -3,6 +3,9 @@ import { getCurrentUser } from "@/lib/data";
 import { getPersonal } from "@/lib/personal-data";
 import { getPayPlan } from "@/lib/data";
 import { payPeriod } from "@/lib/pay-plan";
+import { cookies } from "next/headers";
+import { HIDE_AMOUNTS } from "@/lib/hide-cookie";
+import { getDictionary } from "@/i18n/server";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { DashboardSkeleton } from "@/components/skeletons";
@@ -99,11 +102,12 @@ async function Dashboard({
   const spentIn = (rows: SummaryRow[]) =>
     totalsByCurrency(rows, list.currency)[0].spentCents;
 
-  const user = await getCurrentUser();
+  const [user, dict] = await Promise.all([getCurrentUser(), getDictionary()]);
   return (
     <OfflineHome
       scope={{ userId: user.id, listId: list.id, currency: list.currency }}
     >
+      {isCurrent && <h1 className="sr-only">{dict.nav.home}</h1>}
       <div className={isCurrent ? "home-layout" : "home-past"}>
         {isCurrent ? (
           <CashDashboard firstUse={firstUse} list={list} now={now}>
@@ -135,6 +139,7 @@ async function Dashboard({
           />
         )}
         <DashboardFeed
+          hideAmounts={(await cookies()).get(HIDE_AMOUNTS)?.value === "1"}
           personal={personal}
           payday={plan ? payPeriod(now, plan).to : undefined}
           recent={recent}

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { savingsGap } from "@/lib/home-assistant";
 import { Overview } from "@/components/tracking";
 import { tracking } from "@/i18n/tracking";
@@ -23,6 +24,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 
 type Params = { searchParams: Promise<{ period?: string }> };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getDictionary()).report.title };
+}
+
 export default function ReportPage({ searchParams }: Params) {
   return (
     <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
@@ -66,9 +71,15 @@ async function Report({ searchParams }: Params) {
       {cBack}
     </Link>
   );
-  const error = (
+  const heading = (
     <>
       {back}
+      <h1 className="text-2xl font-extrabold">{r.title}</h1>
+    </>
+  );
+  const error = (
+    <>
+      {heading}
       <p role="alert">{r.fail}</p>
     </>
   );
@@ -76,8 +87,11 @@ async function Report({ searchParams }: Params) {
   if (!active.data)
     return (
       <>
-        {back}
-        <Link className="text-primary" href={to("/plan/edit")}>
+        {heading}
+        <Link
+          className="flex min-h-11 items-center font-bold text-primary"
+          href={to("/plan/edit")}
+        >
           {r.noPlan}
         </Link>
       </>
@@ -155,9 +169,11 @@ async function Report({ searchParams }: Params) {
     "flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-primary";
   return (
     <div className="period-review tracking v4 space-y-4 pb-5 text-sm tabular-nums">
-      {back}
-      <div className="flex flex-wrap items-center justify-between gap-1">
-        <h1 className="text-2xl font-bold">{offset ? r.close : r.title}</h1>
+      <div className="v4-title">
+        <Link href={to("/plan")} aria-label={cBack}>
+          <ArrowLeft />
+        </Link>
+        <h1 className="min-w-0 flex-1">{offset ? r.close : r.title}</h1>
         {offset ? (
           <Link
             className="inline-flex min-h-11 items-center font-semibold text-primary"
@@ -253,8 +269,9 @@ async function Report({ searchParams }: Params) {
               value = actual[k],
               delta = value - target;
             if (k === "other" && !value) return null;
-            const negative =
-              k === "income" || k === "savings" ? delta < 0 : delta > 0;
+            // Red is for spending over the limit. A goal not met yet is not an error.
+            const goal = k === "income" || k === "savings";
+            const negative = !goal && delta > 0;
             const parts = groups.filter((g) => g.group === k);
             return (
               <div key={k} className="comparison-row space-y-1 border-t pt-3">
@@ -268,7 +285,7 @@ async function Report({ searchParams }: Params) {
                   </h3>
                   <span
                     className={
-                      k === "other"
+                      k === "other" || (goal && delta < 0)
                         ? "text-muted-foreground"
                         : negative
                           ? "text-destructive"
@@ -277,17 +294,19 @@ async function Report({ searchParams }: Params) {
                   >
                     {k === "other"
                       ? workspaceText[locale].unallocated
-                      : delta < 0
-                        ? (k === "income"
-                            ? n.income
-                            : k === "savings"
-                              ? n.missing
-                              : n.under) +
-                          " · " +
-                          money(-delta)
-                        : delta > 0 && k !== "income" && k !== "savings"
-                          ? n.over + " · " + money(delta)
-                          : signed(delta)}
+                      : delta === 0
+                        ? null
+                        : delta < 0
+                          ? (k === "income"
+                              ? n.income
+                              : k === "savings"
+                                ? n.missing
+                                : n.under) +
+                            " · " +
+                            money(-delta)
+                          : delta > 0 && k !== "income" && k !== "savings"
+                            ? n.over + " · " + money(delta)
+                            : signed(delta)}
                   </span>
                 </div>
                 <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
@@ -300,6 +319,9 @@ async function Report({ searchParams }: Params) {
                     {k === "other" ? "—" : money(target)}
                   </span>
                 </div>
+                {k === "income" && !value && (
+                  <p className="comparison-note">{n.noIncome}</p>
+                )}
                 {parts.length > 0 && (
                   <details className="text-xs">
                     <summary className="cursor-pointer py-2 text-primary">
@@ -378,7 +400,7 @@ async function Report({ searchParams }: Params) {
                 </span>
                 <ChevronRight size={16} />
               </div>
-              <div className="relative h-2 rounded-full bg-muted">
+              <div className="relative h-2 rounded-full bg-track">
                 <div
                   className={
                     item.spent > item.budget

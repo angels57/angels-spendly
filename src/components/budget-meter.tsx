@@ -13,7 +13,7 @@ export function BudgetMeter({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(percent)}
-      className="h-2 overflow-hidden rounded-full bg-muted"
+      className="h-2 overflow-hidden rounded-full bg-track"
     >
       <div
         className={`h-full rounded-full ${ratio > 1 ? "bg-destructive" : "bg-primary"}`}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useRef } from "react";
 import { Repeat, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
@@ -218,6 +218,8 @@ function RecurringForm({
   );
   const [endDate, setEndDate] = useState(rule?.endDate ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [amountError, setAmountError] = useState(false);
+  const amountInput = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [saved, setSaved] = useState(false);
 
@@ -225,7 +227,8 @@ function RecurringForm({
     event.preventDefault();
     const amountCents = parseAmount(amount);
     if (amountCents === null) {
-      setError(t.recurringForm.invalidAmount);
+      setAmountError(true);
+      amountInput.current?.focus();
       return;
     }
     const parsed = recurringInputSchema.safeParse({
@@ -308,10 +311,25 @@ function RecurringForm({
           </span>
           <AmountInput
             value={amount}
-            onChange={setAmount}
+            onChange={(value) => {
+              setAmountError(false);
+              setAmount(value);
+            }}
+            ref={amountInput}
+            aria-invalid={amountError}
+            aria-describedby={amountError ? "recurring-amount" : undefined}
             currency={currencyCode}
             className="h-11 font-bold"
           />
+          {amountError && (
+            <span
+              id="recurring-amount"
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {t.recurringForm.invalidAmount}
+            </span>
+          )}
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">

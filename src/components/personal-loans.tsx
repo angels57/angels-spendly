@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from "react";
 import { useLocale, useT } from "@/i18n/provider";
 import {
   changePersonalDue,
+  deletePersonal,
   recordPersonal,
 } from "@/app/[lang]/(app)/personal-actions";
 import { outstanding, type PersonalLoan } from "@/lib/personal";
@@ -17,6 +18,8 @@ import { AmountInput } from "./amount-input";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { toast } from "sonner";
+import { Trash2 } from "lucide-react";
+import { undoToast } from "./undo-toast";
 
 export function PersonalLoans({
   loans,
@@ -55,6 +58,27 @@ export function PersonalLoans({
   const pay = total(true),
     receive = total(false);
   const title = lt.personalLoans;
+  // Deleting needs the server, so entries still waiting offline keep no button.
+  const remove = (id: string, label: string, question: string) =>
+    !local && (
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        disabled={busy}
+        className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive"
+        onClick={() => {
+          if (!confirm(question)) return;
+          start(async () => {
+            if (await deletePersonal(id).catch(() => false))
+              toast.success(lt.deleted);
+            else toast.error(t.errors.delete_failed);
+          });
+        }}
+      >
+        <Trash2 size={17} />
+      </button>
+    );
   return (
     <section className="rounded-2xl border bg-card p-4 text-sm">
       <div className="flex flex-wrap justify-between gap-2 font-semibold">
@@ -98,7 +122,7 @@ export function PersonalLoans({
                   disabled={
                     local?.limited || local?.rows.some((row) => row.id === l.id)
                   }
-                  className="block min-h-9 text-left underline decoration-dotted underline-offset-4"
+                  className="block min-h-11 text-left underline decoration-dotted underline-offset-4"
                 >
                   <span
                     className={
@@ -135,7 +159,7 @@ export function PersonalLoans({
                     }}
                   >
                     <input
-                      className="w-full rounded-xl border p-3"
+                      className="w-full rounded-xl border border-input p-3"
                       type="date"
                       aria-label={lt.dueDate}
                       name="due"
@@ -189,6 +213,7 @@ export function PersonalLoans({
                     const signature = JSON.stringify(entry);
                     if (retry.current.signature !== signature)
                       retry.current = { signature, id: crypto.randomUUID() };
+                    const { id } = retry.current;
                     start(async () => {
                       if (
                         await (local
@@ -205,9 +230,13 @@ export function PersonalLoans({
                       ) {
                         retry.current.signature = "";
                         select("");
-                        toast.success(
-                          local ? t.offline.saved : lt.paymentSaved,
-                        );
+                        if (local) toast.success(t.offline.saved);
+                        else
+                          undoToast(
+                            lt.paymentSaved,
+                            () => deletePersonal(id),
+                            t,
+                          );
                       } else
                         toast.error(
                           local
@@ -225,20 +254,34 @@ export function PersonalLoans({
         );
       })}
       <details className="mt-3">
-        <summary className="cursor-pointer font-semibold text-primary">
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold text-primary">
           {title} · {lt.history}
         </summary>
         {loans.map((l) => (
           <div key={l.id} className="mt-2 border-t pt-2 wrap-anywhere">
-            <b>
-              {l.person} · {date(l.opened)} · {l.borrowed ? "+" : "−"}
-              {money(l.principal)}
-            </b>
+            <div className="flex items-center justify-between gap-2">
+              <b>
+                {l.person} · {date(l.opened)} · {l.borrowed ? "+" : "−"}
+                {money(l.principal)}
+              </b>
+              {remove(l.id, lt.deleteLoan(l.person), lt.confirmLoan)}
+            </div>
             {l.payments.map((p, i) => (
-              <p key={i}>
-                {date(p.paid)} · {l.borrowed ? "−" : "+"}
-                {money(p.cents)}
-              </p>
+              <div
+                key={p.id ?? i}
+                className="flex items-center justify-between gap-2"
+              >
+                <p>
+                  {date(p.paid)} · {l.borrowed ? "−" : "+"}
+                  {money(p.cents)}
+                </p>
+                {p.id &&
+                  remove(
+                    p.id,
+                    lt.deletePayment(money(p.cents)),
+                    lt.confirmPayment,
+                  )}
+              </div>
             ))}
           </div>
         ))}

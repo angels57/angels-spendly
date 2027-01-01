@@ -59,7 +59,7 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Mes y quincena",
-            "Te queda hasta cobrar es tu saldo menos los pagos previstos antes del cobro y el ahorro pendiente. Debajo ves los gastos de la quincena frente a tus ingresos. Toca Saldo actual para ver el desglose.",
+            "Te queda hasta cobrar es tu saldo menos los pagos previstos, el ahorro de la quincena y los gastos anotados con fecha futura antes del cobro. Apartar dinero en un bolsillo no cambia esa cifra. Debajo ves los gastos de la quincena frente a tus ingresos. Toca Saldo actual para ver el desglose.",
           ],
           [
             "Hasta el próximo cobro",
@@ -293,7 +293,7 @@ export const guide: Record<"es" | "en", Guide> = {
         steps: [
           [
             "Month and pay period",
-            "Left until payday is your balance minus bills due before payday and pending savings. Below it, spending is compared with your income. Open Current balance for a breakdown.",
+            "Left until payday is your balance minus bills due, this period’s savings and expenses dated before payday. Moving money into a pocket does not change it. Below it, spending is compared with your income. Open Current balance for a breakdown.",
           ],
           [
             "Until payday",

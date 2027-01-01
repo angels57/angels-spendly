@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-31T20:55:10Z",
+  "generatedAt": "2026-12-31T23:45:52Z",
   "title": "Design System: Angel’s Spendly",
   "extensions": {
     "colorMeta": {
@@ -277,16 +277,121 @@
       "input": {
         "role": "neutral",
         "displayName": "Contorno de campo",
-        "canonical": "#d6d1e7",
+        "canonical": "#8e88a8",
         "tonalRamp": [
-          "oklch(15% 0.017 296)",
-          "oklch(26% 0.025 296)",
-          "oklch(38% 0.030 296)",
-          "oklch(49% 0.030 296)",
-          "oklch(61% 0.030 296)",
-          "oklch(72% 0.030 296)",
-          "oklch(84% 0.025 296)",
-          "oklch(95% 0.017 296)"
+          "oklch(15% 0.027 294)",
+          "oklch(26% 0.039 294)",
+          "oklch(38% 0.048 294)",
+          "oklch(49% 0.048 294)",
+          "oklch(61% 0.048 294)",
+          "oklch(72% 0.048 294)",
+          "oklch(84% 0.039 294)",
+          "oklch(95% 0.027 294)"
+        ]
+      },
+      "input-dark": {
+        "role": "neutral",
+        "displayName": "Contorno de campo (oscuro)",
+        "canonical": "#77719a",
+        "tonalRamp": [
+          "oklch(15% 0.035 291)",
+          "oklch(26% 0.051 291)",
+          "oklch(38% 0.063 291)",
+          "oklch(49% 0.063 291)",
+          "oklch(61% 0.063 291)",
+          "oklch(72% 0.063 291)",
+          "oklch(84% 0.051 291)",
+          "oklch(95% 0.035 291)"
+        ]
+      },
+      "track": {
+        "role": "neutral",
+        "displayName": "Pista",
+        "canonical": "#dcd7ee",
+        "tonalRamp": [
+          "oklch(15% 0.018 296)",
+          "oklch(26% 0.026 296)",
+          "oklch(38% 0.032 296)",
+          "oklch(49% 0.032 296)",
+          "oklch(61% 0.032 296)",
+          "oklch(72% 0.032 296)",
+          "oklch(84% 0.026 296)",
+          "oklch(95% 0.018 296)"
+        ]
+      },
+      "track-dark": {
+        "role": "neutral",
+        "displayName": "Pista (oscuro)",
+        "canonical": "#443e66",
+        "tonalRamp": [
+          "oklch(15% 0.038 290)",
+          "oklch(26% 0.054 290)",
+          "oklch(38% 0.067 290)",
+          "oklch(49% 0.067 290)",
+          "oklch(61% 0.067 290)",
+          "oklch(72% 0.067 290)",
+          "oklch(84% 0.054 290)",
+          "oklch(95% 0.038 290)"
+        ]
+      },
+      "pending": {
+        "role": "status",
+        "displayName": "Naranja pendiente",
+        "canonical": "#a85a00",
+        "tonalRamp": [
+          "oklch(15% 0.073 58)",
+          "oklch(26% 0.106 58)",
+          "oklch(38% 0.131 58)",
+          "oklch(49% 0.131 58)",
+          "oklch(61% 0.131 58)",
+          "oklch(72% 0.131 58)",
+          "oklch(84% 0.106 58)",
+          "oklch(95% 0.073 58)"
+        ]
+      },
+      "pending-dark": {
+        "role": "status",
+        "displayName": "Naranja pendiente (oscuro)",
+        "canonical": "#ffb86b",
+        "tonalRamp": [
+          "oklch(15% 0.070 67)",
+          "oklch(26% 0.101 67)",
+          "oklch(38% 0.125 67)",
+          "oklch(49% 0.125 67)",
+          "oklch(61% 0.125 67)",
+          "oklch(72% 0.125 67)",
+          "oklch(84% 0.101 67)",
+          "oklch(95% 0.070 67)"
+        ]
+      },
+      "info": {
+        "role": "status",
+        "displayName": "Azul",
+        "canonical": "#2a6fb0",
+        "tonalRamp": [
+          "oklch(15% 0.069 250)",
+          "oklch(26% 0.100 250)",
+          "oklch(38% 0.123 250)",
+          "oklch(49% 0.123 250)",
+          "oklch(61% 0.123 250)",
+          "oklch(72% 0.123 250)",
+          "oklch(84% 0.100 250)",
+          "oklch(95% 0.069 250)"
+        ]
+      },
+      "info-dark": {
+        "role": "status",
+        "displayName": "Azul (oscuro)",
+        "canonical": "#86c0f2",
+        "tonalRamp": [
+          "oklch(15% 0.052 245)",
+          "oklch(26% 0.076 245)",
+          "oklch(38% 0.094 245)",
+          "oklch(49% 0.094 245)",
+          "oklch(61% 0.094 245)",
+          "oklch(72% 0.094 245)",
+          "oklch(84% 0.076 245)",
+          "oklch(95% 0.052 245)"
         ]
       },
       "destructive": {
@@ -452,7 +557,7 @@
       "refersTo": "quick-add",
       "description": "Anotar un gasto en lenguaje natural, siempre visible.",
       "html": "<form class=\"ds-quick\" onsubmit=\"return false\"><input aria-label=\"Nuevo gasto\" placeholder=\"Escribe un gasto o préstamo…\"><button aria-label=\"Guardar\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/></svg></button></form>",
-      "css": ".ds-quick{font-family:var(--font-nunito,Nunito),sans-serif;display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid color-mix(in srgb,var(--primary) 20%,transparent);border-radius:21px;background:var(--card);box-shadow:0 3px 14px #4124810d}.ds-quick:focus-within{box-shadow:0 0 0 2px var(--primary)}.ds-quick input{font-family:var(--font-nunito,Nunito),sans-serif;flex:1;min-width:0;height:44px;padding:4px 10px;border:0;outline:0;background:transparent;color:var(--foreground);font-size:16px}.ds-quick input::placeholder{color:var(--muted-foreground)}.ds-quick button{display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--primary);color:var(--primary-foreground);cursor:pointer;transition:scale 150ms ease-out}.ds-quick button:hover{background:color-mix(in srgb,var(--primary) 80%,transparent)}.ds-quick button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-quick button:active{scale:.97}"
+      "css": ".ds-quick{font-family:var(--font-nunito,Nunito),sans-serif;display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--input);border-radius:21px;background:var(--card);box-shadow:0 3px 14px #4124810d}.ds-quick:focus-within{box-shadow:0 0 0 2px var(--primary)}.ds-quick input{font-family:var(--font-nunito,Nunito),sans-serif;flex:1;min-width:0;height:44px;padding:4px 10px;border:0;outline:0;background:transparent;color:var(--foreground);font-size:16px}.ds-quick input::placeholder{color:var(--muted-foreground)}.ds-quick button{display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--primary);color:var(--primary-foreground);cursor:pointer;transition:scale 150ms ease-out}.ds-quick button:hover{background:color-mix(in srgb,var(--primary) 80%,transparent)}.ds-quick button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-quick button:active{scale:.97}"
     },
     {
       "name": "Tarjeta violeta",

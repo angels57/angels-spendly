@@ -26,9 +26,9 @@ type Span = { start: number; end: number };
 const CURRENCY_BEFORE = String.raw`(?:(?:us\$|[$€£])\s?)`;
 const CURRENCY_AFTER = String.raw`(?:\s?(?:de\s+)?(?:us\$|[€$£]|(?:usd|cop|mxn|eur(?:os?)?|d[oó]lar(?:es)?|dollars?|bucks?|pesos?|libras?|pounds?)\b))`;
 // 1.234,56 · 1,234.56 · 45,50 · 45.50 · 12
-const NUMBER = String.raw`\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?`;
-// "25 mil", "25k", "1,5 millones", "2 thousand", "1.5 million", "3 grand".
-const MULTIPLIER = String.raw`(?:\s?(?:mill[oó]n(?:es)?|millions?|thousand|grand|mil|k)\b)`;
+const NUMBER = String.raw`\b(?:medio|un)(?=\smill[oó]n)|\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?`;
+// "25 mil", "60 lucas", "medio millón", "1,5 millones", "2 thousand", "1.5 million", "3 grand".
+const MULTIPLIER = String.raw`(?:\s?(?:mill[oó]n(?:es)?|millions?|thousand|grand|lucas?|mil|k)\b)`;
 const AMOUNT_RE = new RegExp(
   String.raw`(?<![\d/.,])(${CURRENCY_BEFORE})?(${NUMBER})(${MULTIPLIER})?(${CURRENCY_AFTER})?(?![\d/]|[.,]\d)`,
   "gi",
@@ -168,6 +168,8 @@ function currencyOf(marker: string): CurrencyCode | null {
 }
 
 function toCents(raw: string): number {
+  if (/^medio$/i.test(raw)) return 50;
+  if (/^un$/i.test(raw)) return 100;
   const lastSep = Math.max(raw.lastIndexOf("."), raw.lastIndexOf(","));
   const decimals = lastSep === -1 ? 0 : raw.length - lastSep - 1;
   // Un separador seguido de 1-2 dígitos es decimal; con 3 es de miles.
@@ -182,6 +184,20 @@ function toCents(raw: string): number {
 
 // Por debajo de esto, en pesos colombianos casi siempre faltó "mil".
 const LOW_COP = 100_000;
+
+// "2 empanadas de 3500": cantidad al inicio y precio tras "de" o "a".
+const UNITS = /^(\d{1,2})\s+\p{L}.*?(\s+(?:de|a|c\/u|x|at)\s+)$/iu;
+
+/** Dinero que cambia de sitio, no que se gasta: un retiro o un ahorro. */
+export function notSpending(text: string): "cash" | "savings" | null {
+  const s = normalize(text);
+  if (
+    /\b(?:retire|saque|withdrew)\b/.test(s) &&
+    /\b(?:cajero|efectivo|atm|cash)\b/.test(s)
+  )
+    return "cash";
+  return /^\s*(?:aporte|ahorre|guarde|saved)\b/.test(s) ? "savings" : null;
+}
 
 /** Señales de que el importe leído puede no ser el que se quiso escribir. */
 export function reviewAmount(
@@ -209,7 +225,24 @@ export function reviewAmount(
     const word = locale === "es" ? " mil" : " thousand";
     thousands = text.slice(0, at) + word + text.slice(at);
   }
+  let unit: { cents: number; text: string } | null = null;
+  if (amount && !thousands) {
+    const { start, end } = amount.span;
+    const units = UNITS.exec(searchable.slice(0, start));
+    if (units && Number(units[1]) > 1) {
+      const cents = amount.cents * Number(units[1]);
+      unit = {
+        cents,
+        text:
+          text.slice(0, start - units[2].length) +
+          " " +
+          cents / 100 +
+          text.slice(end),
+      };
+    }
+  }
   return {
+    unit,
     negative: !amount && all.some((c) => c.negative),
     multiple: all.some(
       (c) =>

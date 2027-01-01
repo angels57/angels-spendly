@@ -11,7 +11,10 @@ export const snapshot = z.array(
     principal: z.int(),
     opened: z.iso.date(),
     due: z.iso.date().nullable(),
-    payments: z.array(z.object({ paid: z.iso.date(), cents: z.int() })),
+    payments: z.array(
+      // `id` is missing in snapshots saved before 1.4.0.
+      z.object({ id: z.uuid().optional(), paid: z.iso.date(), cents: z.int() }),
+    ),
   }),
 );
 export type PersonalLoan = z.infer<typeof snapshot>[number];
@@ -81,7 +84,7 @@ export function parsePersonal(
     .split(/\s+(?:hasta|para|due)\s+/i);
   const body = parts[0];
   const match = body.match(
-    /^(.*?)\b(me prestaron|me prest[oó]|pr[eé]stamo|le prest[eé]|le devolv[ií]|le abon[eé]|me devolvi[oó]|me abon[oó]|sald[eé] lo de|borrowed|lent|repaid|paid me back)(?=\s|$)(.*)$/iu,
+    /^(.*?)\b(me prestaron|me prest[oó]|pr[eé]stamo|le prest[eé]|le devolv[ií]|le abon[eé]|le pagu[eé]|me pag[oó]|me devolvi[oó]|me abon[oó]|sald[eé] lo de|borrowed|lent|repaid|paid me back)(?=\s|$)(.*)$/iu,
   );
   if (!match) return null;
   const verb = key(match[2]);
@@ -90,10 +93,11 @@ export function parsePersonal(
     "le preste",
     "me devolvio",
     "me abono",
+    "me pago",
     "lent",
     "paid me back",
   ].includes(verb);
-  const payment = /devol|abon|salde|repaid|paid me/.test(verb);
+  const payment = /devol|abon|salde|pag|repaid|paid me/.test(verb);
   const rest = match[1] + " " + match[3];
   const amount = findAmount(rest);
   const name = (
@@ -114,6 +118,8 @@ export function parsePersonal(
       key(l.person) === key(person) &&
       outstanding(l) > 0,
   );
+  // "Me pagó" also means salary or a sale: only an open loan settles it.
+  if (/pag/.test(verb) && !matches.length) return null;
   const loan = payment && matches.length === 1 ? matches[0] : undefined;
   const due = parts[1] ? deadline(parts[1], today, payday) : undefined;
   const cents =

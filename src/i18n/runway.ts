@@ -15,7 +15,7 @@ export const runwayCopy = {
     now: "Si compras hoy",
     note: "Simulación sin registrar gastos. Al aplazar, el costo pasa a la siguiente quincena.",
     basis:
-      "Del saldo actual se descuentan la compra simulada, los pagos y el ahorro pendiente. Desde mañana se reparte el gasto variable estimado entre los días restantes.",
+      "Del saldo, sin contar los bolsillos, se descuentan la compra simulada, los pagos y el ahorro pendiente. Desde mañana se reparte el gasto variable estimado entre los días restantes.",
     payday: "El día del cobro, fuera del cálculo",
     limited:
       "Aún no hay tres días de historial en la quincena. El cálculo no incluye gastos variables.",
@@ -39,7 +39,7 @@ export const runwayCopy = {
     now: "If you buy today",
     note: "No expenses are recorded. Deferring moves the cost to the next pay period.",
     basis:
-      "The simulated purchase, bills and remaining savings goal are deducted from your balance. Estimated variable expenses are spread over the remaining days starting tomorrow.",
+      "The simulated purchase, bills and remaining savings goal are deducted from your balance, which excludes pockets. Estimated variable expenses are spread over the remaining days starting tomorrow.",
     payday: "On payday, excluded from calculation",
     limited:
       "Less than three days of history this period. Variable spending is excluded.",

@@ -9,6 +9,7 @@ import { useT, useLocale } from "@/i18n/provider";
 import { Button } from "./ui/button";
 import { Drawer, DrawerContent, DrawerTitle, DrawerHeader } from "./ui/drawer";
 import { Input } from "./ui/input";
+import { undoToast } from "./undo-toast";
 import { updatePocket } from "@/app/[lang]/(app)/pockets";
 import { currencyDecimals, formatMoney, fromCents, toCents } from "@/lib/money";
 import { savingsStatus, type Pocket } from "@/lib/pockets";
@@ -28,7 +29,8 @@ export function Pockets({
   items: Pocket[];
   allocation: { planned: number; extra: number; buffer: number } | null;
 }) {
-  const { pockets: t, planView: v } = useT(),
+  const dict = useT(),
+    { pockets: t, planView: v } = dict,
     locale = useLocale();
   const n = planNav[locale];
   const money = (n: number) => formatMoney(n, currency, locale);
@@ -87,6 +89,20 @@ export function Pockets({
             try {
               if (await updatePocket(listId, currency, input)) {
                 setEditor(null);
+                if (moving && item) {
+                  const signed = mode === "withdraw" ? -amount : amount;
+                  undoToast(
+                    `${t[mode]} · ${item.name} · ${money(amount)}`,
+                    () =>
+                      updatePocket(listId, currency, {
+                        op: "move",
+                        id: item.id,
+                        request: crypto.randomUUID(),
+                        amount: -signed,
+                      }),
+                    dict,
+                  );
+                }
                 return;
               }
             } catch {}

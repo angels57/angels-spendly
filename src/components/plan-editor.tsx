@@ -14,7 +14,9 @@ import {
   type Plan,
 } from "@/lib/pay-plan";
 import { dateLocale, fromISODate } from "@/lib/dates";
-import { currencyDecimals, formatMoney, fromCents, toCents } from "@/lib/money";
+import { formatAmountInput, formatMoney } from "@/lib/money";
+import { parseAmount } from "@/lib/parser";
+import { AmountInput } from "./amount-input";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
@@ -52,7 +54,11 @@ export function PlanEditor({
     Object.fromEntries(
       amounts.map((k) => [
         k,
-        plan ? String(fromCents(plan[k])) : k === "income" ? "" : "0",
+        plan
+          ? formatAmountInput(plan[k], currency, locale)
+          : k === "income"
+            ? ""
+            : "0",
       ]),
     ),
   );
@@ -70,7 +76,7 @@ export function PlanEditor({
     (input || title.current)?.focus();
   }, [step]);
   const numbers = Object.fromEntries(
-    amounts.map((k) => [k, toCents(draft[k])]),
+    amounts.map((k) => [k, parseAmount(draft[k]) ?? 0]),
   ) as Pick<Plan, Amount>;
   const selected = ids.filter((id) =>
     preview?.options.some((o) => o.id === id),
@@ -156,6 +162,7 @@ export function PlanEditor({
     if (step === 0) {
       if (value.first_day >= value.second_day)
         return fail(d.days, "second_day");
+      if (!numbers.income) return fail(t.check, "income");
       start(async () => {
         try {
           const data = await loadPreview(
@@ -189,21 +196,16 @@ export function PlanEditor({
     persist(value);
   }
   function field(k: Amount, label: string) {
-    const unit = currencyDecimals(currency) ? 0.01 : 1;
     return (
       <label key={k} className="block min-w-0 space-y-2 font-bold">
         {label}
         <span className="relative block">
-          <Input
-            type="number"
+          <AmountInput
             name={k}
             required
-            min={k === "income" ? unit : 0}
-            max={9999999999.99}
-            step={unit}
-            inputMode={unit === 1 ? "numeric" : "decimal"}
+            currency={currency}
             value={draft[k]}
-            onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
+            onChange={(amount) => setDraft({ ...draft, [k]: amount })}
             className="h-14 rounded-2xl pr-16 text-xl font-bold md:text-xl"
           />
           <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-muted-foreground">

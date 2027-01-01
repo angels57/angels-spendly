@@ -7,6 +7,7 @@ import {
   dailyPlan,
   runway,
   untilPayday,
+  setAside,
 } from "./outlook";
 import { recommend } from "./home-assistant";
 const today = "2026-12-30";
@@ -224,4 +225,24 @@ it.each([
   [1, 0, "withinBudget"],
 ] as const)("distinguishes cash %i from budget %i", (cash, budget, status) => {
   expect(projectionStatus(cash, budget)).toBe(status);
+});
+
+it("saving does not change what is left until payday", () => {
+  const goal = 20000,
+    ledger = 100000;
+  const left = (saved: number) =>
+    untilPayday(
+      ledger - setAside(ledger, ledger - saved),
+      [{ day: "2027-01-02", cents: 3000 }],
+      Math.max(0, goal - saved),
+      "2027-01-03",
+    ).left;
+  expect(left(0)).toBe(77000);
+  expect(left(5000)).toBe(77000);
+  expect(left(20000)).toBe(77000);
+  // Beyond the goal, the extra is no longer spendable either.
+  expect(left(25000)).toBe(72000);
+});
+it("withdrawing more than was recorded never adds money", () => {
+  expect(setAside(1000, 1500)).toBe(0);
 });

@@ -10,7 +10,7 @@ import type { Advice } from "@/lib/home-assistant";
 import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "./ui/dialog";
 import { cashLabels, spendingMessage } from "@/i18n/cash";
 import Link from "next/link";
-import { useState } from "react";
+import { useHiddenAmounts } from "@/lib/hidden-amounts";
 import {
   CalendarCheck,
   ReceiptText,
@@ -26,7 +26,12 @@ import { formatMoney } from "@/lib/money";
 import { fromISODate, dateLocale } from "@/lib/dates";
 
 type Summary = { income: number; expenses: number; from: string };
+type Bill = { day: string; label: string; cents: number };
 type Props = {
+  hideAmounts: boolean;
+  /** Money already moved to pockets: part of the balance, not of what is left. */
+  pocketed: number;
+  planned: Bill[];
   personal: import("@/lib/personal").PersonalLoan[] | null;
   firstUse: boolean;
   insights: Outlook | null;
@@ -40,11 +45,14 @@ type Props = {
   month: Summary;
   pay: Summary | null;
   payday?: string;
-  dues: { day: string; label: string; cents: number }[];
+  dues: Bill[];
   savings: number;
   wantsLeft: number | null;
 };
 export function CashView({
+  hideAmounts,
+  pocketed,
+  planned,
   firstUse,
   insights,
   personal: serverPersonal,
@@ -64,9 +72,13 @@ export function CashView({
 }: Props) {
   const local = useLocalHome();
   const totals = local?.view ?? serverTotals;
-  const dues = local?.view.dues ?? serverDues;
   const personal = local?.view.loans ?? serverPersonal;
   const today = local?.today ?? serverToday;
+  const dues = [
+    ...(local?.view.dues ?? serverDues),
+    ...planned.filter((d) => d.day > today),
+  ].sort((a, b) => a.day.localeCompare(b.day));
+  const spendable = totals.balanceCents - pocketed;
   const month = local?.view.month ?? serverMonth;
   const pay = local?.view.pay === undefined ? serverPay : local.view.pay;
   const end = local ? local.view.period?.end : serverEnd;
@@ -74,7 +86,7 @@ export function CashView({
   const locale = useLocale(),
     labels = cashLabels[locale],
     to = useLocalHref();
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useHiddenAmounts(hideAmounts);
   const money = (n: number) => formatMoney(n, currency, locale);
   const amount = (n: number) => (hidden ? "••••••" : money(n));
   const date = (s: string, year = false) =>
@@ -86,11 +98,14 @@ export function CashView({
   const primary = pay ?? month;
   // Payday bills are paid with the next income, so they stay out of this one.
   const left =
-    pay && payday
-      ? untilPayday(totals.balanceCents, dues, savings, payday)
-      : null;
+    pay && payday ? untilPayday(spendable, dues, savings, payday) : null;
   const bills = left && payday ? dues.filter((d) => d.day < payday) : dues;
-  const reserved = bills.reduce((n, d) => n + d.cents, savings);
+  const reserved = bills.reduce((n, d) => n + d.cents, savings + pocketed);
+  const loansFlow =
+    totals.balanceCents -
+    (anchor?.opening ?? 0) -
+    totals.incomeCents +
+    totals.spentCents;
   const showAdvice = !(firstUse && !dues.length && advice.kind === "setup");
   const close = end ?? (local?.view.staleMonth ? local.view.asOf : today);
   const range =
@@ -153,7 +168,7 @@ export function CashView({
               <p className="spend-basis">
                 {hidden
                   ? "••••••"
-                  : labels.reserved(money(left.due), money(savings))}
+                  : labels.reserved(money(left.due), money(savings + pocketed))}
               </p>
               <p className="spend-total">
                 <span>{labels.payExpenses}</span>{" "}
@@ -176,7 +191,7 @@ export function CashView({
               dues={dues}
               insights={insights}
               currency={currency}
-              balance={totals.balanceCents}
+              balance={spendable}
               savings={savings}
               wantsLeft={wantsLeft}
               today={today}
@@ -216,6 +231,12 @@ export function CashView({
               <p>
                 {labels.income} {money(totals.incomeCents)} · {labels.expenses}{" "}
                 {money(totals.spentCents)}
+                {loansFlow !== 0 && (
+                  <>
+                    {" "}
+                    · {labels.loans} {money(loansFlow)}
+                  </>
+                )}
               </p>
               {pay && (
                 <>
@@ -253,6 +274,11 @@ export function CashView({
                       {date(d.day)} · {d.label} · {money(d.cents)}
                     </p>
                   ))}
+                  {pocketed > 0 && (
+                    <p>
+                      {labels.pocketed} · {money(pocketed)}
+                    </p>
+                  )}
                   {savings > 0 && (
                     <p>
                       {labels.savings} · {money(savings)}
