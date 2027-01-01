@@ -1,0 +1,38 @@
+import { z } from "zod";
+import { LOCALES, splitLocale } from "@/i18n/config";
+import { CLICKS, DEVICES, FLOWS, ROUTES, type Route } from "./catalog";
+
+const base = {
+  v: z.literal(1),
+  id: z.uuid(),
+  sessionId: z.uuid(),
+  viewId: z.uuid(),
+  seq: z.int().min(0).max(1_000_000),
+  at: z.iso.datetime(),
+  route: z.enum(ROUTES),
+  release: z.string().regex(/^\d{1,4}\.\d{1,4}\.\d{1,4}$/),
+  locale: z.enum(LOCALES),
+  device: z.enum(DEVICES),
+};
+
+// strictObject: una clave que no está en el contrato invalida el lote.
+export const eventV1 = z.discriminatedUnion("kind", [
+  z.strictObject({
+    ...base,
+    kind: z.literal("click"),
+    action: z.enum(CLICKS),
+  }),
+  z.strictObject({ ...base, kind: z.literal("flow"), action: z.enum(FLOWS) }),
+]);
+export type EventV1 = z.infer<typeof eventV1>;
+
+export const MAX_BATCH = 20;
+export const batch = z.strictObject({
+  events: z.array(eventV1).min(1).max(MAX_BATCH),
+});
+
+/** "/es/plan" → "/plan". Null fuera del catálogo: esa página no se observa. */
+export function canonicalRoute(pathname: string): Route | null {
+  const { path } = splitLocale(pathname);
+  return ROUTES.find((route) => route === path) ?? null;
+}
