@@ -158,3 +158,29 @@ export const ACCEPTANCE = [
 
 export const release = () =>
   `9.${Math.floor(Math.random() * 9999)}.${Math.floor(Math.random() * 9999)}`;
+
+/** El micrófono falla siempre, sin descargar el modelo. */
+export async function breakVoice(page: Page) {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Denied", "NotAllowedError");
+    };
+  });
+  await page.route("**/tinyasr/**", (route) => route.abort());
+  await page.route("https://huggingface.co/**", (route) => route.abort());
+}
+
+export async function failVoice(page: Page, events: EventV1[], times: number) {
+  const failures = () =>
+    actions(events, "flow").filter((a) => a === "voice_failed").length;
+  for (let i = 0; i < times; i++) {
+    const before = failures();
+    await page.locator('[data-action="voice_toggle"]:visible').click();
+    await expect
+      .poll(async () => {
+        await flush(page);
+        return failures();
+      })
+      .toBe(before + 1);
+  }
+}

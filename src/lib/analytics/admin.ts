@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Layout, Surface } from "./catalog";
 import { featureOn } from "./flags";
 import { buildTree } from "./paths";
+import { ruleAdminSchema } from "./rule-admin";
 import {
   countsSchema,
   dayRange,
@@ -76,12 +77,21 @@ export async function getTimeline(sessionId: string, after = -1) {
 }
 
 const DEPTH = 8;
-export async function getPaths(filters: Filters) {
+export async function getSteps(filters: Filters) {
   const db = await createClient();
   const { data } = await db
     .rpc("analytics_paths", filterArgs(filters))
     .throwOnError();
-  return buildTree(pathsSchema.parse(data), DEPTH);
+  return pathsSchema.parse(data);
+}
+
+export const getPaths = async (filters: Filters) =>
+  buildTree(await getSteps(filters), DEPTH);
+
+export async function getRules() {
+  const db = await createClient();
+  const { data } = await db.rpc("analytics_rules_admin").throwOnError();
+  return ruleAdminSchema.parse(data);
 }
 
 export async function getHeatmap(

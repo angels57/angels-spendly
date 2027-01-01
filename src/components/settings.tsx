@@ -76,38 +76,65 @@ export function ThemeSelect() {
 }
 
 /** Datos de uso: apagado hasta que la persona lo enciende aquí. */
-export function AnalyticsSettings({ owner }: { owner: string }) {
+export function AnalyticsSettings({
+  owner,
+  suggestions,
+}: {
+  owner: string;
+  suggestions: boolean;
+}) {
   const t = analyticsText[useLocale()];
   const { preference } = usePreference(owner);
   const [pending, startTransition] = useTransition();
-  const [enabled, show] = useOptimistic(!!preference?.enabled);
+  const [choice, show] = useOptimistic({
+    enabled: !!preference?.enabled,
+    personalization: !!preference?.personalization,
+  });
 
-  function change(next: boolean) {
+  function change(next: typeof choice) {
     startTransition(async () => {
       show(next);
-      const ok = await savePreference(owner, {
-        enabled: next,
-        personalization: next && !!preference?.personalization,
-      });
-      if (!ok) toast.error(next ? t.failed : t.offFailed);
+      const ok = await savePreference(owner, next);
+      const turnedOn =
+        (next.enabled && !choice.enabled) ||
+        (next.personalization && !choice.personalization);
+      if (!ok) toast.error(turnedOn ? t.failed : t.offFailed);
     });
   }
+  const options = [
+    {
+      title: t.capture,
+      hint: t.captureHint,
+      checked: choice.enabled,
+      locked: false,
+      // Sin datos de uso no hay en qué basar una sugerencia.
+      set: (on: boolean) =>
+        change({ enabled: on, personalization: on && choice.personalization }),
+    },
+    suggestions && {
+      title: t.suggestions,
+      hint: t.suggestionsHint,
+      checked: choice.personalization,
+      locked: !choice.enabled,
+      set: (on: boolean) => change({ ...choice, personalization: on }),
+    },
+  ].filter((option) => option !== false);
 
-  return (
-    <div className="flex flex-col gap-2 p-4 text-sm">
+  return options.map(({ title, hint, checked, locked, set }) => (
+    <div key={title} className="flex flex-col gap-2 p-4 text-sm">
       <label className="flex min-h-11 items-center justify-between gap-2 font-semibold">
-        {t.capture}
+        {title}
         <input
           type="checkbox"
           className="size-5 accent-primary"
-          checked={enabled}
-          disabled={pending}
-          onChange={(event) => change(event.target.checked)}
+          checked={checked}
+          disabled={pending || locked}
+          onChange={(event) => set(event.target.checked)}
         />
       </label>
-      <p className="text-xs text-muted-foreground">{t.captureHint}</p>
+      <p className="text-xs text-muted-foreground">{hint}</p>
     </div>
-  );
+  ));
 }
 
 // Evento no estándar de Chrome/Android para instalar la PWA.

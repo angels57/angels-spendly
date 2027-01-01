@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import type { Route } from "@/lib/analytics/catalog";
+import { advisor } from "@/lib/analytics/personalization";
 import {
   parsePreference,
   rawPreference,
   savePreference,
   subscribePreference,
 } from "@/lib/analytics/preference";
+import { activeRules } from "@/lib/analytics/rule-admin";
 import { purgeQueue } from "@/lib/analytics/queue";
 import { forgetSession, startRuntime } from "@/lib/analytics/runtime";
 
@@ -19,6 +21,20 @@ export function usePreference(owner: string) {
     () => null,
   );
   return { raw, preference: parsePreference(raw) };
+}
+
+/** Sin reglas vigentes, o sin conexión, no se sugiere nada. */
+async function loadRules(signal: AbortSignal) {
+  try {
+    const response = await fetch("/api/analytics/rules", {
+      cache: "no-store",
+      signal,
+    });
+    const rules = activeRules(response.ok ? await response.json() : []);
+    if (!signal.aborted) advisor.start(rules);
+  } catch {
+    // La interfaz habitual.
+  }
 }
 
 /** Observador de la app. Sin permiso en este dispositivo no hace nada. */
@@ -56,15 +72,22 @@ export function AnalyticsProvider({
       window.addEventListener("online", confirm);
       return () => window.removeEventListener("online", confirm);
     }
+    const advise =
+      preference.personalization && features.includes("personalization");
     const started = startRuntime({
       owner,
       preference,
       route,
       features: features.split(","),
+      onEvent: advise ? advisor.observe : undefined,
     });
     runtime.current = started;
     started.view(path.current, true);
+    const abort = new AbortController();
+    if (advise) void loadRules(abort.signal);
     return () => {
+      abort.abort();
+      advisor.stop();
       runtime.current = null;
       started.stop();
     };

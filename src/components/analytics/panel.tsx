@@ -11,10 +11,11 @@ import { Heatmap } from "./heatmap";
 import { Overview } from "./overview";
 import { fieldClass, Loaded, useText } from "./parts";
 import { PathTree } from "./path-tree";
+import { RuleEditor } from "./rule-editor";
 import { Sessions } from "./sessions";
 import { reportUrl, useReport } from "./use-report";
 
-const TABS = ["summary", "sessions", "paths", "heatmap"] as const;
+const TABS = ["summary", "sessions", "paths", "heatmap", "rules"] as const;
 type Tab = (typeof TABS)[number];
 
 export function AnalyticsPanel({
@@ -47,11 +48,14 @@ export function AnalyticsPanel({
           </Link>
         ))}
       </nav>
-      <FilterForm key={key + tab} filters={filters} tab={tab} />
+      {tab !== "rules" && (
+        <FilterForm key={key + tab} filters={filters} tab={tab} />
+      )}
       {tab === "summary" && <SummaryTab filters={filters} />}
       {tab === "sessions" && <Sessions key={key} filters={filters} />}
       {tab === "paths" && <PathsTab filters={filters} />}
       {tab === "heatmap" && <Heatmap filters={filters} />}
+      {tab === "rules" && <RuleEditor filters={filters} />}
     </div>
   );
 }

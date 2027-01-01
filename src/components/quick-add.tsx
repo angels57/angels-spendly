@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirmDictation } from "@/lib/ai/dictation";
+import { Suggestion } from "@/components/analytics/suggestion";
 import { VoiceButton } from "@/components/voice-button";
 import { createTransaction } from "@/app/[lang]/(app)/actions";
 import type { Category, TransactionRow } from "@/lib/data";
@@ -527,6 +528,7 @@ export function QuickAdd({
             </p>
           </div>
         )}
+        <Suggestion onAccept={() => input.current?.focus()} />
         <div className="flex items-center gap-2">
           <Input
             ref={input}

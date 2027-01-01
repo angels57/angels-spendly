@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   getHeatmap,
   getPaths,
+  getRules,
   getSessions,
   getSummary,
   getTimeline,
@@ -32,6 +33,8 @@ export async function GET(request: Request) {
       if (!session.success || !cursor.success) return empty(400);
       report = await getTimeline(session.data, cursor.data);
     } else if (params.view === "paths") report = await getPaths(filters);
+    else if (params.view === "rules" && featureOn("rules"))
+      report = await getRules();
     else if (params.view === "heatmap" && featureOn("heatmap")) {
       const surface = z.enum(SURFACES).safeParse(params.surface);
       const layout = z.enum(LAYOUTS).safeParse(params.layout);

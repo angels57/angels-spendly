@@ -33,7 +33,7 @@ export default function AnalyticsPage({ searchParams }: Props) {
 async function Panel({ searchParams }: Props) {
   await requireAnalyticsAdmin();
   const params = await searchParams;
-  const optional = ["heatmap"] as const;
+  const optional = ["heatmap", "rules"] as const;
   return (
     <AnalyticsPanel
       filters={readFilters(params)}

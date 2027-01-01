@@ -43,7 +43,7 @@ export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
 async function analyticsSetup() {
   const { id: owner } = await getCurrentUser();
   if (!featureOn("capture")) return null;
-  const optional = ["friction", "heatmap"] as const;
+  const optional = ["friction", "heatmap", "personalization"] as const;
   return { owner, features: optional.filter(featureOn).join() };
 }
 

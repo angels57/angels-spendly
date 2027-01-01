@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ruleId } from "./rule-schema";
 import { LOCALES, splitLocale } from "@/i18n/config";
 import {
   CLICKS,
@@ -7,6 +8,7 @@ import {
   LAYOUTS,
   ROUTES,
   SIGNALS,
+  SUGGESTIONS,
   SURFACES,
   type Route,
 } from "./catalog";
@@ -40,6 +42,23 @@ export const eventV1 = z.discriminatedUnion("kind", [
     kind: z.literal("signal"),
     action: z.enum(SIGNALS),
     target: z.enum(CLICKS).optional(),
+  }),
+  z.strictObject({
+    ...base,
+    kind: z.literal("suggestion"),
+    action: z.enum(SUGGESTIONS),
+    rule: ruleId,
+    ruleVersion: z.int().min(1),
+  }),
+  // Punto de decisión de un experimento, también si no se muestra nada.
+  z.strictObject({
+    ...base,
+    kind: z.literal("experiment"),
+    action: z.literal("exposure"),
+    rule: ruleId,
+    ruleVersion: z.int().min(1),
+    experiment: z.guid(),
+    variant: z.enum(["A", "B"]),
   }),
   z.strictObject({ ...base, kind: z.literal("flow"), action: z.enum(FLOWS) }),
   z.strictObject({

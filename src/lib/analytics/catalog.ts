@@ -62,6 +62,13 @@ export const SIGNALS = [
 ] as const;
 export type SignalCode = (typeof SIGNALS)[number];
 
+/** Respuestas a una sugerencia, siempre con su regla y versión. */
+export const SUGGESTIONS = [
+  "suggestion_shown",
+  "suggestion_accepted",
+  "suggestion_dismissed",
+] as const;
+
 export const SURFACES = ["content", "nav", "dock", "dialog"] as const;
 export type Surface = (typeof SURFACES)[number];
 export const LAYOUTS = ["narrow", "wide"] as const;

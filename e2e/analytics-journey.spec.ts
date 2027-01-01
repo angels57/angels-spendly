@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import {
   actions,
+  breakVoice,
+  failVoice,
   flush,
   optIn,
   watch,
@@ -12,30 +14,14 @@ test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
 test("tres dictados sin permiso de micrófono y guardado manual", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => {
-      throw new DOMException("Denied", "NotAllowedError");
-    };
-  });
-  await page.route("**/tinyasr/**", (route) => route.abort());
-  await page.route("https://huggingface.co/**", (route) => route.abort());
+  await breakVoice(page);
   await withAccounts(1, async (account) => {
     const sent = watch(page);
     await account.signIn(page);
     await optIn(page);
     await page.locator('.spendly-nav [data-action="nav_home"]').click();
     await expect(page).toHaveURL(/\/es\/?$/);
-    for (let i = 1; i <= 3; i++) {
-      await page.locator('[data-action="voice_toggle"]:visible').click();
-      await flush(page);
-      await expect
-        .poll(async () => {
-          await flush(page);
-          return actions(sent, "flow").filter((a) => a === "voice_failed")
-            .length;
-        })
-        .toBe(i);
-    }
+    await failVoice(page, sent, 3);
     const entry = page.getByLabel("Nuevo gasto", { exact: true });
     await entry.fill("taxi 18 mil");
     await entry.press("Enter");

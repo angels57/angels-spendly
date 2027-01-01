@@ -104,7 +104,12 @@ async function Settings() {
 
       {(featureOn("capture") || admin) && (
         <Section title={text.section}>
-          {featureOn("capture") && <AnalyticsSettings owner={user.id} />}
+          {featureOn("capture") && (
+            <AnalyticsSettings
+              owner={user.id}
+              suggestions={featureOn("personalization")}
+            />
+          )}
           {admin && (
             <RowLink
               href={to("/admin/analytics")}

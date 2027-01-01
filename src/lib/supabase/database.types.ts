@@ -688,6 +688,21 @@ export type Database = {
         Args: { p_from: string; p_to: string; p_release: string | null; p_device: string | null; p_route: string | null }
         Returns: Json
       }
+      analytics_rule_activate: {
+        Args: { p_id: string; p_version: number | null; p_revision: number }
+        Returns: number
+      }
+      analytics_rule_publish: {
+        Args: { p_id: string; p_revision: number }
+        Returns: number
+      }
+      analytics_rule_save: {
+        Args: { p_id: string; p_draft: Json; p_revision: number }
+        Returns: number
+      }
+      analytics_rules_active: { Args: never; Returns: Json }
+      analytics_rules_admin: { Args: never; Returns: Json }
+      analytics_rules_switch: { Args: { p_on: boolean }; Returns: undefined }
       analytics_is_admin: { Args: never; Returns: boolean }
       analytics_sessions: {
         Args: { p_from: string; p_to: string; p_release: string | null; p_device: string | null; p_route: string | null; p_before: string | null }

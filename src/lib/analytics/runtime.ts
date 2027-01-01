@@ -9,6 +9,7 @@ import {
   watchResponse,
 } from "./friction";
 import { locate } from "./heatmap";
+import { HISTORY_KEY } from "./personalization";
 import type { Preference } from "./preference";
 import { openQueue, purgeOthers } from "./queue";
 import { canonicalRoute, type EventV1 } from "./schema";
@@ -76,12 +77,14 @@ export function startRuntime({
   preference,
   route: fixedRoute,
   features = [],
+  onEvent,
 }: {
   owner: string;
   preference: Preference;
   /** El Inicio sin conexión se muestra en cualquier dirección. */
   route?: Route;
   features?: readonly string[];
+  onEvent?: (event: EventV1) => void;
 }) {
   const queue = openQueue({ owner, ...preference });
   void purgeOthers(owner).catch(() => {});
@@ -118,6 +121,7 @@ export function startRuntime({
       ...fields,
     } as EventV1;
     written = queue.enqueue(event);
+    onEvent?.(event);
   }
 
   function save() {
@@ -263,7 +267,7 @@ export function startRuntime({
 /** Al revocar no queda nada pendiente en el dispositivo. */
 export function forgetSession() {
   try {
-    for (const name of [KEY, "monai:analytics-pending"])
+    for (const name of [KEY, HISTORY_KEY, "monai:analytics-pending"])
       sessionStorage.removeItem(name);
   } catch {
     // Nada guardado.
