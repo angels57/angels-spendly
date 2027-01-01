@@ -675,6 +675,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      analytics_get_preference: { Args: { p_device: string }; Returns: Json }
+      analytics_ingest: {
+        Args: { p_device: string; p_events: Json; p_version: number }
+        Returns: string[]
+      }
+      analytics_set_preference: {
+        Args: {
+          p_device: string
+          p_enabled: boolean
+          p_personalization: boolean
+        }
+        Returns: Json
+      }
       personal_due:{Args:{p_list:string;p_currency:string;p_loan:string;p_due?:string};Returns:boolean}
       personal_delete:{Args:{p_list:string;p_currency:string;p_id:string};Returns:boolean}
       personal_snapshot:{Args:{p_list:string;p_currency:string};Returns:Json}
