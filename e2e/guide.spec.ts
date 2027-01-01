@@ -79,9 +79,11 @@ test("guía y tareas de la quincena", async ({ page }) => {
     });
     if (error) throw error;
     await page.reload();
-    const first = page.locator(
-      '#app-scroll .v4-check input[aria-label="Registrar el sueldo de la quincena"]',
-    );
+    // Durante la carga React deja una copia oculta fuera de la app.
+    const app = page.locator("#app-scroll");
+    const salaryTask =
+      '.v4-check input[aria-label="Registrar el sueldo de la quincena"]';
+    const first = app.locator(salaryTask);
     const show = async () => {
       await expect(first).toHaveCount(1);
       await first.evaluate((el) => {
@@ -154,9 +156,9 @@ test("guía y tareas de la quincena", async ({ page }) => {
     await expect(first).toBeChecked();
     await expect(first).toBeDisabled();
     await expect(
-      page
+      app
         .locator(".v4-row")
-        .filter({ has: first })
+        .filter({ has: page.locator(salaryTask) })
         .getByText("Completada automáticamente"),
     ).toBeVisible();
     await local.from("transactions").delete().eq("id", tx.data.id);
