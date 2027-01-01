@@ -9,15 +9,23 @@ import { OfflineSettings } from "@/components/offline-settings";
 import { SettingsSkeleton } from "@/components/skeletons";
 import { CurrencySettings } from "@/components/currency-settings";
 import { OnDeviceAISettings } from "@/components/on-device-ai-settings";
-import { InstallRow, LanguageSelect, ThemeSelect } from "@/components/settings";
+import {
+  AnalyticsSettings,
+  InstallRow,
+  LanguageSelect,
+  ThemeSelect,
+} from "@/components/settings";
 import { PushSettings } from "@/components/push-settings";
 import {
   getActiveList,
   getCurrentUser,
   getNotificationPrefs,
 } from "@/lib/data";
+import { featureOn } from "@/lib/analytics/flags";
+import { analyticsText } from "@/i18n/analytics";
+
 import { APP_SHORT_NAME } from "@/lib/brand";
-import { getDictionary, getLocalHref } from "@/i18n/server";
+import { getDictionary, getLocale, getLocalHref } from "@/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getDictionary()).meta.settings };
@@ -85,6 +93,12 @@ async function Settings() {
         <OnDeviceAISettings />
         <DictationHistory key={user.id} owner={user.id} />
       </Section>
+
+      {featureOn("capture") && (
+        <Section title={analyticsText[await getLocale()].section}>
+          <AnalyticsSettings owner={user.id} />
+        </Section>
+      )}
 
       <Section title={t.settings.data}>
         <a

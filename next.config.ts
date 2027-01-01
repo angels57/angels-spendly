@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
+import { version } from "./package.json";
 
 const nextConfig: NextConfig = {
   ...(process.env.NEXT_ADAPTER_PATH && {
     adapterPath: require.resolve("./scripts/offline-adapter.mjs"),
   }),
+  env: { NEXT_PUBLIC_APP_VERSION: version },
   cacheComponents: true,
   partialPrefetching: true,
   // runonweb (IA en el navegador) se publica como TypeScript sin compilar.

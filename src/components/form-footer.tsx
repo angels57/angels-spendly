@@ -35,6 +35,7 @@ export function FormFooter({
       <Button
         type="submit"
         size="lg"
+        data-action="save_submit"
         disabled={pending && !saved}
         aria-live="polite"
         className="h-11 w-full"

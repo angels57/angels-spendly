@@ -81,7 +81,7 @@ export function PersonalLoans({
       </button>
     );
   return (
-    <section className="rounded-2xl border bg-card p-4 text-sm">
+    <section data-private className="rounded-2xl border bg-card p-4 text-sm">
       <h2 className="mb-2 text-base font-extrabold">{title}</h2>
       <div className="flex flex-wrap justify-between gap-2 font-semibold">
         <span>

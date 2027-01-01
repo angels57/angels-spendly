@@ -1,4 +1,5 @@
 "use client";
+import { queued, report, type FlowSignal } from "@/lib/analytics/journey";
 import { saveDraft } from "@/lib/offline/submit";
 import { useLocalHome } from "./offline-context";
 
@@ -97,6 +98,12 @@ export function QuickAdd({
   const input = useRef<HTMLInputElement>(null);
   const [saving, startTransition] = useTransition();
   const request = useRef<{ payload: string; id: string } | null>(null);
+  // Un registro, desde que se abre hasta que se guarda.
+  const attempt = useRef<string | null>(null);
+  function step(type: FlowSignal["type"]) {
+    attempt.current ??= crypto.randomUUID();
+    report({ attempt: attempt.current, type });
+  }
   useImperativeHandle(
     ref,
     () => ({
@@ -168,6 +175,7 @@ export function QuickAdd({
   const moved = loan ? null : notSpending(text);
 
   function reset() {
+    attempt.current = null;
     setText("");
     setPickedCategoryId(null);
     setFromVoice(false);
@@ -192,9 +200,12 @@ export function QuickAdd({
             ? saveDraft(local.session, { type: "loan", input: loan.entry, id })
             : recordPersonal(loan.entry, id, currency).catch(() => false)))
         ) {
+          report({ attempt: id, type: "rejected" });
           setError(t.errors.save_failed);
           return;
         }
+        if (local) queued(id);
+        else report({ attempt: id, type: "saved" });
         if (fromVoice && dictation.current)
           void confirmDictation(
             owner,
@@ -266,9 +277,11 @@ export function QuickAdd({
             source,
           }))
         ) {
+          report({ attempt: requestId, type: "rejected" });
           setError(t.errors.save_failed);
           return;
         }
+        queued(requestId);
         reviewed();
         reset();
         request.current = null;
@@ -298,6 +311,7 @@ export function QuickAdd({
         ...payload,
         requestId,
       }).catch(() => ({ ok: false, error: "save_failed" }) as const);
+      report({ attempt: requestId, type: result.ok ? "saved" : "rejected" });
       if (!result.ok) {
         setError(t.errors[result.error]);
         setText(typed.text);
@@ -519,8 +533,10 @@ export function QuickAdd({
             value={text}
             aria-describedby={error ? errorId : undefined}
             aria-invalid={!!error}
+            onFocus={() => step("open")}
             onChange={(e) => {
               setError("");
+              if (e.target.value && !fromVoice) step("typed");
               if (!e.target.value) {
                 dictation.current = null;
                 setFromVoice(false);
@@ -535,6 +551,7 @@ export function QuickAdd({
           />
           <VoiceButton
             owner={owner}
+            onStart={() => step("open")}
             onLive={setLive}
             draft={text}
             onText={(spoken, id) => {
@@ -550,6 +567,7 @@ export function QuickAdd({
           <Button
             type="submit"
             size="icon"
+            data-action="save_submit"
             aria-label={t.quickAdd.save}
             disabled={!parsed || live !== null}
             className="size-11 shrink-0 rounded-2xl disabled:opacity-100 [&_svg]:size-5"

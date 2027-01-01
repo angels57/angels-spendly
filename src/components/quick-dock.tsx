@@ -72,7 +72,12 @@ export function QuickDock({
       <div ref={slot} className="inline-dock empty:hidden" />
       {host &&
         target &&
-        createPortal(<div className="quick-dock">{children}</div>, host)}
+        createPortal(
+          <div className="quick-dock" data-surface="dock">
+            {children}
+          </div>,
+          host,
+        )}
     </>
   );
 }

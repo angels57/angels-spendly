@@ -16,6 +16,7 @@ import { drain } from "@/lib/offline/sync";
 import { project } from "@/lib/offline/project";
 import type { Scope } from "@/lib/offline/model";
 import { useOfflineSession } from "./offline-settings";
+import { AnalyticsProvider } from "./analytics-provider";
 import { OfflineSync } from "./offline-sync";
 import { OfflineQueue } from "./offline-queue";
 import { LocalHome } from "./offline-context";
@@ -148,6 +149,7 @@ function SavedHome({
       {children ?? (
         <main className="spendly-shell">
           <OfflineSync scope={scope} hooks={hooks} />
+          <AnalyticsProvider owner={scope.userId} route="/" />
           <DockProvider>
             <div id="app-scroll">
               <div className="shell-header">

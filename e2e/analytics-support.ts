@@ -1,0 +1,109 @@
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { expect, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import type { EventV1 } from "../src/lib/analytics/schema";
+
+/** Las tablas de analítica no se exponen por la API: se leen por SQL local. */
+export function sql<T = Record<string, unknown>>(query: string): T[] {
+  const out = execFileSync(
+    "npx",
+    ["supabase", "db", "query", "--local", "-o", "json", query],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+  );
+  return JSON.parse(out).rows;
+}
+
+export type Account = { id: string; signIn: (page: Page) => Promise<void> };
+
+/** Cuentas desechables en Supabase local, borradas al terminar. */
+export async function withAccounts(
+  count: number,
+  run: (...accounts: Account[]) => Promise<void>,
+) {
+  const { API_URL, SERVICE_ROLE_KEY } = process.env;
+  if (
+    !API_URL ||
+    !/^http:\/\/(localhost|127\.0\.0\.1):\d+\/?$/.test(API_URL) ||
+    !SERVICE_ROLE_KEY
+  )
+    throw new Error(
+      "Se requieren API_URL local y SERVICE_ROLE_KEY de Supabase local",
+    );
+  const local = createClient(API_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const accounts: Account[] = [];
+  try {
+    for (let i = 0; i < count; i++) {
+      const email = `analytics-${randomUUID()}@example.com`;
+      const password = `Qa1!${randomUUID()}`;
+      const { data, error } = await local.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { locale: "es" },
+      });
+      if (error) throw error;
+      accounts.push({
+        id: data.user.id,
+        async signIn(page) {
+          await page.goto("/es/login");
+          await page.locator('[name="email"]').fill(email);
+          await page.locator('[name="password"]').fill(password);
+          await page.locator('button[type="submit"]').click();
+          await expect(page).toHaveURL(/\/es\/?$/);
+        },
+      });
+    }
+    await run(...accounts);
+  } finally {
+    for (const { id } of accounts) {
+      await local.from("lists").delete().eq("owner_id", id);
+      await local.auth.admin.deleteUser(id);
+    }
+  }
+}
+
+/** Todo lo que el navegador intenta enviar, tal cual. */
+export function watch(page: Page) {
+  const events: EventV1[] = [];
+  page.context().on("request", (request) => {
+    if (request.url().endsWith("/api/analytics/events"))
+      events.push(...JSON.parse(request.postData() ?? "{}").events);
+  });
+  return events;
+}
+
+export const consent = (page: Page) =>
+  page.getByRole("checkbox", { name: "Compartir datos de uso" });
+
+export async function optIn(page: Page) {
+  await page.goto("/es/settings");
+  await consent(page).check();
+  // Hasta que el servidor lo confirma no se captura nada.
+  await page.waitForFunction(() =>
+    Object.keys(localStorage).some(
+      (key) =>
+        key.startsWith("monai:analytics:") &&
+        JSON.parse(localStorage.getItem(key)!).enabled,
+    ),
+  );
+  await expect(consent(page)).toBeEnabled();
+}
+
+/** Ocultar la página fuerza el envío, como al cambiar de aplicación. */
+export async function flush(page: Page) {
+  await page.evaluate(() => {
+    for (const state of ["hidden", "visible"]) {
+      Object.defineProperty(document, "visibilityState", {
+        value: state,
+        configurable: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+  });
+}
+
+export const actions = (events: EventV1[], kind?: EventV1["kind"]) =>
+  events.filter((e) => !kind || e.kind === kind).map((e) => e.action);

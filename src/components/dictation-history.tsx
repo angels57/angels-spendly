@@ -23,6 +23,7 @@ export function DictationHistory({ owner }: { owner: string }) {
   );
   return (
     <details
+      data-private
       className="border-t p-4 text-sm"
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >

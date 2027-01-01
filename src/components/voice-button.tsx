@@ -1,5 +1,6 @@
 "use client";
 
+import { report } from "@/lib/analytics/journey";
 import { DictationLog } from "@/lib/ai/dictation";
 import { TinyVoice } from "./tiny-voice";
 import { useTinyEnabled, tinySupported } from "@/lib/ai/preference";
@@ -25,6 +26,8 @@ const canRecord = () =>
 export type VoiceProps = {
   owner: string;
   draft: string;
+  /** Empieza un dictado. */
+  onStart: () => void;
   onLive: (value: string | null) => void;
   onText: (text: string, id: string) => void;
 };
@@ -41,7 +44,7 @@ export function VoiceButton(props: VoiceProps) {
     return <TinyVoice {...props} />;
   return <WhisperButton {...props} />;
 }
-function WhisperButton({ onText, onLive, owner }: VoiceProps) {
+function WhisperButton({ onStart, onText, onLive, owner }: VoiceProps) {
   const t = useT();
   // Whisper transcribe en el idioma de la interfaz.
   const locale = useLocale();
@@ -67,13 +70,15 @@ function WhisperButton({ onText, onLive, owner }: VoiceProps) {
     [],
   );
   if (!recordable) return null;
-  async function start(signal: AbortSignal) {
+  async function start(signal: AbortSignal, attempt: string) {
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      if (!signal.aborted)
+      if (!signal.aborted) {
+        report({ attempt, type: "unheard" });
         toast.error(t.voice.noMic, { description: t.voice.noMicHint });
+      }
       return;
     }
     if (signal.aborted) {
@@ -106,9 +111,11 @@ function WhisperButton({ onText, onLive, owner }: VoiceProps) {
         const cleaned = cleanTranscript(text, locale);
         await log.save(text).catch(() => toast.error(t.voice.logs.failed));
         if (signal.aborted) return;
+        report({ attempt, type: cleaned ? "heard" : "unheard" });
         if (cleaned) onText(cleaned, log.id);
         else toast(t.voice.nothingHeard, { description: t.voice.tryAgain });
       } catch {
+        report({ attempt, type: "unheard" });
         await log
           .save("", "transcription")
           .catch(() => toast.error(t.voice.logs.failed));
@@ -142,16 +149,21 @@ function WhisperButton({ onText, onLive, owner }: VoiceProps) {
     if (pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
+    const attempt = crypto.randomUUID();
+    onStart();
+    report({ attempt, type: "listen" });
     try {
       await speechModel.get();
-      if (!controller.signal.aborted) await start(controller.signal);
+      if (!controller.signal.aborted) await start(controller.signal, attempt);
     } catch {
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
+        report({ attempt, type: "unheard" });
         toast.error(t.voice.loadFailed, {
           description: navigator.onLine
             ? t.voice.checkConnection
             : t.offline.typeInstead,
         });
+      }
     } finally {
       if (recorder.current?.state !== "recording") pending.current = null;
     }
@@ -175,6 +187,7 @@ function WhisperButton({ onText, onLive, owner }: VoiceProps) {
       variant={phase === "recording" ? "destructive" : "ghost"}
       aria-label={label}
       title={loading ? undefined : label}
+      data-action="voice_toggle"
       onClick={click}
       disabled={busy}
       className="relative size-11 shrink-0 rounded-2xl"

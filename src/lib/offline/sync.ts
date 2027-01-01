@@ -5,6 +5,8 @@ import { getSnapshot, reconcile } from "./snapshot";
 export type SyncHooks = {
   guard?: () => Promise<boolean>;
   onAuth?: (status: 401 | 403) => Promise<void>;
+  /** El servidor confirmó esta operación. Solo recibe su identificador. */
+  onSynced?: (id: string) => void;
 };
 
 function defer(row: OutboxRow) {
@@ -173,6 +175,7 @@ export async function drain(
       return true;
     });
     if (!updated) return;
+    if (status === 200) hooks.onSynced?.(claimed.id);
     if (status === 401 || status === 403) return pause(scope, hooks, status);
   }
   if ((await pendingRows(scope)).some((r) => r.state === "auth")) return;

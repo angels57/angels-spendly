@@ -59,6 +59,7 @@ export function AppNav() {
       </div>
       <button
         className="rail-toggle"
+        data-action="nav_toggle"
         aria-expanded={!compact}
         aria-label={r.toggle}
         onClick={() => setCompact(!compact)}
@@ -72,6 +73,7 @@ export function AppNav() {
             <Dialog key={href}>
               <DialogTrigger
                 className="more-trigger"
+                data-action="nav_more"
                 data-current={["/recurring", "/settings"].includes(path)}
               >
                 <Ellipsis size={22} />
@@ -81,14 +83,20 @@ export function AppNav() {
                 <DialogTitle>{r.more}</DialogTitle>
                 {(
                   [
-                    ["/categories", t.nav.categories, Shapes],
-                    ["/recurring", r.recurring, Repeat2],
-                    ["/plan/report", r.reports, ChartNoAxesCombined],
-                    ["/settings", t.common.settings, Settings],
+                    ["/categories", t.nav.categories, Shapes, "nav_categories"],
+                    ["/recurring", r.recurring, Repeat2, "nav_recurring"],
+                    [
+                      "/plan/report",
+                      r.reports,
+                      ChartNoAxesCombined,
+                      "nav_report",
+                    ],
+                    ["/settings", t.common.settings, Settings, "nav_settings"],
                   ] as const
-                ).map(([url, name, Symbol]) => (
+                ).map(([url, name, Symbol, action]) => (
                   <DialogClose
                     key={url}
+                    data-action={action}
                     render={<Link href={localHref(url)} />}
                     nativeButton={false}
                     className="flex min-h-11 items-center gap-3 font-bold"
@@ -110,6 +118,7 @@ export function AppNav() {
             title={t.nav[label]}
             aria-label={wide && label === "plan" ? r.plan : t.nav[label]}
             data-link={label}
+            data-action={`nav_${label}`}
             href={localHref(href)}
             aria-current={active ? "page" : undefined}
           >
@@ -121,13 +130,14 @@ export function AppNav() {
       })}
       {(
         [
-          ["/recurring", r.recurring, Repeat2],
-          ["/plan/report", r.reports, ChartNoAxesCombined],
-          ["/settings", t.common.settings, Settings],
+          ["/recurring", r.recurring, Repeat2, "nav_recurring"],
+          ["/plan/report", r.reports, ChartNoAxesCombined, "nav_report"],
+          ["/settings", t.common.settings, Settings, "nav_settings"],
         ] as const
-      ).map(([url, title, Icon]) => (
+      ).map(([url, title, Icon, action]) => (
         <Link
           className="wide-link"
+          data-action={action}
           key={url}
           title={title}
           aria-label={title}

@@ -2,11 +2,14 @@ import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { afterEach, expect, it } from "vitest";
 import { event, uuid } from "./fixtures.test-support";
-import { openQueue, purgeOthers } from "./queue";
+import { openQueue, purgeOthers, purgeQueue } from "./queue";
 
-const opened: { purge: () => Promise<void> }[] = [];
+const opened: { owner: string; close: () => void }[] = [];
 afterEach(async () => {
-  for (const queue of opened.splice(0)) await queue.purge();
+  for (const { owner, close } of opened.splice(0)) {
+    close();
+    await purgeQueue(owner);
+  }
 });
 
 type Reply = number | "down" | "lost";
@@ -32,7 +35,7 @@ function setup(owner = uuid(1), replies: Reply[] = [], version = 1) {
       },
     },
   );
-  opened.push(queue);
+  opened.push({ owner, close: queue.close });
   return { queue, sent, clock };
 }
 
@@ -123,7 +126,8 @@ it("conserva como máximo 1.000 eventos y 24 h", async () => {
 it("revocar borra la cola y la versión anterior no se envía", async () => {
   const first = setup(uuid(1), ["down"]);
   await first.queue.enqueue(event(1));
-  await first.queue.purge();
+  first.queue.close();
+  await purgeQueue(uuid(1));
   await first.queue.enqueue(event(2));
   expect(await Dexie.exists("monai-analytics-" + uuid(1))).toBe(false);
 

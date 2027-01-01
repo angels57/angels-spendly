@@ -98,7 +98,11 @@ export function TransactionGroups({
 
   return (
     <>
-      <section aria-label={t.nav.transactions} className="flex flex-col gap-5">
+      <section
+        data-private
+        aria-label={t.nav.transactions}
+        className="flex flex-col gap-5"
+      >
         <div className="ledger-labels">
           <span>{t.transactionForm.date}</span>
           <span>{t.nav.transactions}</span>

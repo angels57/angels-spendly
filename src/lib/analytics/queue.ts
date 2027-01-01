@@ -16,6 +16,9 @@ export async function purgeOthers(owner: string) {
       await Dexie.delete(name);
 }
 
+export const purgeQueue = (owner: string) =>
+  Dexie.delete(PREFIX + owner).catch(() => {});
+
 /**
  * Cola en una base propia por cuenta, separada de los movimientos. Ningún
  * fallo sale de aquí: perder analítica es aceptable, molestar a la app no.
@@ -121,12 +124,8 @@ export function openQueue(
   return {
     enqueue,
     flush,
+    /** Cancela el envío en curso. Lo pendiente sigue en disco. */
     close,
-    /** Al revocar: cancela el envío en curso y borra lo pendiente. */
-    async purge() {
-      close();
-      await Dexie.delete(PREFIX + owner).catch(() => {});
-    },
     size: () => db.events.count(),
     nextAt: () => nextAt,
   };

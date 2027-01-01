@@ -194,3 +194,16 @@ it("concilia antes de repetir un UUID aunque los envíos tarden 15 segundos", as
   expect((await pending(a)).map((row) => row.id)).not.toContain(op.id);
   expect(await nextWake(a)).toBeLessThan(Date.now());
 });
+
+it("avisa una sola vez de cada operación confirmada", async () => {
+  const onSynced = vi.fn();
+  await enqueue(a, op);
+  status = 503;
+  await drain(a, { onSynced });
+  expect(onSynced).not.toHaveBeenCalled();
+  status = 200;
+  vi.setSystemTime(Date.now() + 60000);
+  await drain(a, { onSynced });
+  await drain(a, { onSynced });
+  expect(onSynced.mock.calls).toEqual([[op.id]]);
+});

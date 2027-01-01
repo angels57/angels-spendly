@@ -38,7 +38,7 @@ vi.mock("./sync", () => ({ drain: vi.fn(async () => {}) }));
 const session: Session = {
   scope: a,
   generation: "1",
-  hooks: { guard: async () => true, onAuth: async () => {} },
+  hooks: { guard: async () => true, onAuth: async () => {}, onSynced() {} },
 };
 afterEach(() => {
   vi.restoreAllMocks();

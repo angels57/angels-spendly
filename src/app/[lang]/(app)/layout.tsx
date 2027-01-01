@@ -5,6 +5,8 @@ import Image from "next/image";
 import { SyncHeaderProvider, SyncHeaderSlot } from "@/components/offline-queue";
 import { ScreenGuide } from "@/components/screen-guide";
 import { Settings } from "lucide-react";
+import { AnalyticsLoader } from "@/components/analytics-provider";
+import { featureOn } from "@/lib/analytics/flags";
 import { AppNav } from "@/components/app-nav";
 import { DockProvider } from "@/components/quick-dock";
 import { InstallPrompt, OfflineGuard } from "@/components/pwa";
@@ -15,6 +17,9 @@ import { getDictionary, getLocalHref } from "@/i18n/server";
 export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
   return (
     <main className="spendly-shell">
+      {/* Recibe la cuenta como promesa, sin Suspense: dentro de un límite React
+          lo hidrata al final y se pierden los primeros clics. */}
+      <AnalyticsLoader owner={analyticsOwner()} />
       <DockProvider>
         <SyncHeaderProvider>
           <div id="app-scroll">
@@ -33,6 +38,11 @@ export default function AppLayout({ children }: LayoutProps<"/[lang]">) {
       <AppNav />
     </main>
   );
+}
+
+async function analyticsOwner() {
+  const { id } = await getCurrentUser();
+  return featureOn("capture") ? id : null;
 }
 
 async function AppHeader() {
@@ -67,6 +77,7 @@ async function AppHeader() {
       <Link
         transitionTypes={GO}
         href={to("/settings")}
+        data-action="nav_settings"
         aria-label={t.common.settings}
         className="-mr-2 flex size-11 items-center justify-center rounded-full transition-colors hover:bg-muted"
       >

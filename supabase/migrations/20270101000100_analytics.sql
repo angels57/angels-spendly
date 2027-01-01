@@ -6,7 +6,7 @@ create table private.analytics_preferences (
   device uuid not null,
   enabled boolean not null default false,
   personalization boolean not null default false,
-  -- Cambia en cada decisión: lo capturado antes de revocar ya no se acepta.
+  -- Cambia al encender o apagar: lo capturado antes de revocar ya no se acepta.
   version int not null default 1,
   updated_at timestamptz not null default now(),
   primary key(owner,device)
@@ -75,7 +75,7 @@ begin
   insert into private.analytics_preferences as p(owner,device,enabled,personalization)
   values(auth.uid(),p_device,p_enabled,p_enabled and p_personalization)
   on conflict(owner,device) do update
-    set enabled=excluded.enabled,personalization=excluded.personalization,version=p.version+1,updated_at=now();
+    set enabled=excluded.enabled,personalization=excluded.personalization,version=p.version+(p.enabled<>excluded.enabled)::int,updated_at=now();
   return public.analytics_get_preference(p_device);
 end $$;
 

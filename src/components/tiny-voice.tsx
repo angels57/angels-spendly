@@ -1,4 +1,5 @@
 "use client";
+import { report } from "@/lib/analytics/journey";
 import { DictationLog } from "@/lib/ai/dictation";
 import type { VoiceProps } from "./voice-button";
 import { useT } from "@/i18n/provider";
@@ -66,7 +67,13 @@ export function TinySettings() {
   );
 }
 
-export function TinyVoice({ owner, onLive, onText, draft }: VoiceProps) {
+export function TinyVoice({
+  owner,
+  onStart,
+  onLive,
+  onText,
+  draft,
+}: VoiceProps) {
   const logs = useT().voice.logs;
   const t = useT().voice.tiny;
   const [phase, setPhase] = useState<
@@ -105,6 +112,9 @@ export function TinyVoice({ owner, onLive, onText, draft }: VoiceProps) {
     const log = new DictationLog(owner, "TinyASR", "es");
     let downloading = false;
     const version = current.current.version;
+    const attempt = crypto.randomUUID();
+    onStart();
+    report({ attempt, type: "listen" });
     setPhase("loading");
     try {
       const raw = await startCapture(
@@ -124,6 +134,7 @@ export function TinyVoice({ owner, onLive, onText, draft }: VoiceProps) {
       const text = cleanTranscript(raw, "es");
       await log.save(raw).catch(() => toast.error(logs.failed));
       if (controller.signal.aborted) return;
+      report({ attempt, type: text ? "heard" : "unheard" });
       if (!text) {
         toast(t.silence);
         return;
@@ -140,8 +151,10 @@ export function TinyVoice({ owner, onLive, onText, draft }: VoiceProps) {
             error instanceof Error ? error.message.slice(0, 150) : "capture",
           )
           .catch(() => toast.error(logs.failed));
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
+        report({ attempt, type: "unheard" });
         toast.error(downloading ? t.failed : t.error);
+      }
     } finally {
       if (active.current === controller) active.current = null;
       if (!controller.signal.aborted) {
@@ -155,6 +168,7 @@ export function TinyVoice({ owner, onLive, onText, draft }: VoiceProps) {
   return (
     <div className="relative">
       <Button
+        data-action="voice_toggle"
         data-testid={phase === "idle" ? "voice-ready" : undefined}
         aria-label={downloading ? t.cancel : recording ? t.stop : t.start}
         type="button"

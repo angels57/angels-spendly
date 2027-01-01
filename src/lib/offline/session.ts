@@ -1,4 +1,5 @@
 import type { Scope } from "./model";
+import { synced } from "@/lib/analytics/journey";
 import { getSnapshot, reconcile, type Snapshot } from "./snapshot";
 import { db, pending, pendingRows, sameScope } from "./store";
 
@@ -91,6 +92,7 @@ export async function readSession(expected?: Scope) {
       onAuth: async (status: 401 | 403) => {
         if (status === 401 || status === 403) await invalidate(generation);
       },
+      onSynced: synced,
     },
   };
 }

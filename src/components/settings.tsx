@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useOptimistic,
   useState,
   useSyncExternalStore,
   useTransition,
@@ -12,6 +13,9 @@ import { Check, Loader2, Monitor, Moon, Share, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
+import { usePreference } from "@/components/analytics-provider";
+import { savePreference } from "@/lib/analytics/preference";
+import { analyticsText } from "@/i18n/analytics";
 import { useLocale, useT } from "@/i18n/provider";
 import { setLocale } from "@/app/[lang]/(app)/actions";
 import {
@@ -67,6 +71,41 @@ export function ThemeSelect() {
           {t.theme[value]}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Datos de uso: apagado hasta que la persona lo enciende aquí. */
+export function AnalyticsSettings({ owner }: { owner: string }) {
+  const t = analyticsText[useLocale()];
+  const { preference } = usePreference(owner);
+  const [pending, startTransition] = useTransition();
+  const [enabled, show] = useOptimistic(!!preference?.enabled);
+
+  function change(next: boolean) {
+    startTransition(async () => {
+      show(next);
+      const ok = await savePreference(owner, {
+        enabled: next,
+        personalization: next && !!preference?.personalization,
+      });
+      if (!ok) toast.error(next ? t.failed : t.offFailed);
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-2 p-4 text-sm">
+      <label className="flex min-h-11 items-center justify-between gap-2 font-semibold">
+        {t.capture}
+        <input
+          type="checkbox"
+          className="size-5 accent-primary"
+          checked={enabled}
+          disabled={pending}
+          onChange={(event) => change(event.target.checked)}
+        />
+      </label>
+      <p className="text-xs text-muted-foreground">{t.captureHint}</p>
     </div>
   );
 }
