@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "1.9.0",
+    es: "Puedes ayudar a mejorar la app desde Ajustes → Mejorar la app. Está apagado: si lo enciendes, se registra qué pantallas abres, qué botones tocas y si un guardado falla. Nunca incluye importes, notas, nombres, audio ni lo que dictas, y puedes apagarlo cuando quieras.",
+    en: "You can help improve the app from Settings → Improve the app. It is off: if you turn it on, it records which screens you open, which buttons you tap and whether a save fails. It never includes amounts, notes, names, audio or what you dictate, and you can turn it off at any time.",
+  },
+  {
     version: "1.8.1",
     es: "Al volver la conexión, la app espera a que funcione de verdad y se recupera sola. Antes podía quedarse en la pantalla sin conexión hasta que la abrieras de nuevo.",
     en: "When your connection returns, the app waits until it really works and recovers on its own. Before, it could stay on the offline screen until you opened it again.",
