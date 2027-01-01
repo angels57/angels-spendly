@@ -1,3 +1,4 @@
+import { BACK, PageMotion } from "@/components/page-motion";
 import type { Metadata } from "next";
 import { tracking } from "@/i18n/tracking";
 import { dashboardData } from "@/components/cash-dashboard";
@@ -12,7 +13,7 @@ import { currentTasks, taskProgress } from "@/lib/task-data";
 
 import { getLocale, getLocalHref } from "@/i18n/server";
 import { guide } from "@/i18n/guide";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PlanSkeleton } from "@/components/skeletons";
 import { TaskList } from "./task-list";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,9 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function TasksPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-72 rounded-2xl" />}>
-      <Content />
-    </Suspense>
+    <PageMotion>
+      <Suspense fallback={<PlanSkeleton />}>
+        <Content />
+      </Suspense>
+    </PageMotion>
   );
 }
 async function Content() {
@@ -38,6 +41,7 @@ async function Content() {
     <>
       <Link
         className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+        transitionTypes={BACK}
         href={to("/plan")}
       >
         <ArrowLeft size={16} />
@@ -69,7 +73,11 @@ async function Content() {
   return (
     <div className="v4">
       <div className="v4-title">
-        <Link href={to("/plan")} aria-label={tracking[locale].back}>
+        <Link
+          transitionTypes={BACK}
+          href={to("/plan")}
+          aria-label={tracking[locale].back}
+        >
           <ArrowLeft />
         </Link>
         <h1>{g.tasks}</h1>

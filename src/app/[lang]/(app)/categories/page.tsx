@@ -1,3 +1,4 @@
+import { PageMotion } from "@/components/page-motion";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ManagerSkeleton } from "@/components/skeletons";
@@ -11,9 +12,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function CategoriesPage() {
   return (
-    <Suspense fallback={<ManagerSkeleton />}>
-      <Categories />
-    </Suspense>
+    <PageMotion>
+      <Suspense fallback={<ManagerSkeleton />}>
+        <Categories />
+      </Suspense>
+    </PageMotion>
   );
 }
 

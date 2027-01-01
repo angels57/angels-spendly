@@ -1,4 +1,5 @@
 "use client";
+import { GO, BACK, PageMotion, VioletCard } from "@/components/page-motion";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
@@ -90,157 +91,179 @@ export function MonthCard({
     ...(o.incomeCents > 0 ? ["+" + amount(o.incomeCents, o.currency)] : []),
   ]);
   return (
-    <section className="spend-card">
-      <svg
-        aria-hidden
-        className="pointer-events-none absolute top-0 right-0"
-        width="140"
-        height="135"
-      >
-        {Array.from({ length: 24 }, (_, i) => (
-          <path
-            key={i}
-            d={`M ${i * 4} -10 Q 84 ${95 - i * 4} 156 ${62 + i * 3}`}
-            fill="none"
-            stroke="#fff"
-            strokeOpacity=".19"
-          />
-        ))}
-      </svg>
-      <button
-        className="spend-eye"
-        type="button"
-        aria-label={assistantText[locale][hidden ? "show" : "hide"]}
-        onClick={() => setHidden(!hidden)}
-      >
-        {hidden ? <EyeOff size={20} /> : <Eye size={20} />}
-      </button>
-      <div className="spend-main">
-        <h2>
-          <ReceiptText size={18} />
-          {labels.monthExpenses}
-        </h2>
-        <div className="spend-month">
-          {!offline && (
-            <Link
-              className={arrow}
-              href={href(-1)}
-              aria-label={t.filters.previousMonth}
-            >
-              <ChevronLeft size={18} />
-            </Link>
-          )}
-          <span className="first-letter:uppercase">
-            {monthTitle(shown, locale)}
-          </span>
-          {!offline && past && (
-            <Link
-              className={arrow}
-              href={href(1)}
-              aria-label={t.filters.nextMonth}
-            >
-              <ChevronRight size={18} />
-            </Link>
-          )}
-        </div>
-        <strong>{amount(expenses)}</strong>
-        {extra.length > 0 && (
-          <p className="spend-caption">
-            {t.home.otherCurrencies(extra.join(" · "))}
-          </p>
-        )}
-        {categories.length ? (
-          <>
-            <ul className="spend-categories">
-              {shownCategories.map((c) => {
-                const body = (
-                  <>
-                    <span aria-hidden className="spend-emoji">
-                      {c.emoji}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline justify-between gap-3">
-                        <span className="min-w-0">{c.name}</span>
-                        <b>{amount(c.cents)}</b>
-                      </span>
-                      {isOver(c) && (
-                        <span className="spend-over">
-                          <TriangleAlert aria-hidden size={14} />
-                          {hidden
-                            ? spending[locale].over
-                            : t.budgets.over(amount(c.over))}
-                        </span>
-                      )}
-                      {!hidden && (
-                        <span aria-hidden className="spend-bar">
-                          <span
-                            style={{
-                              width:
-                                Math.min(100, (100 * c.cents) / expenses) + "%",
-                            }}
-                          />
-                        </span>
-                      )}
-                    </span>
-                  </>
-                );
-                return (
-                  <li key={c.id}>
-                    {offline ? (
-                      <div>{body}</div>
-                    ) : (
-                      <Link
-                        href={to(
-                          `/transactions?month=${param}&category=${c.id}`,
-                        )}
-                      >
-                        {body}
-                      </Link>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            {categories.length > top.length && (
-              <button
-                type="button"
-                className="spend-more"
-                aria-expanded={all}
-                onClick={() => setAll(!all)}
-              >
-                {all ? labels.fewerCategories : labels.allCategories}
-                <ChevronDown size={17} className={all ? "rotate-180" : ""} />
-              </button>
-            )}
-          </>
-        ) : (
-          <p className="spend-caption">
-            {past
-              ? t.home.emptyPast(monthLabel(locale, shown))
-              : labels.noExpenses}
-          </p>
-        )}
-      </div>
-      {summary && (
-        <p className="spend-foot">
-          <span>
-            {t.homeDesign.income} <b>{amount(summary.income)}</b>
-          </span>
-          <span>
-            {t.homeDesign.balance} <b>{amount(summary.balance)}</b>
-          </span>
-        </p>
-      )}
-      {past && !offline && (
-        <Link
-          href={to("/")}
-          className="mt-2 flex min-h-11 items-center text-sm font-bold underline"
+    <VioletCard>
+      <section className="spend-card">
+        <svg
+          aria-hidden
+          className="pointer-events-none absolute top-0 right-0"
+          width="140"
+          height="135"
         >
-          {t.home.backTo(monthLabel(locale, fromISODate(current)))}
-        </Link>
-      )}
-      {children}
-    </section>
+          {Array.from({ length: 24 }, (_, i) => (
+            <path
+              key={i}
+              d={`M ${i * 4} -10 Q 84 ${95 - i * 4} 156 ${62 + i * 3}`}
+              fill="none"
+              stroke="#fff"
+              strokeOpacity=".19"
+            />
+          ))}
+        </svg>
+        <button
+          className="spend-eye"
+          type="button"
+          aria-label={assistantText[locale][hidden ? "show" : "hide"]}
+          onClick={() => setHidden(!hidden)}
+        >
+          {hidden ? <EyeOff size={20} /> : <Eye size={20} />}
+        </button>
+        <div className="spend-main">
+          <h2>
+            <ReceiptText size={18} />
+            {labels.monthExpenses}
+          </h2>
+          <div className="spend-month">
+            {!offline && (
+              <Link
+                className={arrow}
+                transitionTypes={BACK}
+                href={href(-1)}
+                aria-label={t.filters.previousMonth}
+              >
+                <ChevronLeft size={18} />
+              </Link>
+            )}
+            <span className="first-letter:uppercase">
+              {monthTitle(shown, locale)}
+            </span>
+            {!offline && past && (
+              <Link
+                className={arrow}
+                transitionTypes={GO}
+                href={href(1)}
+                aria-label={t.filters.nextMonth}
+              >
+                <ChevronRight size={18} />
+              </Link>
+            )}
+          </div>
+          <PageMotion key={param}>
+            <strong>{amount(expenses)}</strong>
+            {extra.length > 0 && (
+              <p className="spend-caption">
+                {t.home.otherCurrencies(extra.join(" · "))}
+              </p>
+            )}
+            {categories.length ? (
+              <>
+                <ul className="spend-categories">
+                  {shownCategories.map((c, i) => {
+                    const body = (
+                      <>
+                        <span aria-hidden className="spend-emoji">
+                          {c.emoji}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-3">
+                            <span className="min-w-0">{c.name}</span>
+                            <b>{amount(c.cents)}</b>
+                          </span>
+                          {isOver(c) && (
+                            <span className="spend-over">
+                              <TriangleAlert aria-hidden size={14} />
+                              {hidden
+                                ? spending[locale].over
+                                : t.budgets.over(amount(c.over))}
+                            </span>
+                          )}
+                          {!hidden && (
+                            <span aria-hidden className="spend-bar">
+                              <span
+                                className="bar-fill"
+                                style={{
+                                  ["--p" as string]: Math.min(
+                                    100,
+                                    (100 * c.cents) / expenses,
+                                  ),
+                                }}
+                              />
+                            </span>
+                          )}
+                        </span>
+                      </>
+                    );
+                    return (
+                      <li
+                        key={c.id}
+                        className={
+                          i >= top.length ? "animate-swap-in" : undefined
+                        }
+                      >
+                        {offline ? (
+                          <div>{body}</div>
+                        ) : (
+                          <Link
+                            transitionTypes={GO}
+                            href={to(
+                              `/transactions?month=${param}&category=${c.id}`,
+                            )}
+                          >
+                            {body}
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {categories.length > top.length && (
+                  <button
+                    type="button"
+                    className="spend-more"
+                    aria-expanded={all}
+                    onClick={() => setAll(!all)}
+                  >
+                    {all ? labels.fewerCategories : labels.allCategories}
+                    <ChevronDown
+                      size={17}
+                      className={
+                        "transition-transform duration-200 " +
+                        (all ? "rotate-180" : "")
+                      }
+                    />
+                  </button>
+                )}
+              </>
+            ) : (
+              <p className="spend-caption">
+                {past
+                  ? t.home.emptyPast(monthLabel(locale, shown))
+                  : labels.noExpenses}
+              </p>
+            )}
+          </PageMotion>
+        </div>
+        {summary && (
+          <p className="spend-foot">
+            <span>
+              {t.homeDesign.income} <b>{amount(summary.income)}</b>
+            </span>
+            <span>
+              {t.homeDesign.balance} <b>{amount(summary.balance)}</b>
+            </span>
+          </p>
+        )}
+        {past && !offline && (
+          <Link
+            transitionTypes={GO}
+            href={to("/")}
+            className="mt-2 flex min-h-11 items-center text-sm font-bold underline"
+          >
+            {t.home.backTo(monthLabel(locale, fromISODate(current)))}
+          </Link>
+        )}
+        {children}
+      </section>
+    </VioletCard>
   );
 }
 
@@ -268,6 +291,7 @@ export function MonthClosing({
   const change = percentChange(spentCents, previousSpentCents);
   return (
     <Link
+      transitionTypes={BACK}
       href={to("/") + "?month=" + month.slice(0, 7)}
       className="flex items-center gap-3 rounded-2xl border bg-card p-3 text-sm transition-colors hover:bg-muted"
     >

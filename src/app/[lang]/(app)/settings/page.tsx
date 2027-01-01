@@ -1,3 +1,4 @@
+import { GO, PageMotion } from "@/components/page-motion";
 import { DictationHistory } from "@/components/dictation-history";
 import { VersionInfo } from "@/components/version-info";
 import { Suspense } from "react";
@@ -24,9 +25,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<SettingsSkeleton />}>
-      <Settings />
-    </Suspense>
+    <PageMotion>
+      <Suspense fallback={<SettingsSkeleton />}>
+        <Settings />
+      </Suspense>
+    </PageMotion>
   );
 }
 
@@ -156,6 +159,7 @@ function RowLink({
 }) {
   return (
     <Link
+      transitionTypes={GO}
       href={href}
       className="flex min-h-14 items-center gap-3 px-4 py-3 font-semibold transition-colors hover:bg-muted"
     >

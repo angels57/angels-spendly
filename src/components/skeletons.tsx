@@ -1,3 +1,5 @@
+import { VioletCard } from "@/components/page-motion";
+import { cn } from "cn";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Esqueletos con la forma de lo que va a cargar (en vez de un bloque gris):
@@ -38,7 +40,7 @@ function GroupSkeleton({ rows }: { rows: number }) {
 export function DashboardSkeleton() {
   return (
     <>
-      <Skeleton className="h-52 rounded-[22px]" />
+      <CardSkeleton className="h-80" />
       <Skeleton className="h-20 rounded-2xl" />
       <GroupSkeleton rows={4} />
     </>
@@ -62,7 +64,29 @@ export function TransactionsSkeleton() {
   );
 }
 
-/** Botón "Nueva…" + lista: categorías y recurrentes. */
+/** La tarjeta violeta ya en su sitio, sin cifras: llega antes que los datos. */
+function CardSkeleton({ className }: { className: string }) {
+  return (
+    <VioletCard>
+      <div
+        className={cn("skeleton-shimmer rounded-[22px] bg-hero", className)}
+      />
+    </VioletCard>
+  );
+}
+
+/** Páginas con título y tarjeta: plan, créditos, tareas, informe y agenda. */
+export function PlanSkeleton({ card = true }: { card?: boolean }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-11 w-40 rounded-lg" />
+      {card && <CardSkeleton className="h-40" />}
+      <RowsSkeleton rows={4} />
+    </div>
+  );
+}
+
+/** Botón "Nueva…" + lista: categorías. */
 export function ManagerSkeleton({ rows = 6 }: { rows?: number }) {
   return (
     <div className="flex flex-col gap-6">

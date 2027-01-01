@@ -17,7 +17,12 @@ export default async function OfflinePage() {
       <span hidden data-offline-shell />
       <OfflineBootstrap>
         <main className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-4 px-4 py-10 text-center">
-          <span className="text-5xl">📡</span>
+          <span
+            aria-hidden
+            className="inline-block animate-search-signal text-5xl"
+          >
+            📡
+          </span>
           <h1 className="text-2xl font-extrabold tracking-tight">
             {t.offline.title}
           </h1>

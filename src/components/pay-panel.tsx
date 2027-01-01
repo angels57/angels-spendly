@@ -1,3 +1,4 @@
+import { GO, BACK } from "@/components/page-motion";
 import { loanLabels } from "@/i18n/personal";
 import { getPersonal } from "@/lib/personal-data";
 import { commitments } from "@/lib/personal";
@@ -155,6 +156,7 @@ export async function PayPanel({
     if (!result || !period)
       return (
         <Link
+          transitionTypes={GO}
           href={to("/plan/budget")}
           className="flex min-h-11 items-center font-semibold text-primary"
         >
@@ -163,6 +165,7 @@ export async function PayPanel({
       );
     return (
       <Link
+        transitionTypes={GO}
         href={to("/plan/budget")}
         className="block space-y-2 border-b px-1 pb-4 text-sm"
       >
@@ -181,9 +184,12 @@ export async function PayPanel({
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-primary/10">
           <div
-            className="h-full rounded-full bg-primary"
+            className="bar-fill h-full rounded-full bg-primary"
             style={{
-              width: Math.min(100, percent ?? (result.spent ? 100 : 0)) + "%",
+              ["--p" as string]: Math.min(
+                100,
+                percent ?? (result.spent ? 100 : 0),
+              ),
             }}
           />
         </div>
@@ -209,7 +215,7 @@ export async function PayPanel({
     ];
     return (
       <div className="plan-heading">
-        <Link href={to("/plan")}>
+        <Link transitionTypes={BACK} href={to("/plan")}>
           <ArrowLeft size={19} />
           <span className="max-[700px]:sr-only">{tracking[locale].back}</span>
         </Link>
@@ -389,14 +395,14 @@ export async function PayPanel({
         </PlanCard>
       </div>
       <div className="plan-links">
-        <Link href={to("/plan/tasks")}>
+        <Link transitionTypes={GO} href={to("/plan/tasks")}>
           <ListChecks />
           {guide[locale].tasks}
           <b>{progress && done + " " + n.of + " " + active?.tasks.length}</b>
           <ChevronRight />
         </Link>
         {valid && (
-          <Link href={to("/plan/report")}>
+          <Link transitionTypes={GO} href={to("/plan/report")}>
             <ChartNoAxesCombined />
             {dict.report.link}
             <ChevronRight />
@@ -409,11 +415,14 @@ export async function PayPanel({
               {n.settings}
               <ChevronRight />
             </summary>
-            <Link href={to("/transactions?view=categories")}>
+            <Link
+              transitionTypes={GO}
+              href={to("/transactions?view=categories")}
+            >
               {n.caps}
               <ChevronRight />
             </Link>
-            <Link href={to("/settings#notifications")}>
+            <Link transitionTypes={GO} href={to("/settings#notifications")}>
               {dict.notifications.title}
               <ChevronRight />
             </Link>

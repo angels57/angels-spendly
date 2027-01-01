@@ -1,4 +1,5 @@
 "use client";
+import { VioletCard } from "@/components/page-motion";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import {
@@ -153,7 +154,11 @@ export function TaskList({
             disabled={auto || pending}
             onChange={() => toggle(id, !ok)}
           />
-          <i data-tone={ok || id === "savings" ? "green" : "blue"}>
+          <i
+            key={String(ok)}
+            className={ok ? "animate-tick" : undefined}
+            data-tone={ok || id === "savings" ? "green" : "blue"}
+          >
             <Icon />
           </i>
         </label>
@@ -174,33 +179,35 @@ export function TaskList({
   }
   return (
     <>
-      <div className="v4-banner">
-        <div>
-          <label>
-            <ListChecks />
-            {t.progress}
-          </label>
-          <strong>
-            {done}{" "}
+      <VioletCard>
+        <div className="v4-banner">
+          <div>
+            <label>
+              <ListChecks />
+              {t.progress}
+            </label>
+            <strong>
+              {done}{" "}
+              <small>
+                {t.of} {total} {t.tasks}
+              </small>
+            </strong>
+            <progress value={done} max={total} aria-label={g.tasks} />
+          </div>
+          <div>
+            <label>
+              <CalendarDays />
+              {date(period.from)} – {date(period.end)}
+            </label>
+            <b>
+              {t.close} · {today === period.end ? t.today : date(period.end)}
+            </b>
             <small>
-              {t.of} {total} {t.tasks}
+              {t.payday} · {date(period.to)}
             </small>
-          </strong>
-          <progress value={done} max={total} aria-label={g.tasks} />
+          </div>
         </div>
-        <div>
-          <label>
-            <CalendarDays />
-            {date(period.from)} – {date(period.end)}
-          </label>
-          <b>
-            {t.close} · {today === period.end ? t.today : date(period.end)}
-          </b>
-          <small>
-            {t.payday} · {date(period.to)}
-          </small>
-        </div>
-      </div>
+      </VioletCard>
       {failed && <p role="alert">{g.failed}</p>}
       <div className="v4-grid">
         <div>

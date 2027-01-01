@@ -1,3 +1,4 @@
+import { GO } from "@/components/page-motion";
 import { nextAction, type Due } from "@/lib/next-action";
 import { formatMoney } from "@/lib/money";
 import { fromISODate, dateLocale } from "@/lib/dates";
@@ -76,7 +77,11 @@ export async function HomeTasks({
           : "/plan/tasks";
   return (
     <>
-      <Link href={to(url)} className="mobile-action home-tasks">
+      <Link
+        transitionTypes={GO}
+        href={to(url)}
+        className="mobile-action home-tasks"
+      >
         <span>
           <ListChecks size={20} />
         </span>
@@ -90,7 +95,11 @@ export async function HomeTasks({
         </div>
         <ChevronRight size={17} />
       </Link>
-      <Link href={to("/plan/tasks")} className="wide-tasks home-tasks">
+      <Link
+        transitionTypes={GO}
+        href={to("/plan/tasks")}
+        className="wide-tasks home-tasks"
+      >
         <div className="flex items-center gap-2 font-extrabold">
           <ListChecks className="text-primary" size={17} />
           {g.tasks}

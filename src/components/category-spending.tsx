@@ -1,4 +1,5 @@
 "use client";
+import { GO } from "@/components/page-motion";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { ChevronRight, SlidersHorizontal } from "lucide-react";
@@ -113,6 +114,7 @@ export function CategorySpending({
                       className="flex items-center gap-1"
                     >
                       <Link
+                        transitionTypes={GO}
                         href={to(
                           filtersHref({
                             month,
@@ -200,6 +202,7 @@ export function CategorySpending({
         <p className="text-sm text-muted-foreground">{s.pastLimits}</p>
       )}
       <Link
+        transitionTypes={GO}
         href={to("/categories")}
         className="flex min-h-11 items-center gap-2 self-start font-semibold text-primary"
       >

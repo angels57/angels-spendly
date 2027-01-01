@@ -1,5 +1,6 @@
+import { PageMotion } from "@/components/page-motion";
 import { filtersHref } from "@/lib/filters-href";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -40,9 +41,11 @@ export default function TransactionsPage({
   searchParams,
 }: PageProps<"/[lang]/transactions">) {
   return (
-    <Suspense fallback={<TransactionsSkeleton />}>
-      <TransactionsView searchParams={searchParams} />
-    </Suspense>
+    <PageMotion>
+      <Suspense fallback={<TransactionsSkeleton />}>
+        <TransactionsView searchParams={searchParams} />
+      </Suspense>
+    </PageMotion>
   );
 }
 
@@ -123,8 +126,13 @@ async function TransactionsView({
                 }),
               )}
               aria-current={view === v ? "true" : undefined}
-              className="flex min-h-11 items-center rounded-xl px-3 whitespace-nowrap text-muted-foreground aria-[current]:bg-background aria-[current]:text-foreground aria-[current]:shadow-sm"
+              className="relative isolate flex min-h-11 items-center rounded-xl px-3 whitespace-nowrap text-muted-foreground transition-colors aria-[current]:text-foreground"
             >
+              {view === v && (
+                <ViewTransition name="view-pill" share="pill" default="none">
+                  <span className="absolute inset-0 -z-1 rounded-xl bg-background shadow-sm" />
+                </ViewTransition>
+              )}
               {v ? s.byCategory : s.list}
             </Link>
           ))}
@@ -151,73 +159,75 @@ async function TransactionsView({
       <OfflineHome
         scope={{ userId: user.id, listId: list.id, currency: list.currency }}
       >
-        {view ? (
-          <CategorySpending
-            month={monthParam(month)}
-            past={month < current}
-            summary={summary}
-            filters={filters}
-            categories={categories}
-            currency={list.currency}
-          />
-        ) : (
-          <TransactionList
-            summary={summary}
-            filters={filters}
-            transactions={transactions}
-            categories={categories}
-            currency={list.currency}
-            today={toISODate(now)}
-            previousPage={
-              page > 1
-                ? { href: pageHref(page - 1), label: t.filters.previousPage }
-                : undefined
-            }
-            nextPage={
-              hasNext
-                ? { href: pageHref(page + 1), label: t.filters.nextPage }
-                : undefined
-            }
-          >
-            {filtered && (
-              <Link
-                className="flex min-h-11 items-center justify-center font-semibold text-primary"
-                href={to(
-                  filtersHref({
-                    month: monthParam(month),
-                    q,
-                    category,
-                    all: !everywhere,
-                  }),
-                )}
-              >
-                {everywhere
-                  ? t.filters.only(monthTitle(month, locale))
-                  : t.filters.everywhere}
-              </Link>
-            )}
-            {filtered && (
-              <Link
-                className="flex min-h-11 items-center justify-center font-semibold text-primary"
-                href={to(`/transactions?month=${monthParam(month)}`)}
-              >
-                {t.listDesign.clear}
-              </Link>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <div className="grow lg:grow-0">
-                <ManualAdd categories={categories} currency={list.currency} />
+        <PageMotion key={`${monthParam(month)}|${view}|${category}`}>
+          {view ? (
+            <CategorySpending
+              month={monthParam(month)}
+              past={month < current}
+              summary={summary}
+              filters={filters}
+              categories={categories}
+              currency={list.currency}
+            />
+          ) : (
+            <TransactionList
+              summary={summary}
+              filters={filters}
+              transactions={transactions}
+              categories={categories}
+              currency={list.currency}
+              today={toISODate(now)}
+              previousPage={
+                page > 1
+                  ? { href: pageHref(page - 1), label: t.filters.previousPage }
+                  : undefined
+              }
+              nextPage={
+                hasNext
+                  ? { href: pageHref(page + 1), label: t.filters.nextPage }
+                  : undefined
+              }
+            >
+              {filtered && (
+                <Link
+                  className="flex min-h-11 items-center justify-center font-semibold text-primary"
+                  href={to(
+                    filtersHref({
+                      month: monthParam(month),
+                      q,
+                      category,
+                      all: !everywhere,
+                    }),
+                  )}
+                >
+                  {everywhere
+                    ? t.filters.only(monthTitle(month, locale))
+                    : t.filters.everywhere}
+                </Link>
+              )}
+              {filtered && (
+                <Link
+                  className="flex min-h-11 items-center justify-center font-semibold text-primary"
+                  href={to(`/transactions?month=${monthParam(month)}`)}
+                >
+                  {t.listDesign.clear}
+                </Link>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <div className="grow lg:grow-0">
+                  <ManualAdd categories={categories} currency={list.currency} />
+                </div>
+                <Link
+                  href={to("/recurring")}
+                  className="flex h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold hover:bg-muted min-[701px]:hidden"
+                >
+                  <Repeat className="size-4" />
+                  {t.transactions.recurring}
+                </Link>
               </div>
-              <Link
-                href={to("/recurring")}
-                className="flex h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold hover:bg-muted min-[701px]:hidden"
-              >
-                <Repeat className="size-4" />
-                {t.transactions.recurring}
-              </Link>
-            </div>
-          </TransactionList>
-        )}
+            </TransactionList>
+          )}
+        </PageMotion>
       </OfflineHome>
     </div>
   );

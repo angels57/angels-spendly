@@ -1,3 +1,4 @@
+import { PageMotion } from "@/components/page-motion";
 import { OfflineHome } from "@/components/offline-home";
 import { getCurrentUser } from "@/lib/data";
 import { getPersonal } from "@/lib/personal-data";
@@ -40,9 +41,11 @@ const CLOSING_DAYS = 5;
 
 export default function Home({ searchParams }: PageProps<"/[lang]">) {
   return (
-    <Suspense fallback={<DashboardSkeleton />}>
-      <Dashboard searchParams={searchParams} />
-    </Suspense>
+    <PageMotion>
+      <Suspense fallback={<DashboardSkeleton />}>
+        <Dashboard searchParams={searchParams} />
+      </Suspense>
+    </PageMotion>
   );
 }
 

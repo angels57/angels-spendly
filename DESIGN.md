@@ -305,7 +305,14 @@ Tinte violeta al 8 %, sin borde ni sombra. Lleva una etiqueta corta, una conclus
 
 ### Motion
 
-El movimiento confirma una acción; no decora. Dura entre 150 y 450 ms y desaparece casi por completo con la preferencia de movimiento reducido.
+El movimiento explica un cambio; no decora. Nunca retrasa un dato ni cuenta una cifra desde cero: los importes aparecen siempre con su valor real.
+
+- **La tarjeta viaja:** la tarjeta violeta es el mismo objeto en toda la app. Al cambiar de página pasa de un sitio a otro en 360 ms (`VioletCard`). Es el único momento protagonista.
+- **Dirección:** entrar un nivel o avanzar en el tiempo llega desde la derecha; volver, desde la izquierda. Los enlaces lo indican con `GO` o `BACK`. La barra de navegación solo funde. Entrada de 240 ms y salida de 100 ms, con 28 px de recorrido.
+- **Barras:** se llenan hasta su valor en 600 ms y se mueven si el valor cambia (`bar-fill`).
+- **Estado:** los desplegables se abren en 220 ms, una fila pagada sale y las demás ocupan su sitio, y una tarea completa marca su icono.
+- **Curva:** `--ease-arrive` para todo lo que llega. Sin rebotes ni bucles; solo giran los indicadores de carga.
+- **Movimiento reducido:** sin desplazamientos; las páginas se funden en 120 ms y las barras aparecen llenas.
 
 ## Do's and Don'ts
 

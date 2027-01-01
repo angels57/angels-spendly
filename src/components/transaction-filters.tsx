@@ -1,4 +1,5 @@
 "use client";
+import { GO, BACK } from "@/components/page-motion";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -63,6 +64,7 @@ export function TransactionFilters({
           href={localHref(
             filtersHref({ ...filters, all: false, month: prevMonth }),
           )}
+          transitionTypes={BACK}
           aria-label={t.filters.previousMonth}
           className="rounded-full p-3 hover:bg-muted"
         >
@@ -76,6 +78,7 @@ export function TransactionFilters({
             href={localHref(
               filtersHref({ ...filters, all: false, month: nextMonth }),
             )}
+            transitionTypes={GO}
             aria-label={t.filters.nextMonth}
             className="rounded-full p-3 hover:bg-muted"
           >

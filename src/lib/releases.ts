@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "1.8.0",
+    es: "La app se mueve con sentido: la tarjeta violeta viaja de una página a otra, entrar y volver van en direcciones opuestas, las barras se llenan hasta su valor y los desplegables se abren con suavidad. Si tu dispositivo pide reducir el movimiento, las páginas solo se funden.",
+    en: "The app now moves with purpose: the purple card travels between pages, going in and coming back move in opposite directions, bars fill up to their value and sections open smoothly. If your device asks for reduced motion, pages simply fade.",
+  },
+  {
     version: "1.7.0",
     es: "En Movimientos puedes ver el mes «Por categoría»: cuánto gastaste, el límite y cuánto te pasaste. Toca una categoría para ver sus gastos. Categorías queda solo para configurar y ahora permite elegir el grupo del plan, para que menos gastos salgan fuera de él. Presupuesto muestra solo la quincena e Inicio avisa si superas un límite.",
     en: "Transactions can now show the month “By category”: what you spent, the limit and any excess. Tap a category to see its spending. Categories is now only for setup and lets you choose the plan group, so less spending falls outside the plan. Budget shows only your pay period, and Home tells you when you go over a limit.",

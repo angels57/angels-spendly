@@ -1,4 +1,5 @@
 "use client";
+import { BACK } from "@/components/page-motion";
 
 import { useState, useTransition } from "react";
 import { ArrowLeft, Check, Pencil, Plus } from "lucide-react";
@@ -103,6 +104,7 @@ export function CategoryManager({
         <div className="flex items-center gap-2">
           <Link
             className="flex min-h-11 min-w-11 items-center justify-center text-primary"
+            transitionTypes={BACK}
             href={to("/transactions?view=categories")}
             aria-label={t.nav.transactions}
           >

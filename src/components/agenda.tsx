@@ -1,4 +1,5 @@
 "use client";
+import { BACK, VioletCard, RowMotion } from "@/components/page-motion";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import {
@@ -107,6 +108,8 @@ export function Agenda({
   const [amount, change] = useState(""),
     [paidOn, changeDate] = useState(today),
     [history, showHistory] = useState(false),
+    // Lo que ya estaba al abrir la página no se anima; cambiar de pestaña sí.
+    [switched, setSwitched] = useState(false),
     [requestId, retry] = useState("");
   const month = monthStart(today, offset),
     end = monthStart(month, 1),
@@ -280,7 +283,7 @@ export function Agenda({
   return (
     <div className="v4">
       <div className="v4-title">
-        <Link href={back} aria-label={t.rules}>
+        <Link transitionTypes={BACK} href={back} aria-label={t.rules}>
           <ArrowLeft />
         </Link>
         <h1>{t.title}</h1>
@@ -289,18 +292,20 @@ export function Agenda({
           <span>{t.add}</span>
         </button>
       </div>
-      <div className="payment-summary">
-        <div>
+      <VioletCard>
+        <div className="payment-summary">
+          <div>
+            <span>
+              {t.horizon}
+              {late.length > 0 && " · " + t.overdue}
+            </span>
+            <strong className="v4-sum">{sums(week)}</strong>
+          </div>
           <span>
-            {t.horizon}
-            {late.length > 0 && " · " + t.overdue}
+            {t.pending} · {week.length}
           </span>
-          <strong className="v4-sum">{sums(week)}</strong>
         </div>
-        <span>
-          {t.pending} · {week.length}
-        </span>
-      </div>
+      </VioletCard>
       <details className="payment-calendar">
         <summary>
           <CalendarDays size={18} />
@@ -359,7 +364,7 @@ export function Agenda({
               cell(shift(monday(offset ? month : today), i)),
             )}
           </div>
-          <div className="v4-days v4-full">
+          <div key={month} className="v4-days v4-full animate-swap-in">
             {Array.from({ length: 49 }, (_, i) => {
               const d = shift(monday(month), i);
               return d < month ? (
@@ -380,8 +385,11 @@ export function Agenda({
           <button
             key={String(v)}
             aria-pressed={history === v}
-            className="min-h-12 flex-1 border-b-3 border-transparent font-bold text-muted-foreground aria-pressed:border-primary aria-pressed:text-foreground"
-            onClick={() => showHistory(v)}
+            className="min-h-12 flex-1 border-b-3 border-transparent font-bold text-muted-foreground transition-colors aria-pressed:border-primary aria-pressed:text-foreground"
+            onClick={() => {
+              showHistory(v);
+              setSwitched(true);
+            }}
           >
             {v ? t.paid : t.pending}
           </button>
@@ -399,124 +407,131 @@ export function Agenda({
         </button>
       )}
       {!debts.personal && <p role="alert">{t.unavailable}</p>}
-      {!history ? (
-        <>
-          {!visible.length && (
-            <p className="py-4 text-muted-foreground">{t.none}</p>
-          )}
-          {visible.map((event) => {
-            const { day, r, loan, credit } = event,
-              name = label(r);
-            const Icon = loan
-              ? Wallet
-              : credit
-                ? Landmark
-                : /internet|wifi/i.test(name)
-                  ? Wifi
-                  : /bici|moto|bike/i.test(name)
-                    ? Bike
-                    : /casa|arriendo|rent|home/i.test(name)
-                      ? House
-                      : /energ|luz/i.test(name)
-                        ? Zap
-                        : /netflix/i.test(name)
-                          ? Play
-                          : /claro|movil|phone/i.test(name)
-                            ? Smartphone
-                            : /cuota|cr.dito|caja|banco|loan/i.test(name)
-                              ? Landmark
-                              : Repeat;
-            const current = !event.rule || day === r.nextRun;
-            return (
-              <button
-                key={r.id + day}
-                className="v4-row payment-row"
-                onClick={() => begin(event)}
-              >
-                <i>
-                  <Icon />
-                </i>
-                <span className="min-w-0 wrap-anywhere">
-                  {name}
-                  <small className="block">
-                    {day ? dayTitle(day) : t.undated}
-                    {loan
-                      ? " · " + t.personal
-                      : credit && credit.name !== name
-                        ? " · " + credit.name
-                        : ""}
-                  </small>
-                </span>
-                <b>{fmt(r.amountCents, r.currency)}</b>
-                {current ? (
-                  <span className="payment-action">{t.pay}</span>
-                ) : (
-                  <ChevronRight />
-                )}
-              </button>
-            );
-          })}
-          {!chosen && !offset && unscheduled.length > 0 && (
-            <section className="mt-5">
-              <h2>{t.credits}</h2>
-              {unscheduled.map((c) => (
-                <Link key={c.name} href={debts.href} className="v4-row">
-                  <Landmark />
+      <div
+        key={String(history)}
+        className={switched ? "animate-swap-in" : undefined}
+        style={{ ["--from" as string]: history ? "14px" : "-14px" }}
+      >
+        {!history ? (
+          <>
+            {!visible.length && (
+              <p className="py-4 text-muted-foreground">{t.none}</p>
+            )}
+            {visible.map((event) => {
+              const { day, r, loan, credit } = event,
+                name = label(r);
+              const Icon = loan
+                ? Wallet
+                : credit
+                  ? Landmark
+                  : /internet|wifi/i.test(name)
+                    ? Wifi
+                    : /bici|moto|bike/i.test(name)
+                      ? Bike
+                      : /casa|arriendo|rent|home/i.test(name)
+                        ? House
+                        : /energ|luz/i.test(name)
+                          ? Zap
+                          : /netflix/i.test(name)
+                            ? Play
+                            : /claro|movil|phone/i.test(name)
+                              ? Smartphone
+                              : /cuota|cr.dito|caja|banco|loan/i.test(name)
+                                ? Landmark
+                                : Repeat;
+              const current = !event.rule || day === r.nextRun;
+              return (
+                <RowMotion key={r.id + day}>
+                  <button
+                    className="v4-row payment-row"
+                    onClick={() => begin(event)}
+                  >
+                    <i>
+                      <Icon />
+                    </i>
+                    <span className="min-w-0 wrap-anywhere">
+                      {name}
+                      <small className="block">
+                        {day ? dayTitle(day) : t.undated}
+                        {loan
+                          ? " · " + t.personal
+                          : credit && credit.name !== name
+                            ? " · " + credit.name
+                            : ""}
+                      </small>
+                    </span>
+                    <b>{fmt(r.amountCents, r.currency)}</b>
+                    {current ? (
+                      <span className="payment-action">{t.pay}</span>
+                    ) : (
+                      <ChevronRight />
+                    )}
+                  </button>
+                </RowMotion>
+              );
+            })}
+            {!chosen && !offset && unscheduled.length > 0 && (
+              <section className="mt-5">
+                <h2>{t.credits}</h2>
+                {unscheduled.map((c) => (
+                  <Link key={c.name} href={debts.href} className="v4-row">
+                    <Landmark />
+                    <span>
+                      {c.name}
+                      <small className="block">{t.installment}</small>
+                    </span>
+                    <b>{fmt(toCents(c.installment))}</b>
+                    <ChevronRight />
+                  </Link>
+                ))}
+              </section>
+            )}
+          </>
+        ) : (
+          <>
+            {!paid.length && (
+              <p className="py-4 text-muted-foreground">{t.empty}</p>
+            )}
+            {paid.map((x) => {
+              const row = (
+                <>
                   <span>
-                    {c.name}
-                    <small className="block">{t.installment}</small>
+                    {x.note || date(x.occurred_on)}
+                    <small>
+                      {x.note ? date(x.occurred_on) + " · " : ""}
+                      {x.agenda_due && x.agenda_due > x.occurred_on
+                        ? t.early + " → " + date(x.agenda_due)
+                        : x.source === "recurring"
+                          ? t.auto
+                          : t.registeredOne}
+                    </small>
                   </span>
-                  <b>{fmt(toCents(c.installment))}</b>
+                  <strong>{fmt(toCents(x.amount), x.currency)}</strong>
+                </>
+              );
+              // Loan payments are not transactions, so there is nothing to open.
+              return x.source === "personal" ? (
+                <div key={x.id} className="v4-row">
+                  {row}
+                </div>
+              ) : (
+                <Link
+                  key={x.id}
+                  className="v4-row"
+                  href={to(
+                    "/transactions?month=" +
+                      x.occurred_on.slice(0, 7) +
+                      (x.note ? "&q=" + encodeURIComponent(x.note) : ""),
+                  )}
+                >
+                  {row}
                   <ChevronRight />
                 </Link>
-              ))}
-            </section>
-          )}
-        </>
-      ) : (
-        <>
-          {!paid.length && (
-            <p className="py-4 text-muted-foreground">{t.empty}</p>
-          )}
-          {paid.map((x) => {
-            const row = (
-              <>
-                <span>
-                  {x.note || date(x.occurred_on)}
-                  <small>
-                    {x.note ? date(x.occurred_on) + " · " : ""}
-                    {x.agenda_due && x.agenda_due > x.occurred_on
-                      ? t.early + " → " + date(x.agenda_due)
-                      : x.source === "recurring"
-                        ? t.auto
-                        : t.registeredOne}
-                  </small>
-                </span>
-                <strong>{fmt(toCents(x.amount), x.currency)}</strong>
-              </>
-            );
-            // Loan payments are not transactions, so there is nothing to open.
-            return x.source === "personal" ? (
-              <div key={x.id} className="v4-row">
-                {row}
-              </div>
-            ) : (
-              <Link
-                key={x.id}
-                className="v4-row"
-                href={to(
-                  "/transactions?month=" +
-                    x.occurred_on.slice(0, 7) +
-                    (x.note ? "&q=" + encodeURIComponent(x.note) : ""),
-                )}
-              >
-                {row}
-                <ChevronRight />
-              </Link>
-            );
-          })}
-        </>
-      )}
+              );
+            })}
+          </>
+        )}
+      </div>
       <Dialog
         open={!!open}
         onOpenChange={(v) => {

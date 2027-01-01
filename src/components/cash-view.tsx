@@ -1,4 +1,5 @@
 "use client";
+import { GO } from "@/components/page-motion";
 import { useLocalHome } from "./offline-context";
 import { HeaderQueue } from "./offline-queue";
 import { MonthCard } from "./month-card";
@@ -129,7 +130,7 @@ export function CashView({
             <h2>{notice.title}</h2>
             <p>{notice.body}</p>
           </div>
-          <Link href={to(notice.path)}>
+          <Link transitionTypes={GO} href={to(notice.path)}>
             {notice.cta}
             <ArrowRight size={17} />
           </Link>

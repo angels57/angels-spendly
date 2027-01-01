@@ -1,3 +1,4 @@
+import { PageMotion } from "@/components/page-motion";
 import type { Metadata } from "next";
 import { loadPreview } from "./preview";
 import { amounts, planSchema } from "@/lib/pay-plan";
@@ -15,9 +16,11 @@ export default function EditPage({
   searchParams,
 }: PageProps<"/[lang]/plan/edit">) {
   return (
-    <Suspense>
-      <EditContent searchParams={searchParams} />
-    </Suspense>
+    <PageMotion>
+      <Suspense>
+        <EditContent searchParams={searchParams} />
+      </Suspense>
+    </PageMotion>
   );
 }
 

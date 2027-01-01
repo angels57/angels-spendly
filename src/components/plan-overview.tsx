@@ -146,11 +146,11 @@ export async function PlanOverview({
                 </p>
               )}
               {x.limit > 0 && (
-                <div className="mt-2 h-1.5 rounded-full bg-track">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-track">
                   <div
-                    className="h-full rounded-full"
+                    className="bar-fill h-full rounded-full"
                     style={{
-                      width: Math.min(100, x.ratio * 100) + "%",
+                      ["--p" as string]: Math.min(100, x.ratio * 100),
                       background:
                         x.ratio > 1
                           ? "var(--destructive)"

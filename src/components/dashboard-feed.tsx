@@ -1,4 +1,5 @@
 "use client";
+import { GO } from "@/components/page-motion";
 import { useLocalHome } from "./offline-context";
 
 import { useOptimistic, useRef } from "react";
@@ -182,6 +183,7 @@ export function DashboardFeed({
               <Link
                 className="flex min-h-11 shrink-0 items-center font-extrabold text-primary hover:underline"
                 aria-label={t.home.seeAll}
+                transitionTypes={GO}
                 href={to(`/transactions?month=${selectedMonth}`)}
               >
                 {t.homeDesign.all}

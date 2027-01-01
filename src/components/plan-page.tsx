@@ -1,3 +1,5 @@
+import { PageMotion } from "@/components/page-motion";
+import { PlanSkeleton } from "@/components/skeletons";
 import { Suspense } from "react";
 
 import { PayPanel } from "@/components/pay-panel";
@@ -12,9 +14,11 @@ export function PlanPage({
   screen?: "hub" | "budget" | "credits" | "savings";
 }) {
   return (
-    <Suspense>
-      <PlanContent screen={screen} />
-    </Suspense>
+    <PageMotion>
+      <Suspense fallback={<PlanSkeleton card={screen !== "savings"} />}>
+        <PlanContent screen={screen} />
+      </Suspense>
+    </PageMotion>
   );
 }
 

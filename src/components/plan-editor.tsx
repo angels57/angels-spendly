@@ -40,6 +40,7 @@ export function PlanEditor({
   const locale = useLocale(),
     to = useLocalHref();
   const n = planNav[locale];
+  const [move, setMove] = useState<"go" | "back">();
   const [step, setStep] = useState(
     initialPreview ? (initialField === "wants" ? 2 : 1) : 0,
   );
@@ -173,6 +174,7 @@ export function PlanEditor({
           );
           if (!data) return fail(d.changed);
           setPreview(data);
+          setMove("go");
           setStep(1);
         } catch {
           fail(t.loadError);
@@ -186,6 +188,7 @@ export function PlanEditor({
           d.negative,
           amounts.slice(1, -1).find((k) => numbers[k] > 0),
         );
+      setMove("go");
       setStep(2);
       return;
     }
@@ -244,6 +247,7 @@ export function PlanEditor({
                 to(plan ? "/plan/budget" : "/plan"),
               );
             setError("");
+            setMove("back");
             setStep(step - 1);
           }}
         >
@@ -270,10 +274,14 @@ export function PlanEditor({
             <span
               key={l}
               className={
-                "h-1.5 flex-1 rounded-full " +
-                (i <= step ? "bg-primary" : "bg-primary/15")
+                "h-1.5 flex-1 overflow-hidden rounded-full bg-primary/15"
               }
-            />
+            >
+              <i
+                className="bar-fill h-full bg-primary"
+                style={{ ["--p" as string]: i <= step ? 100 : 0 }}
+              />
+            </span>
           ))}
         </div>
         <p className="text-sm font-bold text-primary" id="progress">
@@ -289,7 +297,11 @@ export function PlanEditor({
         </h1>
         {step === 2 && <p className="text-muted-foreground">{d.hint}</p>}
       </div>
-      <fieldset disabled={pending || refreshing} className="min-w-0 space-y-4">
+      <fieldset
+        disabled={pending || refreshing}
+        className="step-body min-w-0 space-y-4"
+        data-move={move}
+      >
         {step === 0 && (
           <>
             <div className="grid grid-cols-2 gap-3">

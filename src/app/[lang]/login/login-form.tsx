@@ -42,6 +42,7 @@ export function LoginForm({ linkError }: { linkError: boolean }) {
     <AuthForm
       // key: cada modo empieza con su propio estado limpio.
       key={mode}
+      switched={Boolean(focusId)}
       mode={mode}
       onModeChange={(next) => {
         setFocusId(next === "password" ? `open-${mode}` : "auth-title");
@@ -55,6 +56,7 @@ export function LoginForm({ linkError }: { linkError: boolean }) {
 }
 
 function AuthForm({
+  switched,
   mode,
   onModeChange,
   email,
@@ -63,6 +65,7 @@ function AuthForm({
 }: {
   mode: Mode;
   onModeChange: (mode: Mode) => void;
+  switched: boolean;
   email: string;
   onEmailChange: (email: string) => void;
   linkError: boolean;
@@ -122,7 +125,9 @@ function AuthForm({
         : null;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div
+      className={(switched ? "animate-swap-in " : "") + "flex flex-col gap-4"}
+    >
       <h2
         id="auth-title"
         tabIndex={-1}

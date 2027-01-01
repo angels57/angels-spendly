@@ -1,3 +1,4 @@
+import { GO, VioletCard } from "@/components/page-motion";
 import { Sparkles, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { agenda } from "@/i18n/agenda";
@@ -20,22 +21,24 @@ export function Overview({
   expense?: boolean;
 }) {
   return (
-    <div className="v4-banner tracking-banner">
-      <div>
-        <div className="plan-line">{label}</div>
-        <strong
-          aria-describedby={descriptionId}
-          className={expense ? "v4-sum" : ""}
-        >
-          {value}
-        </strong>
-        <small>{note}</small>
+    <VioletCard>
+      <div className="v4-banner tracking-banner">
+        <div>
+          <div className="plan-line">{label}</div>
+          <strong
+            aria-describedby={descriptionId}
+            className={expense ? "v4-sum" : ""}
+          >
+            {value}
+          </strong>
+          <small>{note}</small>
+        </div>
+        <div>
+          <span>{metric}</span>
+          <b>{amount}</b>
+        </div>
       </div>
-      <div>
-        <span>{metric}</span>
-        <b>{amount}</b>
-      </div>
-    </div>
+    </VioletCard>
   );
 }
 export function Suggestion({
@@ -68,7 +71,9 @@ export function Suggestion({
         <p>{detail}</p>
       </div>
       {typeof target === "string" ? (
-        <Link href={target}>{content}</Link>
+        <Link transitionTypes={GO} href={target}>
+          {content}
+        </Link>
       ) : (
         <button
           type="button"

@@ -22,7 +22,7 @@ export default async function LoginPage({
           width={64}
           height={64}
           preload
-          className="rounded-2xl"
+          className="animate-settle rounded-2xl"
         />
         <h1 className="text-3xl font-extrabold tracking-tight">{APP_NAME}</h1>
         <p className="text-muted-foreground">{t.auth.tagline}</p>

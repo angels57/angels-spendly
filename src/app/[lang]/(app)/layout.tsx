@@ -1,3 +1,4 @@
+import { GO } from "@/components/page-motion";
 import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -64,6 +65,7 @@ async function AppHeader() {
       <SyncHeaderSlot />
       <ScreenGuide />
       <Link
+        transitionTypes={GO}
         href={to("/settings")}
         aria-label={t.common.settings}
         className="-mr-2 flex size-11 items-center justify-center rounded-full transition-colors hover:bg-muted"

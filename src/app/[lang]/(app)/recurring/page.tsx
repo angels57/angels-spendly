@@ -1,3 +1,4 @@
+import { PageMotion } from "@/components/page-motion";
 import { getPersonal } from "@/lib/personal-data";
 import { userNow } from "@/lib/today";
 import { toISODate } from "@/lib/parser";
@@ -6,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 
-import { ManagerSkeleton } from "@/components/skeletons";
+import { PlanSkeleton } from "@/components/skeletons";
 import { RecurringManager } from "@/components/recurring-manager";
 import { getActiveList, getCategories, getRecurring } from "@/lib/data";
 import { getDictionary, getLocalHref } from "@/i18n/server";
@@ -19,9 +20,11 @@ export default function RecurringPage(props: {
   searchParams: Promise<{ from?: string }>;
 }) {
   return (
-    <Suspense fallback={<ManagerSkeleton rows={3} />}>
-      <Content {...props} />
-    </Suspense>
+    <PageMotion>
+      <Suspense fallback={<PlanSkeleton />}>
+        <Content {...props} />
+      </Suspense>
+    </PageMotion>
   );
 }
 async function Content({
