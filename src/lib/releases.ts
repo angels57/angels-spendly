@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "1.8.1",
+    es: "Al volver la conexión, la app espera a que funcione de verdad y se recupera sola. Antes podía quedarse en la pantalla sin conexión hasta que la abrieras de nuevo.",
+    en: "When your connection returns, the app waits until it really works and recovers on its own. Before, it could stay on the offline screen until you opened it again.",
+  },
+  {
     version: "1.8.0",
     es: "La app se mueve con sentido: la tarjeta violeta viaja de una página a otra, entrar y volver van en direcciones opuestas, las barras se llenan hasta su valor y los desplegables se abren con suavidad. Si tu dispositivo pide reducir el movimiento, las páginas solo se funden.",
     en: "The app now moves with purpose: the purple card travels between pages, going in and coming back move in opposite directions, bars fill up to their value and sections open smoothly. If your device asks for reduced motion, pages simply fade.",

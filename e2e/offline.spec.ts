@@ -182,6 +182,90 @@ test("abre la copia local con la red bloqueada y el navegador en línea", async 
   });
 });
 
+// Recargar con el service worker activo deja la página bajo su control.
+async function controlled(page: Page) {
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.reload();
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(
+    true,
+  );
+}
+for (const saved of [false, true])
+  test(`se recupera sola si la red volvió antes de arrancar (${saved ? "con" : "sin"} copia local)`, async ({
+    page,
+    context,
+  }) => {
+    await inSettings(page, async () => {
+      if (saved) await enable(page);
+      await controlled(page);
+      // Una navegación falla con el navegador ya en línea: no habrá «online».
+      const path = saved ? "/es" : "/es/transactions";
+      let failed = 0;
+      await context.route(
+        (url) => url.pathname === path,
+        (route) => {
+          failed++;
+          return route.abort();
+        },
+        { times: 1 },
+      );
+      await page.goto(path);
+      expect(failed).toBe(1);
+      await expect(page.locator(".spendly-nav:visible")).toBeVisible();
+    });
+  });
+
+test("espera a que la red responda de verdad antes de recargar", async ({
+  page,
+  context,
+}) => {
+  await inSettings(page, async () => {
+    await controlled(page);
+    await context.setOffline(true);
+    await page.goto("/es/transactions");
+    await expect(
+      page.getByRole("heading", { name: "Sin conexión" }),
+    ).toBeVisible();
+    // El navegador avisa de que hay red antes de que funcione.
+    let tries = 0;
+    await context.route(
+      (url) => url.pathname === "/es/transactions",
+      (route) => (++tries <= 2 ? route.abort() : route.continue()),
+    );
+    await context.setOffline(false);
+    await expect(page.locator(".spendly-nav:visible")).toBeVisible();
+    expect(tries).toBeGreaterThan(2);
+  });
+});
+
+test("si la página sigue fallando no recarga en bucle", async ({
+  page,
+  context,
+}) => {
+  await inSettings(page, async () => {
+    await controlled(page);
+    let opened = 0;
+    await context.route(
+      (url) => url.pathname === "/es/transactions",
+      (route) => {
+        // La comprobación de la página responde; abrirla, no.
+        if (!route.request().serviceWorker()) return route.continue();
+        opened++;
+        return route.abort();
+      },
+    );
+    await page.goto("/es/transactions");
+    await expect(
+      page.getByRole("heading", { name: "Sin conexión" }),
+    ).toBeVisible();
+    await page.waitForTimeout(3000);
+    expect(opened).toBeLessThanOrEqual(2);
+    await expect(
+      page.getByRole("heading", { name: "Sin conexión" }),
+    ).toBeVisible();
+  });
+});
+
 test("al demorarse el almacenamiento permite reintentar sin red", async ({
   page,
   context,
