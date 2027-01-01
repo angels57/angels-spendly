@@ -1,0 +1,69 @@
+import "server-only";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { featureOn } from "./flags";
+import {
+  countsSchema,
+  dayRange,
+  sessionsSchema,
+  summary,
+  timelineSchema,
+  type Filters,
+} from "./reports";
+
+export const PAGE = 50;
+
+/** Cada consulta vuelve a comprobar el rol en la base de datos. */
+export async function isAnalyticsAdmin() {
+  if (!featureOn("admin")) return false;
+  const db = await createClient();
+  const { data } = await db.rpc("analytics_is_admin");
+  return data === true;
+}
+
+export async function requireAnalyticsAdmin(): Promise<void> {
+  if (!(await isAnalyticsAdmin())) notFound();
+}
+
+export function filterArgs({ from, until, release, device, route }: Filters) {
+  const range = dayRange(from, until);
+  return {
+    p_from: range.from,
+    p_to: range.to,
+    p_release: release ?? null,
+    p_device: device ?? null,
+    p_route: route ?? null,
+  };
+}
+
+export async function getSummary(filters: Filters) {
+  const db = await createClient();
+  const { data } = await db
+    .rpc("analytics_summary", filterArgs(filters))
+    .throwOnError();
+  return summary(countsSchema.parse(data));
+}
+
+// La consulta trae una fila de más: indica si hay otra página.
+function page<T>(rows: T[]) {
+  return { rows: rows.slice(0, PAGE), more: rows.length > PAGE };
+}
+
+export async function getSessions(filters: Filters, before?: string) {
+  const db = await createClient();
+  const { data } = await db
+    .rpc("analytics_sessions", {
+      ...filterArgs(filters),
+      p_before: before ?? null,
+    })
+    .throwOnError();
+  return page(sessionsSchema.parse(data));
+}
+
+export async function getTimeline(sessionId: string, after = -1) {
+  const db = await createClient();
+  const { data } = await db
+    .rpc("analytics_timeline", { p_session: sessionId, p_after: after })
+    .throwOnError();
+  return page(timelineSchema.parse(data));
+}

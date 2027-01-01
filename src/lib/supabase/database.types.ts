@@ -680,6 +680,19 @@ export type Database = {
         Args: { p_device: string; p_events: Json; p_version: number }
         Returns: string[]
       }
+      analytics_is_admin: { Args: never; Returns: boolean }
+      analytics_sessions: {
+        Args: { p_from: string; p_to: string; p_release: string | null; p_device: string | null; p_route: string | null; p_before: string | null }
+        Returns: Json
+      }
+      analytics_summary: {
+        Args: { p_from: string; p_to: string; p_release: string | null; p_device: string | null; p_route: string | null }
+        Returns: Json
+      }
+      analytics_timeline: {
+        Args: { p_after: number; p_session: string }
+        Returns: Json
+      }
       analytics_set_preference: {
         Args: {
           p_device: string
