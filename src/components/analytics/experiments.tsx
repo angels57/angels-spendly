@@ -16,7 +16,12 @@ import type { RuleAdmin, RuleCommand } from "@/lib/analytics/rule-admin";
 import { Card, cell, fieldClass, Loaded, useFormat, useText } from "./parts";
 import { reportUrl, useReport } from "./use-report";
 
-type Report = { experiments: Experiment[]; rules: RuleAdmin };
+type Report = {
+  experiments: Experiment[];
+  rules: RuleAdmin;
+  /** Se registran los errores de los que depende la pausa automática. */
+  watched: boolean;
+};
 const labelClass = "flex min-w-0 flex-col gap-1 font-semibold";
 
 export function Experiments({ filters }: { filters: Filters }) {
@@ -53,15 +58,18 @@ export function Experiments({ filters }: { filters: Filters }) {
 
   return (
     <Loaded report={report}>
-      {({ experiments, rules }) => (
+      {({ experiments, rules, watched }) => (
         <div className="flex flex-col gap-4">
           <p role="status" className="font-semibold empty:hidden">
             {notice}
           </p>
+          {!watched && <p role="alert">{t.unwatched}</p>}
           <StartForm
             rules={rules}
             busy={
-              busy || experiments.some(({ status }) => status === "running")
+              busy ||
+              !watched ||
+              experiments.some(({ status }) => status === "running")
             }
             start={(command) => void post("experiments", command)}
           />

@@ -189,7 +189,7 @@ export function Pockets({
     );
   }
   return (
-    <section className="v4 tracking text-sm">
+    <section data-private className="v4 tracking text-sm">
       <Overview
         label={
           <>

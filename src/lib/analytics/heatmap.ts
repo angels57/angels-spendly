@@ -19,12 +19,23 @@ export type Place = {
 };
 
 export type Viewport = {
+  /** La mayor altura vista con este ancho. */
   innerHeight: number;
-  /** Menor que innerHeight con el teclado abierto. */
+  /** Bastante menor con el teclado abierto. */
   visibleHeight: number;
   scale: number;
   wide: boolean;
 };
+
+/** En Android la página se encoge con el teclado: se compara con su máximo. */
+export function createTallest() {
+  const heights = new Map<number, number>();
+  return (width: number, height: number) => {
+    const tallest = Math.max(heights.get(width) ?? 0, height);
+    heights.set(width, tallest);
+    return tallest;
+  };
+}
 
 function surfaceOf(element: Element): Surface | null {
   if (element.getAttribute("id") === "app-scroll") return "content";

@@ -119,3 +119,16 @@ it("una pestaña duplicada recibe otra sesión", async () => {
   expect(other.mine).toBe(true);
   for (const claim of [first, copy, other]) claim.release();
 });
+
+it("un equipo suspendido con la app a la vista no suma esas horas", () => {
+  const { emitted } = run(
+    [0, view("/")],
+    [60_000, { type: "activity" }],
+    [10 * 60 * MIN, { type: "hide" }],
+  );
+  expect(emitted.at(-1)).toMatchObject({
+    kind: "active_time",
+    activeMs: 60_000,
+    at: 60_000,
+  });
+});

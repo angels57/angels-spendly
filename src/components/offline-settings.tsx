@@ -5,6 +5,7 @@ import { liveQuery, type Subscription } from "dexie";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { LogOut } from "lucide-react";
 import { useLocale, useT } from "@/i18n/provider";
+import { purgeOthers } from "@/lib/analytics/queue";
 import { signOut } from "@/app/[lang]/login/actions";
 import {
   activate,
@@ -167,6 +168,7 @@ export function OfflineSettings({
       }
       throw e;
     }
+    void purgeOthers("").catch(() => {});
     await signOut(scope.userId);
   }
   return (

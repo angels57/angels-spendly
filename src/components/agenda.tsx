@@ -263,6 +263,7 @@ export function Agenda({
       <button
         key={day}
         onClick={() => choose(chosen === day ? "" : day)}
+        data-private
         aria-pressed={chosen === day}
         aria-current={day === today ? "date" : undefined}
         aria-label={
@@ -443,6 +444,7 @@ export function Agenda({
               return (
                 <RowMotion key={r.id + day}>
                   <button
+                    data-private
                     className="v4-row payment-row"
                     onClick={() => begin(event)}
                   >

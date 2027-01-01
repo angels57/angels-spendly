@@ -1,17 +1,13 @@
-import { z } from "zod";
 import { featureOn } from "@/lib/analytics/flags";
+import { preferenceBody } from "@/lib/analytics/preference";
 import { sameOrigin } from "@/lib/offline/origin";
 import { createClient } from "@/lib/supabase/server";
 
-const body = z.strictObject({
-  device: z.uuid(),
-  enabled: z.boolean(),
-  personalization: z.boolean(),
-});
-
 export async function PUT(request: Request) {
   if (!sameOrigin(request)) return new Response(null, { status: 403 });
-  const parsed = body.safeParse(await request.json().catch(() => null));
+  const parsed = preferenceBody.safeParse(
+    await request.json().catch(() => null),
+  );
   if (!parsed.success) return new Response(null, { status: 400 });
   const { device, enabled, personalization } = parsed.data;
   // Retirar el permiso funciona aunque la captura esté apagada.

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { cell, locate } from "./heatmap";
+import { cell, createTallest, locate } from "./heatmap";
 
 it("ubica el punto en una cuadrícula de 20 × 40", () => {
   expect(cell({ x: 100, y: 300, width: 200, height: 600 })).toEqual([10, 20]);
@@ -69,4 +69,15 @@ it("sin geometría fiable no hay celda", () => {
   expect(
     find(at(9, 9), [box({}, { scrollTop: 40 }), box({ role: "dialog" })]),
   ).toBeNull();
+});
+
+it("reconoce el teclado aunque la página se encoja con él (Android)", () => {
+  const tallest = createTallest();
+  expect(tallest(390, 800)).toBe(800);
+  const innerHeight = tallest(390, 480);
+  const scroll = box({ id: "app-scroll" });
+  expect(
+    find(at(9, 9), [scroll], { innerHeight, visibleHeight: 480 }),
+  ).toBeNull();
+  expect(tallest(800, 390)).toBe(390); // al rotar se mide de nuevo
 });

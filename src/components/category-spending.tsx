@@ -104,7 +104,7 @@ export function CategorySpending({
                   {money(section.total)}
                 </span>
               </h2>
-              <ul className="category-spending divide-y">
+              <ul data-private className="category-spending divide-y">
                 {section.rows.map(({ category, cents, limit }) => {
                   const name = category?.name ?? t.common.uncategorized;
                   const over = limit !== null && cents > limit;

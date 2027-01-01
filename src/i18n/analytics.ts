@@ -181,6 +181,8 @@ const es = {
       title: "Nuevo experimento",
       hint: "La mitad de las cuentas con sugerencias recibe la regla (B) y la otra sigue igual (A). Se mide cuántas guardan en los 10 minutos siguientes.",
       needsRule: "Publica primero una versión en Reglas y apágala.",
+      unwatched:
+        "Enciende el registro de errores (friction) antes de empezar: la pausa automática depende de él.",
       rule: "Regla",
       baseline: "Guardan hoy (%)",
       effect: "Mejora mínima (puntos)",
@@ -431,6 +433,8 @@ const en: typeof es = {
       title: "New experiment",
       hint: "Half of the accounts with suggestions get the rule (B) and the other half see no change (A). It measures how many save within the next 10 minutes.",
       needsRule: "First publish a version in Rules and turn it off.",
+      unwatched:
+        "Turn on error tracking (friction) before starting: the automatic pause depends on it.",
       rule: "Rule",
       baseline: "Save today (%)",
       effect: "Minimum improvement (points)",

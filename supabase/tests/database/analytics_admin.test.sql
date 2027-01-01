@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(18);
 insert into auth.users(id,email) values
  ('a2000000-0000-4000-8000-000000000001','analytics-owner@example.test'),
  ('a2000000-0000-4000-8000-000000000002','analytics-admin@example.test');
@@ -34,9 +34,10 @@ set local role authenticated;
 select is(pg_temp.sum()-array['signals','releases','events','clicks','activeMs'],
  '{"sessions":3,"starts":3,"voice":2,"heard":1,"voiceSaved":1,"voiceFailures":3,"voiceFailedSessions":1,"manualAfterVoice":1,"saved":2,"pending":1,"saveFailures":0}','acceptance figures');
 reset role;
-select pg_temp.session(4,array['save_success','voice_success','voice_start','add_open']);
+select pg_temp.session(4,array['save_success','voice_success','voice_start','voice_failed','add_open']);
 set local role authenticated;
 select is((pg_temp.sum()->>'voice')::int,2,'out of order steps are not a funnel');
+select is((pg_temp.sum()->>'voiceFailedSessions')::int,1,'failures outside the funnel do not inflate its rate');
 select is((pg_temp.sum()->>'saved')::int,2,'a save before opening does not convert');
 select is((pg_temp.sum()->>'starts')::int,4,'but it did open');
 select is((pg_temp.sum('9.9.9')->>'starts')::int,0,'empty range');

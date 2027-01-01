@@ -33,6 +33,29 @@ export function report(signal: FlowSignal) {
   if (action) track("flow", action);
 }
 
+/**
+ * Un registro: desde que se abre hasta que se guarda. Si la sesión cambia con
+ * el formulario abierto, vuelve a contar como abierto en la nueva.
+ */
+export function createEntry() {
+  let attempt: string | null = null;
+  let session: string | null = null;
+  return {
+    step(type: "open" | "typed") {
+      if (!attempt || session !== currentSession()) {
+        attempt = crypto.randomUUID();
+        report({ attempt, type: "open" });
+        // Informar puede haber empezado la sesión.
+        session = currentSession();
+      }
+      report({ attempt, type });
+    },
+    reset() {
+      attempt = null;
+    },
+  };
+}
+
 // Guardados de esta pestaña que esperan conexión. sessionStorage sobrevive a
 // la recarga que hace la app al recuperar la red.
 const KEY = "monai:analytics-pending";

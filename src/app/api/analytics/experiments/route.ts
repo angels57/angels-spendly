@@ -21,6 +21,8 @@ export async function POST(request: Request) {
   if (command.op === "start") {
     const sample = sampleSize(command.baseline, command.minEffect);
     if (!sample) return empty(400);
+    // La pausa automática necesita ver los errores.
+    if (!featureOn("friction")) return empty(409);
     ({ error } = await db.rpc("analytics_experiment_start", {
       p_rule: command.rule,
       p_version: command.version,

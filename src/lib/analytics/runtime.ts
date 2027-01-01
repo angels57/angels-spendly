@@ -8,7 +8,7 @@ import {
   RESPONDS,
   watchResponse,
 } from "./friction";
-import { locate } from "./heatmap";
+import { createTallest, locate } from "./heatmap";
 import { HISTORY_KEY } from "./personalization";
 import type { Preference } from "./preference";
 import { openQueue, purgeOthers } from "./queue";
@@ -30,8 +30,10 @@ function device(): Device {
   return matchMedia("(max-width: 1100px)").matches ? "tablet" : "desktop";
 }
 
+const tallest = createTallest();
+const measure = () => tallest(window.innerWidth, window.innerHeight);
 const viewport = () => ({
-  innerHeight: window.innerHeight,
+  innerHeight: measure(),
   visibleHeight: window.visualViewport?.height ?? window.innerHeight,
   scale: window.visualViewport?.scale ?? 1,
   wide: matchMedia("(min-width: 701px)").matches,
@@ -220,6 +222,7 @@ export function startRuntime({
       if (features.includes("friction")) friction(action, path);
     }),
   ];
+  measure();
   document.addEventListener("visibilitychange", visibility);
   window.addEventListener("pagehide", hide);
   window.addEventListener("pageshow", shown);

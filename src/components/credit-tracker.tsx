@@ -61,7 +61,7 @@ export function CreditTracker({
     target.querySelector("summary")?.focus({ preventScroll: true });
   }
   return (
-    <section className="v4 tracking text-sm">
+    <section data-private className="v4 tracking text-sm">
       <Overview
         descriptionId={review ? "credit-review" : undefined}
         expense

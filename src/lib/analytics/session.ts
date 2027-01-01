@@ -74,7 +74,8 @@ export function advance(
 ): SessionState {
   const s: SessionState = { ...state, emit: [] };
   if (signal.type === "hide") {
-    pause(s, now);
+    // El equipo pudo suspenderse con la app a la vista.
+    pause(s, expired(s, now) ? s.last : now);
     return s;
   }
   const rotated = expired(s, now);

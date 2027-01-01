@@ -54,7 +54,9 @@ export function createAdvisor({
     start(next: ActiveRule[]) {
       on = true;
       rules = next;
-      set(null);
+      // Al recargar, una oferta a la vista sigue solo si no ha cambiado.
+      const same = JSON.stringify(current);
+      if (!next.some((rule) => JSON.stringify(rule) === same)) set(null);
     },
     stop() {
       on = false;

@@ -1,6 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { setSink } from "./capture";
-import { createJourney, queued, synced, type FlowSignal } from "./journey";
+import {
+  createEntry,
+  createJourney,
+  queued,
+  synced,
+  type FlowSignal,
+} from "./journey";
 
 function outcomes(types: FlowSignal["type"][]) {
   const outcome = createJourney();
@@ -68,4 +74,29 @@ it("la sincronización solo cierra su propio guardado y su propia sesión", () =
 it("sin consentimiento no deja rastro en el dispositivo", () => {
   queued("op-3");
   expect(memory.size).toBe(0);
+});
+
+it("un formulario abierto cuenta su apertura en cada sesión y tras guardar", () => {
+  const sent: string[] = [];
+  let session: string | null = "s1";
+  const restore = setSink({
+    send: ({ action }) => {
+      session ??= "s2"; // actuar tras vencer empieza otra sesión
+      sent.push(action);
+    },
+    session: () => session,
+  });
+  const entry = createEntry();
+  entry.step("open");
+  entry.step("typed");
+  entry.step("typed");
+  expect(sent.splice(0)).toEqual(["add_open", "manual_start"]);
+  entry.reset(); // guardado: el campo conserva el foco
+  entry.step("typed");
+  expect(sent.splice(0)).toEqual(["add_open", "manual_start"]);
+  session = null;
+  entry.step("open");
+  entry.step("open");
+  expect(sent).toEqual(["add_open"]);
+  restore();
 });

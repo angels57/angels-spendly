@@ -1,5 +1,5 @@
 "use client";
-import { queued, report, type FlowSignal } from "@/lib/analytics/journey";
+import { createEntry, queued, report } from "@/lib/analytics/journey";
 import { saveDraft } from "@/lib/offline/submit";
 import { useLocalHome } from "./offline-context";
 
@@ -100,11 +100,7 @@ export function QuickAdd({
   const [saving, startTransition] = useTransition();
   const request = useRef<{ payload: string; id: string } | null>(null);
   // Un registro, desde que se abre hasta que se guarda.
-  const attempt = useRef<string | null>(null);
-  function step(type: FlowSignal["type"]) {
-    attempt.current ??= crypto.randomUUID();
-    report({ attempt: attempt.current, type });
-  }
+  const [entryFlow] = useState(createEntry);
   useImperativeHandle(
     ref,
     () => ({
@@ -176,7 +172,7 @@ export function QuickAdd({
   const moved = loan ? null : notSpending(text);
 
   function reset() {
-    attempt.current = null;
+    entryFlow.reset();
     setText("");
     setPickedCategoryId(null);
     setFromVoice(false);
@@ -535,10 +531,10 @@ export function QuickAdd({
             value={text}
             aria-describedby={error ? errorId : undefined}
             aria-invalid={!!error}
-            onFocus={() => step("open")}
+            onFocus={() => entryFlow.step("open")}
             onChange={(e) => {
               setError("");
-              if (e.target.value && !fromVoice) step("typed");
+              if (e.target.value && !fromVoice) entryFlow.step("typed");
               if (!e.target.value) {
                 dictation.current = null;
                 setFromVoice(false);
@@ -553,7 +549,7 @@ export function QuickAdd({
           />
           <VoiceButton
             owner={owner}
-            onStart={() => step("open")}
+            onStart={() => entryFlow.step("open")}
             onLive={setLive}
             draft={text}
             onText={(spoken, id) => {

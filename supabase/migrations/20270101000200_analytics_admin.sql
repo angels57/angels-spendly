@@ -31,28 +31,26 @@ returns table(owner uuid,session_id uuid,release text,device text,started timest
   events bigint,clicks bigint,active_ms bigint,voice_failures bigint,save_failures bigint,
   opened int,voice int,heard int,voice_saved boolean,manual_after_voice boolean,saved boolean,pending boolean)
 language sql stable security definer set search_path='' as $$
-  with e as materialized (select * from private.analytics_filtered(p_from,p_to,p_release,p_device,p_route)),
-  s as (
-    select owner,session_id,max(release) release,max(device) device,min(at) started,max(at) ended,count(*) events,
-      count(*) filter(where kind='click') clicks,
-      coalesce(sum(active_ms),0)::bigint active_ms,
-      count(*) filter(where action='voice_failed') voice_failures,
-      count(*) filter(where action='save_failed') save_failures,
-      min(seq) filter(where kind='flow' and action='add_open') opened,
-      min(seq) filter(where action='save_pending') first_pending,
-      count(*) filter(where action='save_pending') pendings
-    from e group by owner,session_id
-  )
-  select s.owner,s.session_id,s.release,s.device,s.started,s.ended,s.events,s.clicks,s.active_ms,s.voice_failures,
-    s.save_failures,s.opened,v.seq,h.seq,
-    exists(select from e where e.owner=s.owner and e.session_id=s.session_id and e.action='save_success' and e.seq>h.seq),
-    exists(select from e where e.owner=s.owner and e.session_id=s.session_id and e.action='manual_start' and e.seq>v.seq),
-    exists(select from e where e.owner=s.owner and e.session_id=s.session_id and e.action='save_success' and e.seq>s.opened),
+  -- Una pasada por paso: cada ventana usa el resultado de la anterior.
+  with o as (
+    select f.*,min(seq) filter(where kind='flow' and action='add_open') over w o_open,
+      min(seq) filter(where action='save_pending') over w o_pending
+    from private.analytics_filtered(p_from,p_to,p_release,p_device,p_route) f window w as (partition by owner,session_id)
+  ),
+  v as (select *,min(seq) filter(where action='voice_start' and seq>o_open) over(partition by owner,session_id) o_voice from o),
+  h as (select *,min(seq) filter(where action='voice_success' and seq>o_voice) over(partition by owner,session_id) o_heard from v)
+  select owner,session_id,max(release),max(device),min(at),max(at),count(*),
+    count(*) filter(where kind='click'),
+    coalesce(sum(active_ms),0)::bigint,
+    count(*) filter(where action='voice_failed'),
+    count(*) filter(where action='save_failed'),
+    min(o_open),min(o_voice),min(o_heard),
+    coalesce(bool_or(action='save_success' and seq>o_heard),false),
+    coalesce(bool_or(action='manual_start' and seq>o_voice),false),
+    coalesce(bool_or(action='save_success' and seq>o_open),false),
     -- Queda pendiente si se confirmaron menos guardados de los que esperaban.
-    s.pendings>(select count(*) from e where e.owner=s.owner and e.session_id=s.session_id and e.action='save_success' and e.seq>s.first_pending)
-  from s
-  left join lateral (select min(e.seq) seq from e where e.owner=s.owner and e.session_id=s.session_id and e.action='voice_start' and e.seq>s.opened) v on true
-  left join lateral (select min(e.seq) seq from e where e.owner=s.owner and e.session_id=s.session_id and e.action='voice_success' and e.seq>v.seq) h on true
+    count(*) filter(where action='save_pending')>count(*) filter(where action='save_success' and seq>o_pending)
+  from h group by owner,session_id
 $$;
 
 create function public.analytics_summary(p_from timestamptz,p_to timestamptz,p_release text,p_device text,p_route text)
@@ -65,7 +63,7 @@ begin
       'sessions',count(*),'events',coalesce(sum(events),0),'clicks',coalesce(sum(clicks),0),
       'activeMs',coalesce(sum(active_ms),0),'starts',count(opened),'voice',count(voice),'heard',count(heard),
       'voiceSaved',count(*) filter(where voice_saved),'voiceFailures',coalesce(sum(voice_failures),0),
-      'voiceFailedSessions',count(*) filter(where voice_failures>0),
+      'voiceFailedSessions',count(*) filter(where voice is not null and voice_failures>0),
       'manualAfterVoice',count(*) filter(where manual_after_voice),'saved',count(*) filter(where saved),
       'pending',count(*) filter(where pending),'saveFailures',coalesce(sum(save_failures),0),
       'signals',(select coalesce(jsonb_agg(x order by x.total desc,x.code,x.target),'[]') from (

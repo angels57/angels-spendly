@@ -65,12 +65,14 @@ export async function withAccounts(
   }
 }
 
-/** Todo lo que el navegador intenta enviar, tal cual. */
+/** Cada evento que el navegador intenta enviar, tal cual. */
 export function watch(page: Page) {
   const events: EventV1[] = [];
   page.context().on("request", (request) => {
     if (request.url().endsWith("/api/analytics/events"))
-      events.push(...JSON.parse(request.postData() ?? "{}").events);
+      for (const event of JSON.parse(request.postData() ?? "{}").events)
+        // Un envío cortado por una recarga se repite con el mismo id.
+        if (!events.some(({ id }) => id === event.id)) events.push(event);
   });
   return events;
 }
@@ -80,6 +82,10 @@ export const consent = (page: Page) =>
 
 export async function optIn(page: Page) {
   await page.goto("/es/settings");
+  // La de otra cuenta en esta pestaña haría terminar antes la espera final.
+  await page.evaluate(() =>
+    sessionStorage.removeItem("monai:analytics-session"),
+  );
   await consent(page).check();
   // Hasta que el servidor lo confirma no se captura nada.
   await page.waitForFunction(() =>

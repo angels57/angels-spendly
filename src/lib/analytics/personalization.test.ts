@@ -117,3 +117,12 @@ it("solo recuerda resultados, no clics", () => {
     "voice_failed",
   ]);
 });
+
+it("recargar las reglas solo retira una oferta que ya no está vigente", () => {
+  const a = advisor();
+  threeFailures.forEach(a.observe);
+  a.start([{ ...rule }]);
+  expect(a.offer()).toEqual(rule);
+  a.start([{ ...rule, version: 3 }]);
+  expect(a.offer()).toBeNull();
+});

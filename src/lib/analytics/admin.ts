@@ -101,7 +101,11 @@ export async function getExperiments() {
     db.rpc("analytics_experiments_admin").throwOnError(),
     getRules(),
   ]);
-  return { experiments: experimentsSchema.parse(data), rules };
+  return {
+    experiments: experimentsSchema.parse(data),
+    rules,
+    watched: featureOn("friction"),
+  };
 }
 
 export async function getHeatmap(
