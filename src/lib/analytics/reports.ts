@@ -100,7 +100,7 @@ export type Summary = ReturnType<typeof summary>;
 
 export const sessionsSchema = z.array(
   z.object({
-    sessionId: z.uuid(),
+    sessionId: z.guid(),
     startedAt: z.string(),
     endedAt: z.string(),
     release: z.string(),
@@ -116,7 +116,7 @@ export type SessionRow = z.infer<typeof sessionsSchema>[number];
 
 export const timelineSchema = z.array(
   z.object({
-    id: z.uuid(),
+    id: z.guid(),
     seq: count,
     at: z.string(),
     route: z.string(),

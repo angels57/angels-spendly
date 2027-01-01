@@ -107,3 +107,50 @@ export async function flush(page: Page) {
 
 export const actions = (events: EventV1[], kind?: EventV1["kind"]) =>
   events.filter((e) => !kind || e.kind === kind).map((e) => e.action);
+
+export const grantAdmin = (id: string) =>
+  sql(`insert into private.analytics_admins values('${id}') returning user_id`);
+
+/**
+ * Sesiones sintéticas de otra cuenta, con una versión propia para no
+ * mezclarse con datos locales. Cada lista son las acciones en orden.
+ */
+export function seedSessions(
+  owner: string,
+  release: string,
+  sessions: string[][],
+) {
+  const rows = sessions.flatMap((steps, n) =>
+    steps.map((step, seq) => {
+      const [action, target] = step.split(":");
+      const kind =
+        action === "view"
+          ? "page_view"
+          : /^(nav_|other)/.test(action)
+            ? "click"
+            : /^(rage_|dead_|error_)/.test(action)
+              ? "signal"
+              : "flow";
+      return `('${owner}',gen_random_uuid(),md5('${owner}${n}')::uuid,gen_random_uuid(),${seq},now()-interval '40 minutes'+${n}*interval '1 minute'+${seq}*interval '1 second','/','${kind}','${action}','${release}','es','mobile',${target ? `'${target}'` : "null"})`;
+    }),
+  );
+  sql(
+    `insert into private.analytics_events(owner,id,session_id,view_id,seq,at,route,kind,action,release,locale,device,target) values ${rows.join(",")} returning seq`,
+  );
+}
+
+/** Tres sesiones del criterio de aceptación del plan. */
+export const ACCEPTANCE = [
+  ["view", "add_open", "voice_start", "voice_success", "save_success"],
+  [
+    "view",
+    "add_open",
+    ...Array(3).fill(["voice_start", "voice_failed"]).flat(),
+    "manual_start",
+    "save_success",
+  ],
+  ["view", "add_open", "manual_start", "save_pending"],
+];
+
+export const release = () =>
+  `9.${Math.floor(Math.random() * 9999)}.${Math.floor(Math.random() * 9999)}`;

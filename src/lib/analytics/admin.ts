@@ -1,5 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { featureOn } from "./flags";
 import {
@@ -15,6 +16,8 @@ export const PAGE = 50;
 
 /** Cada consulta vuelve a comprobar el rol en la base de datos. */
 export async function isAnalyticsAdmin() {
+  // Antes de leer la configuración: sin esto Next fija la respuesta del build.
+  await connection();
   if (!featureOn("admin")) return false;
   const db = await createClient();
   const { data } = await db.rpc("analytics_is_admin");

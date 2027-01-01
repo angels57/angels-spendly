@@ -4,7 +4,12 @@ import { VersionInfo } from "@/components/version-info";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, Download, Repeat } from "lucide-react";
+import {
+  ChartNoAxesCombined,
+  ChevronRight,
+  Download,
+  Repeat,
+} from "lucide-react";
 import { OfflineSettings } from "@/components/offline-settings";
 import { SettingsSkeleton } from "@/components/skeletons";
 import { CurrencySettings } from "@/components/currency-settings";
@@ -21,6 +26,7 @@ import {
   getCurrentUser,
   getNotificationPrefs,
 } from "@/lib/data";
+import { isAnalyticsAdmin } from "@/lib/analytics/admin";
 import { featureOn } from "@/lib/analytics/flags";
 import { analyticsText } from "@/i18n/analytics";
 
@@ -43,10 +49,12 @@ export default function SettingsPage() {
 
 async function Settings() {
   const [to, t] = await Promise.all([getLocalHref(), getDictionary()]);
-  const [user, list, notificationPrefs] = await Promise.all([
+  const text = analyticsText[await getLocale()];
+  const [user, list, notificationPrefs, admin] = await Promise.all([
     getCurrentUser(),
     getActiveList(),
     getNotificationPrefs(),
+    isAnalyticsAdmin(),
   ]);
 
   return (
@@ -94,9 +102,17 @@ async function Settings() {
         <DictationHistory key={user.id} owner={user.id} />
       </Section>
 
-      {featureOn("capture") && (
-        <Section title={analyticsText[await getLocale()].section}>
-          <AnalyticsSettings owner={user.id} />
+      {(featureOn("capture") || admin) && (
+        <Section title={text.section}>
+          {featureOn("capture") && <AnalyticsSettings owner={user.id} />}
+          {admin && (
+            <RowLink
+              href={to("/admin/analytics")}
+              icon={<ChartNoAxesCombined className="size-5" />}
+            >
+              {text.openPanel}
+            </RowLink>
+          )}
         </Section>
       )}
 

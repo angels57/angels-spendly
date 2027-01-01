@@ -128,6 +128,8 @@ self.addEventListener("fetch", (event) => {
     request.method !== "GET" ||
     url.origin !== self.location.origin ||
     request.headers.has("rsc") ||
+    // Administración: siempre directa a la red, sin copia ni alternativa local.
+    /^\/(es|en)\/admin(\/|$)/.test(url.pathname) ||
     url.pathname.startsWith("/api/") ||
     url.searchParams.has("_rsc")
   )
