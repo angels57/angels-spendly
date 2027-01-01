@@ -80,7 +80,7 @@ test("guía y tareas de la quincena", async ({ page }) => {
     if (error) throw error;
     await page.reload();
     const first = page.locator(
-      '.v4-check input[aria-label="Registrar el sueldo de la quincena"]',
+      '#app-scroll .v4-check input[aria-label="Registrar el sueldo de la quincena"]',
     );
     const show = async () => {
       await expect(first).toHaveCount(1);

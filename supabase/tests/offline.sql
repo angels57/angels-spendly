@@ -1,4 +1,7 @@
 begin;
+create extension if not exists pgtap with schema extensions;
+select plan(1);
+insert into auth.users(id,email) values(gen_random_uuid(),'offline-sql@example.test');
 do $$
 declare
   a record;
@@ -35,4 +38,7 @@ begin
   perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
   assert public.offline_accept(expense)='forbidden';
 end $$;
+-- Un assert fallido aborta la transacción y deja el plan incompleto.
+select pass('offline operations keep their contract');
+select * from finish();
 rollback;

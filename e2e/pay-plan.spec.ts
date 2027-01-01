@@ -308,7 +308,11 @@ test("presupuesto quincenal móvil", async ({ page }) => {
     await expect(loan.locator("strong")).toContainText("640.000");
     await page.reload();
     await expect(loan.locator("strong")).toContainText("640.000");
-    await page.getByText("Historial de pagos", { exact: true }).click();
+    // Durante la carga React deja una copia oculta fuera de la app.
+    await page
+      .locator("#app-scroll")
+      .getByText("Historial de pagos", { exact: true })
+      .click();
     await page.locator(".plan-history button").first().click();
     await expect(loan.locator("details[open]").first()).toBeVisible();
     for (const route of ["credits", "budget", "savings", ""]) {

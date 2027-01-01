@@ -14,7 +14,12 @@ import {
 
 // Las reglas son globales: estas pruebas no pueden cruzarse.
 test.describe.configure({ mode: "serial" });
-test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+test.use({
+  viewport: { width: 390, height: 844 },
+  serviceWorkers: "block",
+  // Sin límite, un clic imposible agota la prueba y se salta la limpieza.
+  actionTimeout: 15_000,
+});
 
 test("regla publicada: sugiere, respeta el cierre y se revierte", async ({
   browser,
@@ -110,13 +115,14 @@ test("regla publicada: sugiere, respeta el cierre y se revierte", async ({
         ruleVersion: 1,
       });
 
-      // Otra sesión: se acepta y solo lleva al campo de texto.
-      await page.evaluate(() => {
-        sessionStorage.removeItem("monai:analytics-session");
-        sessionStorage.removeItem("monai:analytics-history");
-      });
+      // Sin recuerdo de la anterior: se acepta y solo lleva al campo de texto.
+      await page.evaluate(() =>
+        sessionStorage.removeItem("monai:analytics-history"),
+      );
+      // Al volver a la app también se piden reglas: se descarta esa respuesta.
+      await page.goto("about:blank");
       const again = page.waitForResponse("**/api/analytics/rules");
-      await page.reload();
+      await page.goto("/es");
       await again;
       await failVoice(page, sent, 3);
       await page.getByRole("button", { name: "Continuar escribiendo" }).click();
@@ -227,6 +233,15 @@ test("experimento: A no ve nada, B recibe la sugerencia, ambos cuentan", async (
         expect(actions(sent, "suggestion")).toEqual(
           i ? ["suggestion_shown"] : [],
         );
+        // Lo enviado se cancela si la ventana se cierra antes de la respuesta.
+        await expect
+          .poll(
+            () =>
+              sql(
+                `select action from private.analytics_events where owner='${person.id}' and action='exposure'`,
+              ).length,
+          )
+          .toBe(1);
         await context.close();
       }
       await office.reload();

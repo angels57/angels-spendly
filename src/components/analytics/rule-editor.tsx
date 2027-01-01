@@ -107,7 +107,10 @@ export function RuleEditor({ filters }: { filters: Filters }) {
                     {row.version && ` v${row.version}`}
                   </span>
                   <span className="text-muted-foreground">
-                    {row.mine ? t.you : row.author} · {f.time(row.at)}
+                    {/* Sin autor si esa cuenta ya no existe. */}
+                    {[row.mine ? t.you : row.author, f.time(row.at)]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 </li>
               ))}

@@ -15,7 +15,9 @@ select ok(pg_temp.move(200,1),'deposit');
 select ok(pg_temp.move(200,1),'retry');
 select ok(not pg_temp.move(-301,2),'overdraft');
 select ok(pg_temp.move(-50,3),'withdrawal');
-select is(balance,250::bigint,'balance includes opening'),is(net,150::bigint,'period excludes opening')
+select is(balance,250::bigint,'balance includes opening')
+from public.pocket_summary(current_setting('test.list')::uuid,'COP',current_date,current_date+1);
+select is(net,150::bigint,'period excludes opening')
 from public.pocket_summary(current_setting('test.list')::uuid,'COP',current_date,current_date+1);
 set local request.jwt.claim.sub='71000000-0000-4000-8000-000000000002';
 select ok(not pg_temp.move(1,4),'unauthorized write');

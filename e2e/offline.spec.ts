@@ -657,7 +657,7 @@ test("solo guarda recursos públicos y conserva el inicio si falla la actualizac
     expect(paths).toContain("/es/offline");
     for (const path of paths)
       expect(path).toMatch(
-        /^\/(?:_next\/static\/|icons\/|manifest\.webmanifest$|(?:en|es)\/offline$)/,
+        /^\/(?:_next\/static\/|icons\/|tinyasr\/(?:worker|capture)\.js$|manifest\.webmanifest$|(?:en|es)\/offline$)/,
       );
     await context.setOffline(true);
     const failed = await page.evaluate(async () => {

@@ -91,15 +91,95 @@ test("la cola de A no se envía con la sesión de B", async ({
   });
 });
 
-test("si la analítica falla el gasto se guarda igual", async ({ page }) => {
-  await withAccounts(1, async (account) => {
-    await account.signIn(page);
-    await optIn(page);
-    await page.route("**/api/analytics/**", (route) =>
-      route.fulfill({ status: 503 }),
-    );
-    await page.goto("/es");
-    await save(page, "pan 5 mil");
-    await expect(page.getByText(/5\.000/).first()).toBeVisible();
+test("el gasto se crea y sincroniza igual con analítica activa, inactiva o caída", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  await withAccounts(3, async (...accounts) => {
+    const results = [];
+    for (const [i, mode] of (
+      ["activa", "inactiva", "caída"] as const
+    ).entries()) {
+      const account = accounts[i];
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        locale: "es-CO",
+      });
+      const page = await context.newPage();
+      const sent = watch(page);
+      await account.signIn(page);
+      if (mode === "inactiva") await page.goto("/es/settings");
+      else await optIn(page);
+      if (mode === "caída")
+        await context.route("**/api/analytics/**", (route) =>
+          route.fulfill({ status: 503 }),
+        );
+      await page
+        .getByRole("button", { name: "Usar sin conexión en este dispositivo" })
+        .click();
+      await expect(page.getByText("Listo sin conexión")).toBeVisible();
+
+      await page.goto("/es");
+      await save(page, "pan secreto 5 mil");
+      await expect(page.getByText(/5\.000/).first()).toBeVisible();
+      await context.setOffline(true);
+      await page.goto("/es");
+      await save(page, "taxi secreto 18 mil");
+      await expect(page.locator(".spend-main strong")).toContainText("23.000");
+      await context.setOffline(false);
+
+      const expenses = () =>
+        sql(
+          `select note,amount::text,currency,kind from public.transactions where created_by='${account.id}' order by amount`,
+        );
+      await expect.poll(() => expenses().length, { timeout: 40_000 }).toBe(2);
+      // Al volver la red la app se recarga sola: se parte de una carga propia.
+      await expect(() => page.goto("/es")).toPass();
+      await flush(page);
+      await page.waitForTimeout(1500);
+      results.push(expenses()); // Sigue habiendo dos: nada se duplicó.
+
+      // Nada privado en la red, en el dispositivo ni en la base.
+      const stored = await page.evaluate(async () => {
+        const rows: unknown[] = [];
+        for (const { name } of await indexedDB.databases()) {
+          if (!name?.startsWith("monai-analytics-")) continue;
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const open = indexedDB.open(name);
+            open.onsuccess = () => resolve(open.result);
+            open.onerror = () => reject(open.error);
+          });
+          rows.push(
+            ...(await new Promise<unknown[]>((resolve, reject) => {
+              const all = db
+                .transaction("events")
+                .objectStore("events")
+                .getAll();
+              all.onsuccess = () => resolve(all.result);
+              all.onerror = () => reject(all.error);
+            })),
+          );
+          db.close();
+        }
+        return rows;
+      });
+      const rows = sql(
+        `select to_jsonb(e)-'owner'-'id'-'session_id'-'view_id' event from private.analytics_events e where owner='${account.id}'`,
+      );
+      expect(JSON.stringify([sent, stored, rows])).not.toMatch(
+        /pan |taxi|secreto|amount|note/i,
+      );
+      if (mode === "inactiva")
+        expect([sent, stored, rows]).toEqual([[], [], []]);
+      if (mode === "caída") {
+        expect(rows).toEqual([]);
+        expect(stored.length).toBeGreaterThan(0);
+      }
+      if (mode === "activa") expect(rows.length).toBeGreaterThan(0);
+      await context.close();
+    }
+    expect(results[0]).toHaveLength(2);
+    expect(results[1]).toEqual(results[0]);
+    expect(results[2]).toEqual(results[0]);
   });
 });

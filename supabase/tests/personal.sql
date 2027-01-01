@@ -1,5 +1,7 @@
--- Run inside a transaction with a seeded list, roll back afterwards.
 begin;
+create extension if not exists pgtap with schema extensions;
+select plan(1);
+insert into auth.users(id,email) values(gen_random_uuid(),'personal-sql@example.test');
 do $$
 declare
  a record;
@@ -30,4 +32,7 @@ begin
  perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
  assert public.personal_snapshot(a.id,a.currency)='[]'::jsonb;
 end $$;
+-- Un assert fallido aborta la transacción y deja el plan incompleto.
+select pass('personal loans keep their contract');
+select * from finish();
 rollback;
