@@ -16,3 +16,14 @@ test("recursos estáticos locales y del adaptador de despliegue", () => {
   expect(cacheable("/api/offline")).toBe(false);
   expect(cacheable("/es/offline?_rsc=1")).toBe(false);
 });
+
+test("permite código del piloto y excluye modelos de la precarga", () => {
+  expect(cacheable("/tinyasr/capture.js")).toBe(true);
+  expect(cacheable("/tinyasr/worker.js")).toBe(true);
+  expect(cacheable("/tinyasr/en-es-it-pt.tzf.gz")).toBe(false);
+  expect(cacheable("/tinyasr/tinyasr.wasm")).toBe(false);
+  expect(cacheable("/_next/static/css/app-1.css")).toBe(true);
+  expect(
+    cacheable("/_next/static/chunks/app/%5Blang%5D/offline/page-1.js"),
+  ).toBe(true);
+});

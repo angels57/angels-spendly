@@ -14,7 +14,7 @@ test.use({
 
 async function mockVoice(page: Page) {
   await page.addInitScript(() => {
-    localStorage.setItem("spendly:on-device-ai", "1");
+    localStorage.setItem("monai:tinyasr-es", "0"); // Probar Whisper en ambos idiomas.
     navigator.mediaDevices.getUserMedia = async () => {
       throw new DOMException("Denied", "NotAllowedError");
     };
@@ -108,13 +108,11 @@ for (const lang of ["es", "en"] as const) {
       await entry.fill("");
       const dictate = button(t.voice.dictate);
       await dictate.tap();
-      await button(t.voice.download).tap();
-      await expect(page.getByText(t.voice.downloadFailed)).toBeVisible();
+      await expect(page.getByText(t.voice.loadFailed)).toBeVisible();
       await capture(page, "download");
-      await expect(button(t.voice.download)).toHaveCount(0);
-      await dictate.tap();
-      await button(t.voice.download).tap();
-      await expect(page.getByText(t.voice.downloaded)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /^(Descargar|Download)$/ }),
+      ).toHaveCount(0);
       await dictate.tap();
       await expect(page.getByText(t.voice.noMic)).toBeVisible();
       await capture(page, "mic");

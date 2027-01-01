@@ -53,6 +53,6 @@ export const config = {
   matcher: [
     // Everything except static files, images, the PWA assets and /api
     // (no locale, no session: the push dispatcher is called by pg_cron).
-    "/((?!api/|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|sw-shell.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!tinyasr/|api/|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|sw-shell.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

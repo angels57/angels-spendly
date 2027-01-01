@@ -518,17 +518,54 @@ export const es: Dictionary = {
       "Sin conexión. Se guardará al volver la red: no cierres Spendly. Para anotar sin red, activa el modo sin conexión en Ajustes.",
   },
   voice: {
+    logs: {
+      local: "Dictado · Audio guardado en este dispositivo",
+      whisper: "Whisper transcribe al detener la grabación.",
+      title: "Historial de dictados",
+      notice:
+        "Se conservan los últimos 100 dictados de esta cuenta en este navegador. El audio y los detalles no se sincronizan.",
+      empty: "Todavía no hay grabaciones.",
+      failed:
+        "No se pudo acceder al historial de voz. Revisa el espacio disponible.",
+      raw: "Transcripción original",
+      clean: "Texto interpretado",
+      confirmed: "Texto y monto confirmados",
+      latency: "Primer texto",
+      elapsed: "Tiempo total",
+      events: "Registro de eventos",
+      audio: "Guardar audio",
+      json: "Guardar registro JSON",
+      remove: "Borrar grabación",
+      clear: "Borrar historial",
+      confirm:
+        "¿Eliminar el audio y los datos del dictado? Esta acción es irreversible.",
+      all: "¿Borrar todas las grabaciones y registros locales de esta cuenta?",
+      error: "Error",
+      duration: "Duración",
+      amount: "Monto detectado en centavos",
+    },
+    tiny: {
+      failed:
+        "No se pudo actualizar TinyASR. Revisa la conexión y el espacio disponible.",
+      title: "TinyASR · Español (experimental)",
+      detail: (tinyMB: number) =>
+        `El primer toque del micrófono descarga ≈${tinyMB} MB y guarda el modelo en este dispositivo. Desactívalo para usar Whisper.`,
+      cancel: "Cancelar descarga",
+      remove: "Eliminar TinyASR",
+      silence: "No se escuchó el gasto. Intenta de nuevo.",
+      replace: (text: string) =>
+        "El borrador cambió. ¿Reemplazarlo con «" + text + "»?",
+      error:
+        "No se pudo dictar. Revisa el micrófono o elige Whisper en Ajustes.",
+      stop: "Detener dictado",
+      start: "Dictar con TinyASR",
+      listening: "Escuchando…",
+    },
     // Botón de micrófono del quick add.
     dictate: "Dictar gasto",
     stop: "Detener y transcribir",
     transcribing: "Transcribiendo",
     downloading: (percent: number) => `Descargando modelo de voz, ${percent}%`,
-    downloadTitle: "Dictar por voz",
-    downloadPrompt: (mb: number) =>
-      `Hay que descargar un modelo de ~${mb} MB una sola vez. Mejor con WiFi.`,
-    download: "Descargar",
-    downloaded: "Listo: ya puedes dictar tus gastos",
-    downloadFailed: "No se pudo descargar el modelo de voz",
     loadFailed: "No se pudo cargar el modelo de voz",
     checkConnection: "Revisa la conexión e inténtalo de nuevo.",
     noMic: "Sin acceso al micrófono",
@@ -543,7 +580,8 @@ export const es: Dictionary = {
     checking: "Comprobando tu dispositivo…",
     supported: "Tu navegador puede usar la voz sin conexión.",
     unsupported: "Este navegador no puede ejecutar modelos de IA.",
-    models: { speech: "Dictar gastos por voz" },
+    saved: "Descargado en este dispositivo",
+    models: { speech: "Whisper · Dictar gastos por voz" },
     ready: (device: string) => `Listo · ${device}`,
     modelReady: (label: string) => `${label}: listo`,
     loadError: "Error al cargar",

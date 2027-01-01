@@ -1,5 +1,10 @@
 export const releases = [
   {
+    version: "1.5.0",
+    es: "Toca el micrófono en Inicio para dictar un gasto. El modelo se descarga al primer uso y se guarda en el dispositivo. En español, TinyASR muestra el texto mientras hablas en navegadores compatibles. En Ajustes puedes cambiar a Whisper, desactivar el dictado o revisar y borrar las últimas 100 grabaciones locales y sus transcripciones.",
+    en: "Tap the microphone on Home to dictate an expense. The model downloads on first use and stays on your device. In Spanish, TinyASR shows live text in supported browsers. In Settings you can switch to Whisper, turn off dictation, or review and delete your last 100 local recordings and transcripts.",
+  },
+  {
     version: "1.4.0",
     es: "«Te queda hasta cobrar» ya no sube cuando apartas dinero en un bolsillo y descuenta los gastos que anotas con fecha futura. Puedes deshacer y borrar préstamos y abonos, y frases como «Ana me pagó 20 mil» se reconocen como abono. La búsqueda ignora las tildes y puede abarcar todos los meses. Mejoran el contraste, los botones pequeños y los importes largos.",
     en: "“Left until payday” no longer goes up when you move money into a pocket, and it now subtracts expenses you record with a future date. You can undo and delete loans and repayments, and phrases like “Ana paid me 20 thousand” count as repayments. Search ignores accents and can cover every month. Contrast, small buttons and long amounts are better too.",

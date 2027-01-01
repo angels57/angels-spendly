@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <title>Monai · Prueba local de dictado</title>
+  <style>
+    body {
+      max-width: 46rem;
+      margin: 8vh auto;
+      font: 1rem/1.6 system-ui;
+      padding: 1rem;
+    }
+    input,
+    button {
+      display: block;
+      margin: 1rem 0;
+    }
+    pre {
+      white-space: pre-wrap;
+    }
+  </style>
+  <h1>Comparación de dictado</h1>
+  <p>
+    Selecciona los audios y un archivo JSON con las referencias. Procesa un
+    motor por sesión. Los archivos seleccionados se leen localmente. Whisper
+    puede descargar su modelo.
+  </p>
+  <input type="file" multiple id="files" aria-label="Audios y referencias" />
+  <button id="tiny">Evaluar TinyASR</button>
+  <button id="whisper">Evaluar Whisper</button>
+  <pre id="output" role="status"></pre>
+  <script type="module" src="./voice-benchmark.js"></script>
+</html>

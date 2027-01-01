@@ -17,6 +17,8 @@ import {
 import { useLocale, useT } from "@/i18n/provider";
 import type { Locale } from "@/i18n/config";
 
+import { TinySettings } from "./tiny-voice";
+import { tinySupported } from "@/lib/ai/preference";
 type VoiceTexts = ReturnType<typeof useT>["voice"];
 
 function supportText(support: OnDeviceSupport, t: VoiceTexts) {
@@ -33,8 +35,8 @@ function supportText(support: OnDeviceSupport, t: VoiceTexts) {
 export function OnDeviceAISettings() {
   const t = useT().voice;
   const locale = useLocale();
-  const enabled = useOnDeviceAIEnabled();
   const support = useOnDeviceSupport();
+  const enabled = useOnDeviceAIEnabled();
   const [cachedBytes, setCachedBytes] = useState<number | null>(null);
   const [clearing, startClearing] = useTransition();
 
@@ -92,9 +94,13 @@ export function OnDeviceAISettings() {
 
       {enabled && usable && (
         <>
+          {locale === "es" && tinySupported() && <TinySettings />}
           <ul className="flex flex-col gap-2">
             {ON_DEVICE_MODELS.map((model) => (
-              <ModelRow key={model.id} model={model} onLoaded={refreshCached} />
+              <ModelRow
+                key={model.id + String(cachedBytes === 0)}
+                model={model}
+              />
             ))}
           </ul>
           <div className="flex items-center justify-between gap-3 border-t pt-3">
@@ -120,26 +126,23 @@ export function OnDeviceAISettings() {
   );
 }
 
-function ModelRow({
-  model,
-  onLoaded,
-}: {
-  model: OnDeviceModel<unknown>;
-  onLoaded: () => Promise<void>;
-}) {
+function ModelRow({ model }: { model: OnDeviceModel<unknown> }) {
   const t = useT().voice;
   const state = useModelState(model);
+  const [cached, setCached] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void model
+      .isDownloaded()
+      .catch(() => false)
+      .then((hit) => {
+        if (live) setCached(hit);
+      });
+    return () => {
+      live = false;
+    };
+  }, [model, state.status]);
   const label = t.models[model.id as keyof VoiceTexts["models"]] ?? model.label;
-
-  async function download() {
-    try {
-      await model.get();
-      await onLoaded();
-      toast.success(t.modelReady(label));
-    } catch {
-      toast.error(t.downloadFailed, { description: t.checkConnection });
-    }
-  }
 
   const status =
     state.status === "loading"
@@ -148,7 +151,9 @@ function ModelRow({
         ? t.ready(state.device === "webgpu" ? "GPU" : "CPU")
         : state.status === "error"
           ? t.loadError
-          : `~${model.approxMB} MB`;
+          : cached
+            ? t.saved
+            : `~${model.approxMB} MB`;
 
   return (
     <li className="flex items-center justify-between gap-3 text-sm">
@@ -156,18 +161,6 @@ function ModelRow({
         <span className="font-medium">{label}</span>
         <span className="text-xs text-muted-foreground">{status}</span>
       </div>
-      {state.status !== "ready" && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={download}
-          disabled={state.status === "loading"}
-        >
-          {state.status === "loading" && <Loader2 className="animate-spin" />}
-          {t.download}
-        </Button>
-      )}
     </li>
   );
 }

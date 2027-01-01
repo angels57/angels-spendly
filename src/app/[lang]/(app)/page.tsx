@@ -139,6 +139,7 @@ async function Dashboard({
           />
         )}
         <DashboardFeed
+          owner={user.id}
           hideAmounts={(await cookies()).get(HIDE_AMOUNTS)?.value === "1"}
           personal={personal}
           payday={plan ? payPeriod(now, plan).to : undefined}

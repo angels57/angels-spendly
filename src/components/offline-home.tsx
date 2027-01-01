@@ -194,6 +194,7 @@ function SavedHome({
                     )}
                   </div>
                   <DashboardFeed
+                    owner={scope.userId}
                     personal={view.loans}
                     hideAmounts={false}
                     recent={[]}

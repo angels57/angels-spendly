@@ -1,3 +1,4 @@
+import { DictationHistory } from "@/components/dictation-history";
 import { VersionInfo } from "@/components/version-info";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -79,6 +80,7 @@ async function Settings() {
 
       <Section title={t.settings.voice}>
         <OnDeviceAISettings />
+        <DictationHistory key={user.id} owner={user.id} />
       </Section>
 
       <Section title={t.settings.data}>

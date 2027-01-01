@@ -1,9 +1,12 @@
 {
   "name": "angels-spendly",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/prepare-tinyasr.mjs",
+    "predev": "node scripts/prepare-tinyasr.mjs",
+    "pretest": "node scripts/prepare-tinyasr.mjs",
     "build": "next build && node scripts/offline-shell.mjs",
     "start": "next start",
     "lint": "eslint",

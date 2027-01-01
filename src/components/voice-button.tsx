@@ -1,5 +1,9 @@
 "use client";
 
+import { DictationLog } from "@/lib/ai/dictation";
+import { TinyVoice } from "./tiny-voice";
+import { useTinyEnabled, tinySupported } from "@/lib/ai/preference";
+import { selectSpeech } from "@/lib/ai/tinyasr";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Loader2, Mic, Square } from "lucide-react";
 import { toast } from "sonner";
@@ -18,17 +22,29 @@ const noopSubscribe = () => () => {};
 const canRecord = () =>
   typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices;
 
-/**
- * Micrófono del quick add: graba, transcribe en el dispositivo (Whisper vía
- * runonweb) y entrega el texto para que el parser lo lea. Solo aparece con
- * "IA en el dispositivo" activada y un navegador que pueda grabar.
- */
-export function VoiceButton({ onText }: { onText: (text: string) => void }) {
+export type VoiceProps = {
+  owner: string;
+  draft: string;
+  onLive: (value: string | null) => void;
+  onText: (text: string, id: string) => void;
+};
+export function VoiceButton(props: VoiceProps) {
+  const { onLive } = props;
+  const opted = useTinyEnabled();
+  const locale = useLocale();
+  const support = useOnDeviceSupport();
+  const enabled = useOnDeviceAIEnabled();
+  useEffect(() => () => onLive(null), [onLive, enabled, opted, locale]);
+  if (!enabled || support === "checking" || support === "unsupported")
+    return null;
+  if (selectSpeech(locale, tinySupported(), opted) === "tinyasr")
+    return <TinyVoice {...props} />;
+  return <WhisperButton {...props} />;
+}
+function WhisperButton({ onText, onLive, owner }: VoiceProps) {
   const t = useT();
   // Whisper transcribe en el idioma de la interfaz.
   const locale = useLocale();
-  const enabled = useOnDeviceAIEnabled();
-  const support = useOnDeviceSupport();
   const recordable = useSyncExternalStore(
     noopSubscribe,
     canRecord,
@@ -41,60 +57,79 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
   const recorder = useRef<MediaRecorder | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // Si el componente desaparece grabando, se suelta el micrófono.
+  const pending = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
+      pending.current?.abort();
       clearTimeout(timer.current);
       if (recorder.current?.state === "recording") recorder.current.stop();
     },
     [],
   );
-
-  const usable = support === "webgpu" || support === "wasm";
-  if (!enabled || !usable || !recordable) return null;
-
-  function download() {
-    speechModel.get().then(
-      () => toast.success(t.voice.downloaded),
-      () =>
-        toast.error(t.voice.downloadFailed, {
-          description: t.voice.checkConnection,
-        }),
-    );
-  }
-
-  async function start() {
+  if (!recordable) return null;
+  async function start(signal: AbortSignal) {
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      toast.error(t.voice.noMic, { description: t.voice.noMicHint });
+      if (!signal.aborted)
+        toast.error(t.voice.noMic, { description: t.voice.noMicHint });
       return;
     }
+    if (signal.aborted) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    const log = new DictationLog(owner, "Whisper", locale);
     const chunks: Blob[] = [];
-    const rec = new MediaRecorder(stream);
+    let rec: MediaRecorder;
+    try {
+      rec = new MediaRecorder(stream);
+    } catch (error) {
+      stream.getTracks().forEach((track) => track.stop());
+      throw error;
+    }
     rec.ondataavailable = (event) => chunks.push(event.data);
     rec.onstop = async () => {
       clearTimeout(timer.current);
       stream.getTracks().forEach((track) => track.stop());
+      if (signal.aborted) return;
+      log.mark("stop");
+      log.attach(new Blob(chunks, { type: rec.mimeType }));
+      onLive(t.voice.transcribing);
       setPhase("transcribing");
       try {
         const stt = await speechModel.get();
         const audio = new Blob(chunks, { type: rec.mimeType });
         const { text } = await stt.transcribe(audio, { language: locale });
+        if (signal.aborted) return;
         const cleaned = cleanTranscript(text, locale);
-        if (cleaned) onText(cleaned);
+        await log.save(text).catch(() => toast.error(t.voice.logs.failed));
+        if (signal.aborted) return;
+        if (cleaned) onText(cleaned, log.id);
         else toast(t.voice.nothingHeard, { description: t.voice.tryAgain });
       } catch {
+        await log
+          .save("", "transcription")
+          .catch(() => toast.error(t.voice.logs.failed));
         toast.error(t.voice.transcribeFailed, {
           description: t.offline.typeInstead,
         });
       } finally {
+        if (!signal.aborted) onLive(null);
+        pending.current = null;
         setPhase("idle");
       }
     };
     recorder.current = rec;
-    rec.start();
+    try {
+      rec.start();
+    } catch (error) {
+      stream.getTracks().forEach((track) => track.stop());
+      throw error;
+    }
+    log.mark("recording");
+    onLive(t.voice.logs.whisper);
     setPhase("recording");
     timer.current = setTimeout(() => rec.stop(), MAX_SECONDS * 1000);
   }
@@ -104,32 +139,22 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
       recorder.current?.stop();
       return;
     }
-    if (model.status !== "ready") {
-      // Descargado en otra visita: se carga de la caché y se graba.
-      if (await speechModel.isDownloaded().catch(() => false)) {
-        try {
-          await speechModel.get();
-        } catch {
-          toast.error(t.voice.loadFailed, {
-            description: t.offline.typeInstead,
-          });
-          return;
-        }
-        void start();
-        return;
-      }
-      if (!navigator.onLine) {
-        toast(t.offline.typeInstead);
-        return;
-      }
-      // La primera vez se pide permiso para la descarga.
-      toast(t.voice.downloadTitle, {
-        description: t.voice.downloadPrompt(speechModel.approxMB),
-        action: { label: t.voice.download, onClick: download },
-      });
-      return;
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    try {
+      await speechModel.get();
+      if (!controller.signal.aborted) await start(controller.signal);
+    } catch {
+      if (!controller.signal.aborted)
+        toast.error(t.voice.loadFailed, {
+          description: navigator.onLine
+            ? t.voice.checkConnection
+            : t.offline.typeInstead,
+        });
+    } finally {
+      if (recorder.current?.state !== "recording") pending.current = null;
     }
-    void start();
   }
 
   const loading = model.status === "loading";
@@ -149,7 +174,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
       size="icon"
       variant={phase === "recording" ? "destructive" : "ghost"}
       aria-label={label}
-      title={label}
+      title={loading ? undefined : label}
       onClick={click}
       disabled={busy}
       className="relative size-11 shrink-0 rounded-2xl"

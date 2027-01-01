@@ -24,6 +24,7 @@ import type { CategoryHistory } from "@/lib/parser";
  * quita sola y el quick add devuelve el texto.
  */
 export function DashboardFeed({
+  owner,
   personal,
   payday,
   hideAmounts,
@@ -37,6 +38,7 @@ export function DashboardFeed({
   month,
   spentThisMonth,
 }: {
+  owner: string;
   personal: import("@/lib/personal").PersonalLoan[] | null;
   hideAmounts: boolean;
   payday?: string;
@@ -89,6 +91,8 @@ export function DashboardFeed({
       {/* First in the page, as it looks on wide screens. */}
       <QuickDock inline={wide}>
         <QuickAdd
+          key={owner}
+          owner={owner}
           personal={personal}
           today={today}
           payday={payday}

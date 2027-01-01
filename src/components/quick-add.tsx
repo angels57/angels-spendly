@@ -21,6 +21,7 @@ import { ArrowUp, CalendarDays, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { confirmDictation } from "@/lib/ai/dictation";
 import { VoiceButton } from "@/components/voice-button";
 import { createTransaction } from "@/app/[lang]/(app)/actions";
 import type { Category, TransactionRow } from "@/lib/data";
@@ -40,6 +41,7 @@ import { useT, useLocale } from "@/i18n/provider";
 const FALLBACK_CATEGORIES = ["Other", "Otros"];
 
 export function QuickAdd({
+  owner,
   personal: serverPersonal,
   today: serverToday,
   payday: serverPayday,
@@ -52,6 +54,7 @@ export function QuickAdd({
   spentThisMonth: serverSpentThisMonth,
   onOptimistic,
 }: {
+  owner: string;
   personal: PersonalLoan[] | null;
   today: string;
   payday?: string;
@@ -84,6 +87,8 @@ export function QuickAdd({
   const locale = useLocale();
   const errorId = useId();
   const [error, setError] = useState("");
+  const [live, setLive] = useState<string | null>(null);
+  const dictation = useRef<string | null>(null);
   const [text, setText] = useState("");
   // La categoría que elige el usuario a mano gana a la que adivina el parser.
   const [pickedCategoryId, setPickedCategoryId] = useState<string | null>(null);
@@ -170,7 +175,7 @@ export function QuickAdd({
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!parsed || saving) return;
+    if (!parsed || saving || live !== null) return;
     if (loan) {
       if (issue) {
         setError(issue);
@@ -190,6 +195,14 @@ export function QuickAdd({
           setError(t.errors.save_failed);
           return;
         }
+        if (fromVoice && dictation.current)
+          void confirmDictation(
+            owner,
+            dictation.current,
+            text,
+            loan.entry.cents,
+            currency,
+          ).catch(() => toast.error(t.voice.logs.failed));
         reset();
         request.current = null;
         if (local) toast.success(t.offline.saved);
@@ -211,6 +224,13 @@ export function QuickAdd({
     const amountCents = parsed.amountCents;
     const entry = entryCurrency;
     const typed = { text, pickedCategoryId, fromVoice };
+    const voiceId = fromVoice ? dictation.current : null;
+    function reviewed() {
+      if (voiceId)
+        void confirmDictation(owner, voiceId, text, amountCents, entry).catch(
+          () => toast.error(t.voice.logs.failed),
+        );
+    }
     const note =
       parsed.ruleLabel && categoryId !== parsed.categoryId
         ? parsed.note.replace(parsed.ruleLabel + " · ", "")
@@ -249,6 +269,7 @@ export function QuickAdd({
           setError(t.errors.save_failed);
           return;
         }
+        reviewed();
         reset();
         request.current = null;
         toast.success(t.offline.saved);
@@ -284,6 +305,7 @@ export function QuickAdd({
         setFromVoice(typed.fromVoice);
         return;
       }
+      reviewed();
       reset();
       request.current = null;
       savedToast(
@@ -477,6 +499,20 @@ export function QuickAdd({
             {t.quickAdd.waiting}
           </p>
         )}
+        {live !== null && (
+          <div className="min-w-0 rounded-xl bg-muted px-3 py-2">
+            <p className="text-xs font-semibold text-muted-foreground">
+              {t.voice.logs.local}
+            </p>
+            <p
+              role="status"
+              aria-live="polite"
+              className="text-base font-medium break-words"
+            >
+              {live || t.voice.tiny.listening}
+            </p>
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <Input
             ref={input}
@@ -485,6 +521,10 @@ export function QuickAdd({
             aria-invalid={!!error}
             onChange={(e) => {
               setError("");
+              if (!e.target.value) {
+                dictation.current = null;
+                setFromVoice(false);
+              }
               setText(e.target.value);
             }}
             placeholder={t.homeDesign.placeholder}
@@ -494,10 +534,14 @@ export function QuickAdd({
             className="h-11 rounded-2xl border-0 bg-transparent text-base shadow-none outline-none! focus-visible:ring-0 md:text-base dark:bg-transparent"
           />
           <VoiceButton
-            onText={(spoken) => {
+            owner={owner}
+            onLive={setLive}
+            draft={text}
+            onText={(spoken, id) => {
               if (input.current?.matches(":disabled")) return;
               // Vista previa como siempre: se revisa y se guarda con Enter.
               setError("");
+              dictation.current = id;
               setText(spoken);
               setPickedCategoryId(null);
               setFromVoice(true);
@@ -507,7 +551,7 @@ export function QuickAdd({
             type="submit"
             size="icon"
             aria-label={t.quickAdd.save}
-            disabled={!parsed}
+            disabled={!parsed || live !== null}
             className="size-11 shrink-0 rounded-2xl disabled:opacity-100 [&_svg]:size-5"
           >
             <ArrowUp />

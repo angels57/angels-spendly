@@ -1,3 +1,4 @@
+import { requestModelStorage, withModelLock } from "./model-storage";
 import type { ProgressInfo } from "runonweb/core";
 
 // Modelos de IA que corren en el navegador (runonweb). Cada uno se importa
@@ -73,8 +74,9 @@ function defineModel<T extends Loadable>(config: {
       instance ??= (async () => {
         set({ status: "loading", progress: 0 });
         try {
+          requestModelStorage();
           const model = await config.create(onProgress);
-          await model.load();
+          await withModelLock("monai-model-" + config.repo, () => model.load());
           set({ status: "ready", progress: 100, device: model.device });
           return model;
         } catch (error) {

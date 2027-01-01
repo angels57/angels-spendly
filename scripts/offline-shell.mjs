@@ -4,7 +4,14 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export function cacheable(path) {
-  return /^\/(?:es\/offline|en\/offline|manifest\.webmanifest|icons\/[\w-]+\.png|_next\/static\/(?:immutable\/)?(?:chunks\/[\w.-]+\.(?:js|css)|media\/[\w.-]+\.woff2))$/.test(
+  // Webpack emite CSS separado y codifica [lang] en las rutas de la aplicación.
+  if (
+    /^\/_next\/static\/(?:css\/[\w-]+\.css|chunks\/app\/(?:%5Blang%5D\/)?(?:[\w()-]+\/)*[\w-]+\.js)$/.test(
+      path,
+    )
+  )
+    return true;
+  return /^\/(?:tinyasr\/(?:worker|capture)\.js|es\/offline|en\/offline|manifest\.webmanifest|icons\/[\w-]+\.png|_next\/static\/(?:immutable\/)?(?:chunks\/[\w.-]+\.(?:js|css)|media\/[\w.-]+\.woff2))$/.test(
     path,
   );
 }
@@ -27,6 +34,12 @@ export function generate({
   };
   // Incluye también los chunks diferidos, sin depender del formato interno
   // del grafo de Turbopack. No se incluye el modelo opcional de dictado.
+  if (process.env.NEXT_PUBLIC_TINYASR_PILOT !== "0") {
+    for (const script of ["worker", "capture"]) {
+      const url = "/tinyasr/" + script + ".js";
+      files[url] = resolve(projectDir, "public" + url);
+    }
+  }
   if (outputs) {
     for (const url of Object.keys(files)) {
       const page = outputs.prerenders.find((item) => item.pathname === url);
@@ -49,7 +62,8 @@ export function generate({
     for (const name of readdirSync(resolve(dist, "static"), {
       recursive: true,
     }).sort()) {
-      const url = "/_next/static/" + name.replaceAll("\\", "/");
+      const url =
+        "/_next/static/" + name.split("/").map(encodeURIComponent).join("/");
       if (cacheable(url)) files[url] = resolve(dist, "static", name);
     }
   }
@@ -66,7 +80,7 @@ export function generate({
   );
   for (const locale of ["es", "en"]) {
     const html = readFileSync(files["/" + locale + "/offline"], "utf8");
-    const urls = html.match(/\/_next\/static\/[\w./-]+/g) ?? [];
+    const urls = html.match(/\/_next\/static\/[\w.%()/+-]+/g) ?? [];
     if (
       !urls.some((url) => url.endsWith(".js")) ||
       urls.some((url) => !assets[url])
